@@ -64,3 +64,19 @@ npm test
 ## 鄰別推估比較實驗
 
 `npm run experiment:boundaries` 使用隨附的門牌與里界快照重跑兩組五折空間留出實驗，輸出 JSON 明細及 Markdown 摘要到 `experiments/results/`。`npm run test:boundaries` 可單獨驗證實驗規則及現行 50 公尺色塊的一致性。實驗比較未知位置的鄰別推估，詳細設定、結果與限制見[留出實驗說明](docs/boundary-experiment.md)及[結果表](experiments/results/boundary-experiment.md)。
+
+## 單一里鄰推估界匯出
+
+安裝鎖版建置依賴後，可用隨附快照離線匯出指定正式里名與鄰號：
+
+```sh
+npm ci
+npm run export:neighborhoods -- --village 文化里 --neighborhood 1
+npm run test:neighborhoods
+```
+
+命令先沿用原建置器重建 `.build/city-data.json`，輸出 `dist/douliu-estimated-neighborhood-文化里-1.geojson`。可用 `--output <檔案路徑>` 另存；單鄰命令保留全市正式成品 `dist/douliu-estimated-neighborhoods.geojson`。CLI 只讀固定重建檔，不接受自訂輸入。未知里名與未登記鄰號會失敗；無種子或裁後無正面積時，寫入空 FeatureCollection，並在訊息與 metadata 記錄原因。
+
+成品採 `[經度, 緯度]`、WGS 84 CRS84、完整雙精度 JSON，標示「推估鄰界」、50 公尺泰森方法、來源 cell 數、快照校驗碼與匯出範圍。範圍重現原畫面的公分量化顯示里界；種子保留原精度。座標操作固定為 TM2 121 反投影加 EPSG:3830 零平移近似，名義精度 1 m，與數值回轉誤差分開看待。這些圖形供研究查核，門牌查詢及學區仍依登記與公告。
+
+幾何入口 `buildNeighborhoodGeometry(group, neighborhood)` 回傳 EPSG:3826 MultiPolygon 陣列、種子數及逐 cell 分流索引；非法契約或自交會停止並定位。`buildFeatureCollection(cityData, selection, sources)` 接收明示來源資訊且不寫檔；CLI 的 `runExport({ selection, outputPath })` 負責固定快照來源與成品寫入。幾何、collection、發佈層分開，方便後續擴充全市盤點與安全替換。目前完成單鄰研究輸出；全市盤點、固定序列化、原子替換及全市獨立驗收依[工作票](.scratch/estimated-neighborhood-geojson/spec.md)續辦。

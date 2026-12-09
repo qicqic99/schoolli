@@ -1,0 +1,34 @@
+{
+  "village": "文化里",
+  "neighborhood": 1,
+  "source_cell_indices": [
+    434,
+    435,
+    436,
+    437,
+    438
+  ],
+  "reference_area_m2": 1723.2590768383982,
+  "reference_perimeter_m": 225.4311103173859,
+  "reference_components": 1,
+  "reference_holes": 0,
+  "representative_point_3826": [
+    204121.02158910336,
+    2623081.705
+  ],
+  "reference_bounds_3826": [
+    204093.75,
+    2623053.23,
+    204141.0,
+    2623110.271186774
+  ],
+  "versions": {
+    "shapely": "2.1.2",
+    "geos": "3.13.1",
+    "pyproj": "3.7.2",
+    "proj": "9.5.1",
+    "epsg": "v11.022"
+  },
+  "coordinate_operation": "Inverse of Taiwan 2-degree TM zone 121 + TWD97 to WGS 84 (1) + axis order change (2D)",
+  "method": "GEOS village_mask.intersection(unary_union(reconstructed source cells)); no repair, rounding or area threshold"
+}
