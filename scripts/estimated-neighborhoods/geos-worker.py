@@ -18,8 +18,8 @@ import shapely
 from shapely.geometry import Polygon, MultiPolygon
 from shapely.validation import explain_validity
 
-GRID_M = 0.000001
 POLICY = json.loads(Path(__file__).with_name('normalization-policy.json').read_text(encoding='utf-8'))
+GRID_M = POLICY['grid_size_m']
 
 
 def parts(geometry):
