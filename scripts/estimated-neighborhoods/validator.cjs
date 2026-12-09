@@ -4,6 +4,7 @@ const clip = require('polyclip-ts');
 const { signedArea, cleanRing, buildNeighborhoodGeometry } = require('./geometry.cjs');
 const { sampleCrs84Ring, pointSegmentDistance, edgePolicy } = require('./coordinates.cjs');
 const { runMetricWorker } = require('./metric-inventory.cjs');
+const { validateRequiredMembers } = require('./publication-contract.cjs');
 const reader = new GeoJSONReader();
 
 function polygonsOf(geometry, context) {
@@ -126,11 +127,22 @@ function validatePreparedCollection(collection, cityData, references) {
   return { collection, validation: results };
 }
 /** Parse the actual final UTF-8 bytes and reject invalid geometry without repair. */
-function validateCollectionBytes(bytes, { cityData, expectedMetric } = {}) {
+function validateCollectionBytes(bytes, { cityData, expectedMetric, contract } = {}) {
   const collection = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
   if (collection.type !== 'FeatureCollection' || !Array.isArray(collection.features) || collection.crs !== undefined) throw new Error('成品必須是無 crs 的 FeatureCollection');
   if (!cityData || !Array.isArray(cityData.groups)) throw new Error('發布成品必須提供 cityData 作米制回驗');
-  const scope = collection.metadata?.scope;
+  for (const feature of collection.features) {
+    const properties = feature?.properties;
+    const group = cityData.groups.find(item => item.name === properties?.village);
+    const neighborhood = properties?.neighborhood;
+    const context = `${properties?.village} 鄰 ${neighborhood} Feature`;
+    if (!group || !Number.isSafeInteger(neighborhood) || !group.neis.includes(neighborhood)) throw new Error(`${context}: 未知登記鍵`);
+    const seedCount = group.cells.filter(([index]) => group.sites[index][2] === neighborhood).length;
+    if (feature.type !== 'Feature' || feature.id !== `douliu/${group.name.normalize('NFC')}/${neighborhood}` || properties.boundary_type !== '推估鄰界' || properties.method !== 'bounded_voronoi_50m' || properties.seed_count !== seedCount) throw new Error(`${context}: 身分、方法、標示或種子數契約不符`);
+  }
+  if (!contract) throw new Error('發布契約缺少可信 metadata');
+  validateRequiredMembers(collection.metadata, contract);
+  const scope = contract.scope;
   if (!scope || !['single_neighborhood', 'citywide'].includes(scope.type)) throw new Error('成品 scope 必須明確指定單里鄰或全市');
   const references = new Map();
   for (const group of cityData.groups) {

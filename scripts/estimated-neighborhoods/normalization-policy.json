@@ -1,0 +1,9 @@
+{
+  "id": "metric-grid-1e-6-v1",
+  "grid_size_m": 1e-06,
+  "operation": "GEOS set_precision(mode=valid_output)",
+  "order": "original displayed mask intersects each source cell; union by registered key; then normalize that raw metric geometry",
+  "decision": "docs/estimated-neighborhood-geojson-spec.md#approved-precision-policy",
+  "raw_to_normalized_distance": "reported separately; removed boundaries are not bounded by grid size",
+  "normalized_to_output_boundary_tolerance_m": 0.001
+}
