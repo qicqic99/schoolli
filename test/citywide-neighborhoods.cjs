@@ -51,4 +51,3 @@ test('逐里及全市面積明示重複覆蓋量，三重覆蓋計兩份並保�
   assert.deepEqual(collection.metadata.villages[0].cell_counts, { positive_area: 3, degenerate: 1, pure_contact: 1, empty: 1 });
   assert.deepEqual(collection.metadata.cell_counts, { positive_area: 3, degenerate: 1, pure_contact: 1, empty: 1 });
 });
-
