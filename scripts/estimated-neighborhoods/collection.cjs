@@ -51,13 +51,13 @@ function buildFeatureCollection(cityData, selection, sources, prepared = null) {
           geometry,
         });
       }
-      const entry = { village: group.name, neighborhood, seed_count: result.seedCount, cell_stats: result.cellStats };
+      const entry = { village: group.name, neighborhood, seed_count: result.seedCount, cell_stats: structuredClone(result.cellStats) };
       const record = { ...entry, feature_id: result.polygons.length ? id : null };
       entries.push(record);
       manifest.push(record);
       if (!result.polygons.length) omitted.push({ ...entry, reason: result.seedCount ? 'no_positive_area_after_clip' : 'no_seed' });
     }
-    villages.push({ village: group.name, counts: summarizeCounts(entries), ...(prepared ? prepared.villages.get(group.name) : summarizeVillageMetrics(group, results)) });
+    villages.push({ village: group.name, counts: summarizeCounts(entries), ...(prepared ? structuredClone(prepared.villages.get(group.name)) : summarizeVillageMetrics(group, results)) });
   }
   return {
     type: 'FeatureCollection',

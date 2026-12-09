@@ -300,3 +300,53 @@ test('修改 collection 不得反向改寫座標操作的可信契約', () => te
     assert.deepEqual(fs.readFileSync(output), previous);
   } finally { operation.axis_order = oldAxisOrder; }
 }));
+
+test('官方 CLI 拒絕最終暫存來源 SHA 被竄改，保留主檔及可解析附檔', () => temporary(dir => {
+  const { spawnSync } = require('node:child_process');
+  const output = path.join(dir, 'selected.geojson');
+  const args = ['scripts/export-neighborhoods.cjs', '--village', '文化里', '--neighborhood', '1', '--output', output];
+  const valid = spawnSync(process.execPath, args, { encoding: 'utf8' });
+  assert.equal(valid.status, 0, valid.stderr);
+  const previous = fs.readFileSync(output);
+  const preload = path.join(dir, 'tamper.cjs');
+  fs.writeFileSync(preload, [
+    "const fs = require('node:fs'), path = require('node:path');",
+    'const read = fs.readFileSync;',
+    'fs.readFileSync = function(filename, ...options) {',
+    '  const bytes = read.call(this, filename, ...options);',
+    "  if (typeof filename === 'string' && path.basename(filename).startsWith('.selected.geojson.') && filename.endsWith('.tmp')) {",
+    "    const collection = JSON.parse(bytes); collection.metadata.sources.addresses.sha256 = '0'.repeat(64);",
+    '    fs.writeFileSync(filename, JSON.stringify(collection));',
+    '    return read.call(this, filename, ...options);',
+    '  }', '  return bytes;', '};', '',
+  ].join('\n'));
+  const files = fs.readdirSync(dir, { recursive: true }).sort();
+  const failed = spawnSync(process.execPath, ['-r', preload, ...args], { encoding: 'utf8' });
+  assert.equal(failed.status, 1);
+  assert.match(failed.stderr, /sources.addresses.sha256.*契約/);
+  assert.deepEqual(fs.readFileSync(output), previous);
+  assert.deepEqual(fs.readdirSync(dir, { recursive: true }).sort(), files);
+  for (const artifact of JSON.parse(previous).metadata.metric_artifacts.artifacts) assert.equal(sha(fs.readFileSync(path.resolve(dir, artifact.path))), artifact.sha256);
+}));
+
+test('直接修改 prepared collection 的逐里面積不得反向改寫可信 inventory', () => temporary(dir => {
+  const { buildMetricInventory, writeMetricArtifacts } = require('../scripts/estimated-neighborhoods/metric-inventory.cjs');
+  const { cityData } = fixture();
+  const context = fixtureContext(cityData);
+  const inventory = buildMetricInventory(cityData, context.selection, context.sources);
+  const collection = buildFeatureCollection(cityData, context.selection, context.sources, inventory);
+  const output = path.join(dir, 'selected.geojson');
+  collection.metadata.metric_artifacts = writeMetricArtifacts(output, inventory);
+  const preparedContext = { ...context, inventory };
+  publishCollection(output, collection, preparedContext);
+  const previous = fs.readFileSync(output);
+  collection.metadata.villages[0].areas.coverage_area_m2 += 1;
+  collection.metadata.areas.coverage_area_m2 += 1;
+  assert.throws(() => publishCollection(output, collection, preparedContext), /metadata.*契約/);
+  assert.deepEqual(fs.readFileSync(output), previous);
+  assert.equal(inventory.villages.get('測試里').areas.coverage_area_m2, 400);
+  const fresh = buildFeatureCollection(cityData, context.selection, context.sources, inventory);
+  fresh.metadata.manifest[0].cell_stats.positive_area.push(99);
+  assert.deepEqual(inventory.normalized.entries[0].cell_stats.positive_area, [0]);
+  assert.deepEqual(inventory.entries.get(JSON.stringify(['測試里', 1])).cellStats.positive_area, [0]);
+}));
