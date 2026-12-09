@@ -13,9 +13,15 @@ import json
 import math
 from pathlib import Path
 import platform
-import resource
+from runtime import memory_measurement
 import sqlite3
 import time
+import sys
+
+# CLI data and diagnostics have a fixed encoding, independent of host locale.
+for stream in (sys.stdin, sys.stdout, sys.stderr):
+    if hasattr(stream, 'reconfigure'):
+        stream.reconfigure(encoding='utf-8')
 import shapely
 import numpy as np
 from shapely.geometry import Polygon
@@ -158,6 +164,7 @@ def main():
     proj_db = Path(pyproj.datadir.get_data_dir()) / 'proj.db'
     sources['proj_db_sha256'] = sha(proj_db)
     sources['reference_script_sha256'] = sha(Path(__file__))
+    sources['runtime_script_sha256'] = sha(Path(__file__).with_name('runtime.py'))
 
     db_path = args.out_prefix.with_suffix('.sqlite')
     temporary_db = args.out_prefix.with_suffix('.sqlite.tmp')
@@ -411,9 +418,9 @@ def main():
     temporary_db.replace(db_path)
     report['sqlite_sha256'] = sha(db_path)
     json_path = args.out_prefix.with_suffix('.json')
-    json_path.write_text(json.dumps(report, ensure_ascii=False, allow_nan=False, sort_keys=True, indent=2) + '\n')
-    run = {'elapsed_s': time.perf_counter() - started, 'peak_rss_kib': resource.getrusage(resource.RUSAGE_SELF).ru_maxrss, 'json_sha256': sha(json_path), 'sqlite_sha256': report['sqlite_sha256'], 'geometry_content_sha256': report['geometry_content_sha256']}
-    args.out_prefix.with_suffix('.run.json').write_text(json.dumps(run, sort_keys=True, indent=2) + '\n')
+    json_path.write_text(json.dumps(report, ensure_ascii=False, allow_nan=False, sort_keys=True, indent=2) + '\n', encoding='utf-8')
+    run = {'elapsed_s': time.perf_counter() - started, **memory_measurement(), 'json_sha256': sha(json_path), 'sqlite_sha256': report['sqlite_sha256'], 'geometry_content_sha256': report['geometry_content_sha256']}
+    args.out_prefix.with_suffix('.run.json').write_text(json.dumps(run, sort_keys=True, indent=2) + '\n', encoding='utf-8')
     print(json.dumps({'counts': city['counts'], 'raw_to_normalized': city['raw_to_normalized'], 'checks': report['checks'], 'run': run}, ensure_ascii=False, indent=2), flush=True)
 
 if __name__ == '__main__':

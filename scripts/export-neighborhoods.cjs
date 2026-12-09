@@ -34,8 +34,8 @@ function runExport({ selection = null, outputPath } = {}) {
   const inventory = buildMetricInventory(cityData, selection, sources);
   const collection = buildFeatureCollection(cityData, selection, sources, inventory);
   collection.metadata.metric_artifacts = writeMetricArtifacts(output, inventory);
-  const expectedMetric = new Map(inventory.normalized.entries.map(entry => [JSON.stringify([entry.village, entry.neighborhood]), entry.polygons]));
-  const published = writeCollection(output, collection, { cityData, expectedMetric });
+  const sourceFiles = { addresses: path.join(root, 'data/addresses.json'), villages: path.join(root, 'data/villages.json'), city_data: path.join(root, '.build/city-data.json') };
+  const published = writeCollection(output, collection, { cityData, selection, sources, inventory, sourceFiles });
   return { collection: published.collection, outputPath: output, validation: published.validation };
 }
 function main(args) {

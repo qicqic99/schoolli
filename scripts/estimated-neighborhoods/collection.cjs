@@ -51,13 +51,13 @@ function buildFeatureCollection(cityData, selection, sources, prepared = null) {
           geometry,
         });
       }
-      const entry = { village: group.name, neighborhood, seed_count: result.seedCount, cell_stats: result.cellStats };
+      const entry = { village: group.name, neighborhood, seed_count: result.seedCount, cell_stats: structuredClone(result.cellStats) };
       const record = { ...entry, feature_id: result.polygons.length ? id : null };
       entries.push(record);
       manifest.push(record);
       if (!result.polygons.length) omitted.push({ ...entry, reason: result.seedCount ? 'no_positive_area_after_clip' : 'no_seed' });
     }
-    villages.push({ village: group.name, counts: summarizeCounts(entries), ...(prepared ? prepared.villages.get(group.name) : summarizeVillageMetrics(group, results)) });
+    villages.push({ village: group.name, counts: summarizeCounts(entries), ...(prepared ? structuredClone(prepared.villages.get(group.name)) : summarizeVillageMetrics(group, results)) });
   }
   return {
     type: 'FeatureCollection',
@@ -66,11 +66,11 @@ function buildFeatureCollection(cityData, selection, sources, prepared = null) {
       scope: selection === null ? { type: 'citywide' } : { type: 'single_neighborhood', village: selectedGroups[0].name, neighborhood: selection.neighborhood },
       method: 'bounded_voronoi_50m', radius_m: 50,
       boundary_type: '推估鄰界',
-      coordinate_operation: coordinateOperation,
+      coordinate_operation: structuredClone(coordinateOperation),
       precision_policy: { metric_mask: 'centimetre-quantized displayed village ring', seed_coordinates: 'unchanged', output_coordinates: 'unrounded JSON double precision' },
       libraries: { node: process.versions.node, 'polyclip-ts': packageInfo.devDependencies['polyclip-ts'], proj4: packageInfo.devDependencies.proj4 },
-      sources,
-      ...(prepared ? { normalization_policy: prepared.normalized.normalization_policy, metric_engine: prepared.normalized.engine, normalization_differences: prepared.differences.summary } : {}),
+      sources: structuredClone(sources),
+      ...(prepared ? { normalization_policy: structuredClone(prepared.normalized.normalization_policy), metric_engine: structuredClone(prepared.normalized.engine), normalization_differences: structuredClone(prepared.differences.summary) } : {}),
       counts: summarizeCounts(manifest),
       overlap_measure: { type: 'multiplicity_excess', definition: 'A k-fold covered area contributes k-1 times its area; equivalent to sum(neighborhood areas) minus area(union(neighborhoods))', city_aggregation: 'sum_of_village_measurements' },
       ...summarizeCityMetrics(villages),

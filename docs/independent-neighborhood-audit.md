@@ -23,7 +23,7 @@ node scripts/audit-neighborhoods.cjs \
   --reference-prefix .build/neighborhood-audit/reference
 ```
 
-`--city-data`、`--repo` 預設為本工作樹；後者決定原始 `data/addresses.json`、`data/villages.json` 的校驗位置。主檔必須是 citywide scope，且附檔相對路徑必須可從主檔旁解析。每次執行都重建參考，不信任先前存在的 SQLite／JSON。相同輸出 prefix 不可同時被多個程序使用。成功退出碼 0，失敗退出碼 1，兩者都寫 JSON 與相鄰 Markdown；失敗報告包含原因與已完成的鍵。
+`--city-data`、`--repo` 預設為本工作樹；後者決定原始 `data/addresses.json`、`data/villages.json` 的校驗位置。主檔必須是 citywide scope，且附檔相對路徑必須可從主檔旁解析。每次執行都重建參考，不信任先前存在的 SQLite／JSON。相同輸出 prefix 不可同時被多個程序使用。成功退出碼 0，失敗退出碼 1，兩者都寫 JSON 與相鄰 Markdown；失敗報告包含原因與已完成的鍵。近門檻重試耗盡時，也保留失敗 Feature、來源 cell、最後一次量測、部件／洞與取樣設定。所有 JSON、Markdown、標準輸出及參考子程序文字固定 UTF-8，不依賴主機 locale。沒有 Python `resource` 的平台仍會驗收幾何，效能欄位以 `peak_rss_kib: null`、`peak_rss_status: unsupported` 明示缺少記憶體量測；目前沒有 Windows 實機測試紀錄。
 
 只重算獨立參考時，可直接執行：
 
@@ -44,6 +44,8 @@ node scripts/audit-neighborhoods.cjs \
 每鍵 normalized→output 必須保留部件與洞的一對一位置對應，取樣雙向邊界 Hausdorff ≤0.001 m，對稱差 ≤0.001 m × normalized 含洞周長 + 0.000001 m²，超出原里界的部分須位於原 mask 的 0.001 m 外側帶。緩衝只用於診斷外側容差帶，不修改來源、參考或輸出。長邊內側另抽查覆蓋位置。raw→normalized 的拓撲／面積及被移除邊界差異獨立揭露，不套用 normalized→output 的容差。
 
 浮點 overlay 量測同時列 world 與共同 local translation；平移前核對每個 ordinate 的 Sterbenz 條件，不改儲存幾何。保留 O−R、R−O、獨立 symmetric difference、net-area 與 partition residual，不以差集相加假造對稱差。逐里及全市同時報覆蓋、留白、原 mask 超界與 multiplicity excess（k 重覆蓋計 k−1 份）。`sum_of_villages` 是逐里相加，`spatial_union` 才是真正全市空間聯集，並提供 normalized／output 聯集差集。
+
+主檔與差異附檔的逐里 `areas`／`raw_areas`／`conditioned_areas`／`conditioned_raw_areas`，分別和獨立 normalized／raw、world／精確平移參考核對；主檔全市 `areas` 與 `conditioned_areas` 只比逐里加總。每個覆蓋、里內／外、留白、重複覆蓋、mask 面積及 partition residual 都核對，缺欄、非有限數或超出誤差會失敗。`declared_quality_validation` 留存所有宣告值、獨立值、差異、門檻及不符位置。此 metadata 比較允許每里 world 絕對誤差 0.0001 m²、conditioned 0.000001 m²，再加獨立量值的 1e-12 相對誤差；全市絕對額度按里數加總。這用於順序聯集與批次浮點 overlay 的量測差異，保留原殘差，也不更動 normalized→output 的 0.001 m 幾何驗收條件。
 
 ## 證據與限制
 

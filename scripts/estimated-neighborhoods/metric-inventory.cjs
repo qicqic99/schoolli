@@ -67,8 +67,8 @@ function writeImmutable(filename, bytes) {
   } finally { if (fs.existsSync(temporary)) fs.unlinkSync(temporary); }
 }
 
-/** Write content-addressed immutable evidence before publishing the GeoJSON commit point. */
-function writeMetricArtifacts(outputPath, inventory) {
+/** Derive deterministic evidence bytes and their content-addressed references without I/O. */
+function describeMetricArtifacts(inventory) {
   const payloads = [
     { kind: 'raw_metric', filename: 'raw-metric.json', bytes: stableBytes(inventory.raw) },
     { kind: 'normalized_metric', filename: 'normalized-metric.json', bytes: stableBytes(inventory.normalized) },
@@ -77,7 +77,14 @@ function writeMetricArtifacts(outputPath, inventory) {
   const generation = sha256(Buffer.from(payloads.map(payload => `${payload.kind}:${sha256(payload.bytes)}`).join('\n')));
   const relative = path.posix.join('douliu-estimated-neighborhood-artifacts', generation);
   const artifacts = payloads.map(payload => ({ kind: payload.kind, path: path.posix.join(relative, payload.filename), sha256: sha256(payload.bytes), bytes: payload.bytes.length }));
-  for (const [index, payload] of payloads.entries()) writeImmutable(path.join(path.dirname(outputPath), artifacts[index].path), payload.bytes);
-  return { generation_id: generation, artifacts };
+  return { references: { generation_id: generation, artifacts }, payloads };
 }
-module.exports = { buildMetricInventory, writeMetricArtifacts, runMetricWorker };
+
+/** Write content-addressed immutable evidence before publishing the GeoJSON commit point. */
+function writeMetricArtifacts(outputPath, inventory) {
+  const { references, payloads } = describeMetricArtifacts(inventory);
+  const { artifacts } = references;
+  for (const [index, payload] of payloads.entries()) writeImmutable(path.join(path.dirname(outputPath), artifacts[index].path), payload.bytes);
+  return references;
+}
+module.exports = { buildMetricInventory, writeMetricArtifacts, describeMetricArtifacts, runMetricWorker };

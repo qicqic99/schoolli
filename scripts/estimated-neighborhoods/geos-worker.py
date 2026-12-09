@@ -18,16 +18,8 @@ import shapely
 from shapely.geometry import Polygon, MultiPolygon
 from shapely.validation import explain_validity
 
-GRID_M = 0.000001
-POLICY = {
-    "id": "metric-grid-1e-6-v1",
-    "grid_size_m": GRID_M,
-    "operation": "GEOS set_precision(mode=valid_output)",
-    "order": "original displayed mask intersects each source cell; union by registered key; then normalize that raw metric geometry",
-    "decision": "docs/estimated-neighborhood-geojson-spec.md#approved-precision-policy",
-    "raw_to_normalized_distance": "reported separately; removed boundaries are not bounded by grid size",
-    "normalized_to_output_boundary_tolerance_m": 0.001,
-}
+POLICY = json.loads(Path(__file__).with_name('normalization-policy.json').read_text(encoding='utf-8'))
+GRID_M = POLICY['grid_size_m']
 
 
 def parts(geometry):

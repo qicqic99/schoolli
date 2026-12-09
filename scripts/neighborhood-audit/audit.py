@@ -10,10 +10,16 @@ import json
 import math
 import os
 from pathlib import Path
-import resource
+from runtime import memory_measurement
+from quality import compare_declared_quality
 import sqlite3
 import subprocess
 import sys
+
+# CLI data and diagnostics have a fixed encoding, independent of host locale.
+for stream in (sys.stdin, sys.stdout, sys.stderr):
+    if hasattr(stream, 'reconfigure'):
+        stream.reconfigure(encoding='utf-8')
 import time
 import unicodedata
 
@@ -341,7 +347,7 @@ def main(args, report):
     report['artifacts'] = artifacts
     # Rebuild every run. Do not trust an unvalidated pre-existing oracle/cache.
     command = [sys.executable, str(Path(__file__).with_name('reference.py')), '--city-data', str(args.city_data), '--repo', str(args.repo), '--out-prefix', str(args.reference_prefix)]
-    result = subprocess.run(command, capture_output=True, text=True)
+    result = subprocess.run(command, capture_output=True, text=True, encoding='utf-8')
     ensure(result.returncode == 0, f'Independent reference failed: {result.stderr}')
     reference_report = load(args.reference_prefix.with_suffix('.json'))
     engine = collection['metadata']['metric_engine']
@@ -353,7 +359,11 @@ def main(args, report):
                            'geometry_content_sha256': reference_report['geometry_content_sha256'],
                            'script_sha256': sha(Path(__file__).with_name('reference.py')),
                            'audit_script_sha256': sha(Path(__file__)),
+                           'support_scripts_sha256': {name: sha(Path(__file__).with_name(name)) for name in ['quality.py', 'runtime.py']},
                            'versions': reference_report['versions'], 'sources': reference_report['sources']}
+    quality = compare_declared_quality(collection['metadata'], documents['normalization_differences'].get('villages'), reference_report)
+    report['declared_quality_validation'] = quality
+    ensure(not quality['mismatches'], f"Declared quality measurement mismatch/missing: {quality['mismatches'][:1]}")
     con = sqlite3.connect(args.reference_prefix.with_suffix('.sqlite'))
     masks = {name: shapely.from_wkb(blob) for name, blob in con.execute('SELECT village, original_mask_wkb FROM masks ORDER BY village')}
     evidence = {kind: indexed(document['entries'], kind) for kind, document in documents.items()}
@@ -410,10 +420,13 @@ def main(args, report):
             rows.append(row)
             continue
         ensure(k in features, f'{k}: independent positive key missing output')
-        for refinement in range(7):
-            sampler = Sampler(10 / 2 ** refinement, 0.0001 / 4 ** refinement)
-            output = None
-            try:
+        values = {}
+        output = None
+        try:
+            for refinement in range(7):
+                sampler = Sampler(10 / 2 ** refinement, 0.0001 / 4 ** refinement)
+                output = None
+                values = {}
                 output = sampler.geometry(features[k]['geometry'])
                 values = audit_geometry(norm, output, masks[name], sampler)
                 samplers.append(sampler)
@@ -421,18 +434,19 @@ def main(args, report):
                     continue
                 interior_probes_geographic(norm, output, features[k]['geometry'], sampler)
                 break
-            except Exception as error:
-                failure = {'feature_id': features[k]['id'], 'village': name, 'neighborhood': n,
-                           'source_cell_indices': row['source_cell_indices'], 'reason': str(error),
-                           'reference': geometry_stats(norm),
-                           'output': geometry_stats(output) if output is not None else None,
-                           'measurements': getattr(error, 'measurements', {}),
-                           'sampling': {'maximum_chord_m': sampler.chord, 'maximum_chord_deviation_m': sampler.deviation, 'recursion_limit': MAX_DEPTH}}
-                report['failed_feature'] = failure
-                report['keys'] = rows + [{**row, 'failure': failure}]
-                raise ValueError(f'{name}/{n}: {error}') from error
-        else:
-            raise ValueError(f'{name}/{n}: near-threshold sampling did not stabilize')
+            else:
+                raise GeometryAuditFailure('near-threshold sampling did not stabilize', values)
+        except Exception as error:
+            failure = {'feature_id': features[k]['id'], 'village': name, 'neighborhood': n,
+                       'source_cell_indices': row['source_cell_indices'], 'reason': str(error),
+                       'reference': geometry_stats(norm),
+                       'output': geometry_stats(output) if output is not None else None,
+                       'measurements': getattr(error, 'measurements', values),
+                       'sampling': {'maximum_chord_m': sampler.chord, 'maximum_chord_deviation_m': sampler.deviation,
+                                    'recursion_limit': MAX_DEPTH, 'refinement_rounds': refinement}}
+            report['failed_feature'] = failure
+            report['keys'] = rows + [{**row, 'failure': failure}]
+            raise ValueError(f'{name}/{n}: {error}') from error
         values['refinement_rounds'] = refinement
         row['output'] = geometry_stats(output)
         row['normalized_to_output'] = values
@@ -493,7 +507,7 @@ def main(args, report):
 
 def write_reports(args, report):
     args.report.parent.mkdir(parents=True, exist_ok=True)
-    args.report.write_text(json.dumps(report, ensure_ascii=False, sort_keys=True, allow_nan=False, indent=2) + '\n')
+    args.report.write_text(json.dumps(report, ensure_ascii=False, sort_keys=True, allow_nan=False, indent=2) + '\n', encoding='utf-8')
     markdown = f'# 獨立全市 GeoJSON 驗收\n\n狀態：{report["status"]}。完整逐鍵數值見相鄰 JSON；raw→normalized 與 normalized→output 分開記錄。\n\n'
     if 'error' in report:
         markdown += f'失敗：{report["error"]}\n'
@@ -508,7 +522,7 @@ def write_reports(args, report):
             o = village['output']['exact_local_translation_diagnostics']
             markdown += f'| {village["village"]} | {n["coverage_inside_mask_area_m2"]} | {o["coverage_inside_mask_area_m2"]} | {o["leave_blank_area_m2"]} | {o["multiplicity_excess_area_m2"]} |\n'
     markdown += '\nHausdorff 是 GEOS densify=0.25 離散取樣量，非連續精確上界。取樣弦偏差是檢查點觀測量，不是連續曲率證明。面積保留 GEOS 浮點差集殘差；共同 Sterbenz 精確平移僅改善量測條件。名義 datum operation 精度 1 m，原始官方資料位置精度未知。TGOS 線上圖磚仍待實機。\n'
-    args.report.with_suffix('.md').write_text(markdown)
+    args.report.with_suffix('.md').write_text(markdown, encoding='utf-8')
 
 
 if __name__ == '__main__':
@@ -530,7 +544,7 @@ if __name__ == '__main__':
         main(args, report)
     except Exception as error:
         report['error'] = str(error)
-    report['performance'] = {'elapsed_s': time.perf_counter() - started, 'peak_rss_kib': max(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss, resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)}
+    report['performance'] = {'elapsed_s': time.perf_counter() - started, **memory_measurement(include_children=True)}
     write_reports(args, report)
     print(json.dumps({field: report[field] for field in ('status', 'counts', 'maxima', 'error', 'performance') if field in report}, ensure_ascii=False))
     sys.exit(0 if report['status'] == 'passed' else 1)
