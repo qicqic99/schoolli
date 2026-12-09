@@ -2,6 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { buildFeatureCollection } = require('./estimated-neighborhoods/collection.cjs');
+const { publishCollection } = require('./estimated-neighborhoods/publisher.cjs');
 const root = path.resolve(__dirname, '..');
 const officialOutput = path.join(root, 'dist/douliu-estimated-neighborhoods.geojson');
 
@@ -13,10 +14,9 @@ function readSources(cityBytes) {
     city_data: { sha256: hash(cityBytes) },
   };
 }
-/** Write one collection. The publication layer is separate so final byte validation and atomic replacement can be added independently. */
-function writeCollection(outputPath, collection) {
-  fs.mkdirSync(path.dirname(outputPath), { recursive: true });
-  fs.writeFileSync(outputPath, JSON.stringify(collection) + '\n', 'utf8');
+/** Validate final bytes against cityData, then atomically replace the target. */
+function writeCollection(outputPath, collection, context) {
+  return publishCollection(outputPath, collection, context);
 }
 /** Offline selected or citywide export; throws before writing on invalid source or geometry. */
 function runExport({ selection = null, outputPath } = {}) {
