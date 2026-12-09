@@ -12,7 +12,7 @@ function paths(g){if(cache.has(g))return cache.get(g);const polys=new Map,lines=
 for(const [i,d] of g.cells){const [x,y,n]=g.sites[i];if(!polys.has(n))polys.set(n,new Path2D);const path=polys.get(n);path.moveTo(x+d[0]/100,y+d[1]/100);for(let j=2;j<d.length;j+=2)path.lineTo(x+d[j]/100,y+d[j+1]/100);path.closePath()}
 for(const [a,b,x,y,X,Y] of g.edges){const key=Math.min(a,b)+','+Math.max(a,b);if(!lines.has(key))lines.set(key,new Path2D);const p=lines.get(key);p.moveTo(x,y);p.lineTo(X,Y)}
 const obj={polys,lines,outline};cache.set(g,obj);return obj}
-let w=1,h=1,dpr=1,bounds=[191000,2630000,216000,2609000],indices=[],visible=new Map,sel=null,drawId=0,drag=null,frame=null,online=false,tiles=false,timer,levelTimer;
+let w=1,h=1,dpr=1,bounds=[191000,2630000,216000,2609000],indices=[],visible=new Map,matchingRowsAt=new Map,sel=null,drawId=0,drag=null,frame=null,online=false,tiles=false,timer,levelTimer;
 const canvas=cv;const send=(type,rest={})=>frame?.contentWindow?.postMessage({channel:'wenhua-map',type,...rest},'*');
 function extent(boxes){return [Math.min(...boxes.map(b=>b[0])),Math.max(...boxes.map(b=>b[1])),Math.max(...boxes.map(b=>b[2])),Math.min(...boxes.map(b=>b[3]))]}
 function fitBounds(b){const x=(b[0]+b[2])/2,y=(b[1]+b[3])/2,k=Math.max((b[2]-b[0])/w,(b[1]-b[3])/h,.09);bounds=[x-w*k/2,y+h*k/2,x+w*k/2,y-h*k/2];if(online)send('fit',{bounds});draw()}
@@ -34,15 +34,88 @@ if(s[3]&&($('audit').value||k<2)){ctx.beginPath();ctx.lineWidth=1.8;ctx.strokeSt
 ctx.textAlign='center';ctx.font='600 12px sans-serif';const placed=[];for(const [p,text] of labels){const [x,y]=px(p),half=ctx.measureText(text).width/2+3;if(x<0||y<0||x>w||y>h||placed.some(([u,v,a])=>Math.abs(x-u)<half+a&&Math.abs(y-v)<15))continue;placed.push([x,y,half]);ctx.strokeStyle='white';ctx.lineWidth=3.3;ctx.strokeText(text,x,y);ctx.fillStyle='#243f33';ctx.fillText(text,x,y)}
 if(sel){const s=gs[sel.gi].sites[sel.si],[x,y]=px(s);if(s[5]!==null){const [X,Y]=px(gs[sel.gi].sites[s[5]]);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(X,Y);ctx.setLineDash([3,3]);ctx.strokeStyle='#174a78';ctx.stroke();ctx.setLineDash([])}ctx.beginPath();ctx.arc(x,y,9,0,2*Math.PI);ctx.strokeStyle='#172b24';ctx.lineWidth=2;ctx.stroke()}}
 const gv=()=> $('village').value;
-function refresh(){const q=norm($('query').value),v=gv(),n=$('nei').value,school=$('school').value,a=+$('audit').value;indices=[];visible=new Map;sel=null;const keys=new Set;
-for(const row of rows){if((v!==''&&row.gi!==+v)||(n&&row.n!==+n)||(school&&school!==row.scl)||(q&&!row.k.includes(q)))continue;const s=gs[row.gi].sites[row.si];if(a&&!(s[3]&a))continue;indices.push(row);if(!visible.has(row.gi))visible.set(row.gi,{sites:new Set,neis:new Set});const m=visible.get(row.gi);m.sites.add(row.si);m.neis.add(row.n);keys.add(s[0]+','+s[1])}
-$('total').textContent=f(indices.length)+' 筆門牌 · '+f(keys.size)+' 個位置'+(indices.length>60?'（先列 60 筆）':'');$('places').replaceChildren();
+function siteKey([x,y]){return x+','+y}
+function refresh(){
+const q=norm($('query').value),v=gv(),n=$('nei').value,school=$('school').value,a=+$('audit').value;
+indices=[];visible=new Map;matchingRowsAt=new Map;sel=null;
+for(const row of rows){
+  if((v!==''&&row.gi!==+v)||(n&&row.n!==+n)||(school&&school!==row.scl)||(q&&!row.k.includes(q)))continue;
+  const site=gs[row.gi].sites[row.si];
+  if(a&&!(site[3]&a))continue;
+  indices.push(row);
+  if(!visible.has(row.gi))visible.set(row.gi,{sites:new Set,neis:new Set});
+  const village=visible.get(row.gi);
+  village.sites.add(row.si);
+  village.neis.add(row.n);
+  const key=siteKey(site);
+  if(!matchingRowsAt.has(key))matchingRowsAt.set(key,[]);
+  matchingRowsAt.get(key).push(row);
+}
+$('total').textContent=f(indices.length)+' 筆門牌 · '+f(matchingRowsAt.size)+' 個位置'+(indices.length>60?'（先列 60 筆）':'');$('places').replaceChildren();
 for(const row of indices.slice(0,60)){const button=document.createElement('button');button.textContent=gs[row.gi].name+' '+row.a+' · '+row.n+'鄰';button.onclick=()=>choose(row,true);$('places').append(button)}$('detail').textContent='選取門牌可查看登記鄰別和學區。';fit()}
 function setVillage(v){$('village').value=v;$('nei').replaceChildren(new Option(v===''?'先選里':'全部鄰',''));$('nei').disabled=v==='';if(v!=='')for(const n of gs[+v].neis)opt($('nei'),n+' 鄰',n);refresh()}
-function choose(row,move){sel=row;const g=gs[row.gi],s=g.sites[row.si],box=$('detail');box.replaceChildren();const title=document.createElement('strong');title.textContent=g.name+' '+row.a;box.append(title);const add=str=>{const d=document.createElement('div');d.textContent=str;box.append(d)};const sc=g.school.get(row.n);add('登記第 '+row.n+' 鄰');add('國小　'+sc[0]);add('國中　'+sc[1]);add('登記里界'+(s[3]&1?'外':'內')+' · TWD97 '+s[0]+', '+s[1]);if(s[3]&2)add('同一座標的登記：'+conflictsAt.get(s[0]+','+s[1]).join('、')+'。此處未用於上色。');if(s[3]&4){const nn=g.sites[s[5]];add('最近門牌 '+nn[4][0]+'，登記第 '+nn[2]+' 鄰，相距 '+Math.hypot(s[0]-nn[0],s[1]-nn[1]).toFixed(1)+' 公尺。')}if(s[3]&8)add('有多個等距最近點，鄰別不同。');if(s[4].length>1){const select=document.createElement('select');select.setAttribute('aria-label','同點門牌');s[4].forEach(a=>opt(select,a,a));select.value=row.a;select.onchange=()=>choose({...row,a:select.value},false);box.append(select)}if(move)fitBounds([s[0]-75,s[1]+75,s[0]+75,s[1]-75]);else draw()}
+function showAddress(box,row){
+  sel=row;
+  box.replaceChildren();
+  const g=gs[row.gi],s=g.sites[row.si],title=document.createElement('strong');
+  title.textContent=g.name+' '+row.a;
+  box.append(title);
+  const add=str=>{const d=document.createElement('div');d.textContent=str;box.append(d)};
+  const [elementary,juniorHigh]=g.school.get(row.n);
+  add('登記第 '+row.n+' 鄰');
+  add('國小　'+elementary);
+  add('國中　'+juniorHigh);
+  add('登記里界'+(s[3]&1?'外':'內')+' · TWD97 '+s[0]+', '+s[1]);
+  if(s[3]&2)add('同一座標的登記：'+conflictsAt.get(siteKey(s)).join('、')+'。此處未用於上色。');
+  if(s[3]&4){const nn=g.sites[s[5]];add('最近門牌 '+nn[4][0]+'，登記第 '+nn[2]+' 鄰，相距 '+Math.hypot(s[0]-nn[0],s[1]-nn[1]).toFixed(1)+' 公尺。')}
+  if(s[3]&8)add('有多個等距最近點，鄰別不同。');
+}
+function showCandidates(candidates,selected=null){
+  sel=null;
+  const box=$('detail'),address=document.createElement('div');
+  const heading=document.createElement('strong'),list=document.createElement('div');
+  heading.textContent='此位置有 '+f(candidates.length)+' 筆符合條件的門牌';
+  list.className='address-candidates';
+  list.setAttribute('role','group');
+  list.setAttribute('aria-label','同點門牌候選');
+  const buttons=candidates.map(row=>{
+    const g=gs[row.gi], [elementary,juniorHigh]=g.school.get(row.n);
+    const button=document.createElement('button');
+    button.textContent='雲林縣斗六市'+g.name+row.a+'\n登記 '+g.name+'第 '+row.n+' 鄰\n國小　'+elementary+'\n國中　'+juniorHigh;
+    button.setAttribute('aria-pressed',String(row===selected));
+    button.onclick=()=>{
+      buttons.forEach(candidate=>candidate.setAttribute('aria-pressed',String(candidate===button)));
+      showAddress(address,row);
+      draw();
+    };
+    return button;
+  });
+  list.append(...buttons);
+  box.replaceChildren(heading,list,address);
+  if(selected)showAddress(address,selected);
+}
+function choose(row,move){
+  const s=gs[row.gi].sites[row.si],candidates=matchingRowsAt.get(siteKey(s));
+  if(candidates.length>1)showCandidates(candidates,row);
+  else showAddress($('detail'),row);
+  if(move)fitBounds([s[0]-75,s[1]+75,s[0]+75,s[1]-75]);
+  else draw();
+}
 function contains(x,y,ring){let yes=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [a,b]=ring[j],[c,d]=ring[i];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)yes=!yes}return yes}
 function pick(x,y){const k=(bounds[2]-bounds[0])/w,gi=gs.findIndex(g=>x>=g.box[0]&&x<=g.box[2]&&y<=g.box[1]&&y>=g.box[3]&&contains(x,y,g.ring));if(k>4&&gv()===''&&!filtered()&&gi>=0)return setVillage(String(gi));
-let best=Infinity,found=null;for(const [j,m] of visible)for(const si of m.sites){const s=gs[j].sites[si],d=Math.hypot(x-s[0],y-s[1]);if(($('dots').checked||s[3])&&d<best&&d<k*9){best=d;found={gi:j,si,a:s[4][0],n:s[2]}}}if(found)return choose(found,false);
+let best=k*9,found=null;
+const showDots=$('dots').checked;
+for(const [j,m] of visible)for(const si of m.sites){
+  const site=gs[j].sites[si],distance=Math.hypot(x-site[0],y-site[1]);
+  if((showDots||site[3])&&distance<best){best=distance;found=site}
+}
+if(found){
+  const candidates=matchingRowsAt.get(siteKey(found));
+  if(candidates.length===1)return choose(candidates[0],false);
+  showCandidates(candidates);
+  draw();
+  return;
+}
 sel=null;let n=null;if($('area').checked&&gi>=0&&visible.has(gi)){const g=gs[gi],m=visible.get(gi);for(const [si,flat] of g.cells){const s=g.sites[si];if(!m.neis.has(s[2])||Math.abs(x-s[0])>50||Math.abs(y-s[1])>50)continue;let ring=[];for(let j=0;j<flat.length;j+=2)ring.push([s[0]+flat[j]/100,s[1]+flat[j+1]/100]);if(contains(x,y,ring)){n=s[2];break}}}
 $('detail').textContent=gi<0?'此處位於斗六市里界之外。':gs[gi].name+(n?' · 推估第 '+n+' 鄰':' · 此處無符合條件的推估色塊');draw()}
 __BRIDGE__

@@ -60,3 +60,7 @@ npm test
 若要重做這一版的輸入快照，從專案根目錄執行 `python scripts/extract.py "<門牌01.xlsx>" "<村里界經緯度.zip>"`。更新年度時一併核對 SHP 檔名、學區規則、地圖內文與測試基準。
 
 目前優先待驗的是 TGOS 圖磚、地圖拖曳後套疊是否對齊，以及社口里第 12 鄰道路兩側的官方判定。
+
+## 鄰別推估比較實驗
+
+`npm run experiment:boundaries` 使用隨附的門牌與里界快照重跑兩組五折空間留出實驗，輸出 JSON 明細及 Markdown 摘要到 `experiments/results/`。`npm run test:boundaries` 可單獨驗證實驗規則及現行 50 公尺色塊的一致性。實驗比較未知位置的鄰別推估，詳細設定、結果與限制見[留出實驗說明](docs/boundary-experiment.md)及[結果表](experiments/results/boundary-experiment.md)。
