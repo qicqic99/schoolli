@@ -10,7 +10,9 @@
     "test:boundaries": "node test/boundary-experiment.cjs",
     "export:neighborhoods": "node scripts/build-data.cjs && node scripts/export-neighborhoods.cjs",
     "test:neighborhoods:citywide": "node --test test/citywide-snapshot.cjs",
-    "test:neighborhoods": "node --test --test-concurrency=1 test/estimated-neighborhoods.cjs test/citywide-neighborhoods.cjs test/neighborhood-publication.cjs test/citywide-snapshot.cjs"
+    "test:neighborhoods": "node --test --test-concurrency=1 test/estimated-neighborhoods.cjs test/citywide-neighborhoods.cjs test/neighborhood-publication.cjs test/citywide-snapshot.cjs",
+    "audit:neighborhoods": "node scripts/build-data.cjs && node scripts/audit-neighborhoods.cjs",
+    "test:neighborhoods:audit": "node scripts/build-data.cjs && node --test --test-concurrency=1 test/independent-neighborhood-audit.cjs test/independent-neighborhood-audit-fixtures.cjs"
   },
   "devDependencies": {
     "jsts": "2.12.1",
