@@ -2,6 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { buildFeatureCollection } = require('./estimated-neighborhoods/collection.cjs');
+const { publishCollection } = require('./estimated-neighborhoods/publisher.cjs');
 const root = path.resolve(__dirname, '..');
 const officialOutput = path.join(root, 'dist/douliu-estimated-neighborhoods.geojson');
 
@@ -13,10 +14,9 @@ function readSources(cityBytes) {
     city_data: { sha256: hash(cityBytes) },
   };
 }
-/** Write one collection. The publication layer is separate so final byte validation and atomic replacement can be added independently. */
-function writeCollection(outputPath, collection) {
-  fs.mkdirSync(path.dirname(outputPath), { recursive: true });
-  fs.writeFileSync(outputPath, JSON.stringify(collection) + '\n', 'utf8');
+/** Validate final bytes against cityData, then atomically replace the target. */
+function writeCollection(outputPath, collection, context) {
+  return publishCollection(outputPath, collection, context);
 }
 /** Offline selected export; throws before writing on invalid source or geometry. */
 function runExport({ selection, outputPath }) {
@@ -28,8 +28,9 @@ function runExport({ selection, outputPath }) {
   const sameInode = fs.existsSync(output) && fs.existsSync(officialOutput) && fs.statSync(output).dev === fs.statSync(officialOutput).dev && fs.statSync(output).ino === fs.statSync(officialOutput).ino;
   if (output === officialOutput || existingTarget === officialTarget || resolvedParentTarget === officialTarget || sameInode) throw new Error('單里鄰匯出不得覆寫全市正式成品 dist/douliu-estimated-neighborhoods.geojson');
   const bytes = fs.readFileSync(path.join(root, '.build/city-data.json'));
-  const collection = buildFeatureCollection(JSON.parse(bytes), selection, readSources(bytes));
-  writeCollection(output, collection);
+  const cityData = JSON.parse(bytes);
+  const collection = buildFeatureCollection(cityData, selection, readSources(bytes));
+  writeCollection(output, collection, { cityData });
   return { collection, outputPath: output };
 }
 function main(args) {

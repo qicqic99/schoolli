@@ -90,7 +90,7 @@ function buildNeighborhoodGeometry(group, neighborhood) {
   let seedCount = 0;
   const cellStats = { positive_area: [], degenerate: [], pure_contact: [], empty: [] };
   const mask = validateGroup(group, neighborhood);
-  for (const [index, flat] of group.cells) {
+  for (const [index, flat] of [...group.cells].sort((a, b) => a[0] - b[0])) {
     const [x, y, n] = group.sites[index];
     if (n !== neighborhood) continue;
     seedCount++;
