@@ -1,8 +1,8 @@
 {
-  "name": "douliu-school-map",
+  "name": "taiwan-school-district-map",
   "version": "0.1.0",
   "private": true,
-  "description": "斗六市門牌、里鄰推估與學區地圖",
+  "description": "臺灣學區里鄰地圖：門牌、里鄰推估與學區查詢，目前收錄斗六市",
   "scripts": {
     "build": "node scripts/build-data.cjs && node scripts/render.cjs",
     "test": "node --test --test-concurrency=1 test/estimated-neighborhoods.cjs test/citywide-neighborhoods.cjs test/neighborhood-publication.cjs test/citywide-snapshot.cjs && node test/boundary-experiment.cjs && node test/map.cjs",
