@@ -103,4 +103,4 @@ raw／normalized 量測副本先經 WKB 重讀清除 precision model，分列 wo
 
 本版實際輸出 829 筆 Feature（313 Polygon／516 MultiPolygon）、2,833 部件及 5,284 洞；835 登記鍵由 829 有面鍵與 6 個無種子鍵核銷。有種子卻裁後無面的鍵為 0。型別按部件數正規化：單一部件輸出 Polygon，即使 GEOS 原回傳單部件 MultiPolygon。實測與交付雜湊見 [02 驗證](.scratch/estimated-neighborhood-geojson/02-validation.md)及[交付清單](.scratch/estimated-neighborhood-geojson/02-delivery.json)。文化里 1 鄰示例及其三份小附檔隨 Git 保留；全市主檔與大型附檔為忽略的本機產物。
 
-全市正式獨立差集與地圖回歸依 [04 工作票](.scratch/estimated-neighborhood-geojson/issues/04-citywide-validation.md)另驗收。TGOS 線上圖磚仍待實機查驗。
+全市獨立驗收入口為 `npm run audit:neighborhoods`，公開 CLI 從原始 city-data 重算 raw／normalized 參考並核對實際 GeoJSON 及全部附檔。完整逐鄰、逐里與真正全市空間聯集報告在 `.build/neighborhood-audit/validation.json` 與相鄰 Markdown；可用 `npm run test:neighborhoods:audit` 重跑故障注入。重型驗收未併入一般 `npm test`，依賴、重跑方式與量測限制見[獨立驗收說明](docs/independent-neighborhood-audit.md)。[04 工作票](.scratch/estimated-neighborhood-geojson/issues/04-citywide-validation.md)的獨立審查另記結論。TGOS 線上圖磚仍待實機查驗。
