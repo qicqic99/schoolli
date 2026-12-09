@@ -125,6 +125,7 @@ test('CLI 來源 cell 索引非法時結束碼非零且保留上一版可讀成�
   const previous = fs.readFileSync(output);
   const sourcePath = path.resolve('.build/city-data.json');
   const original = fs.readFileSync(sourcePath);
+  const previousFiles = fs.readdirSync(dir, { recursive: true }).sort();
   try {
     const damaged = JSON.parse(original);
     const village = damaged.groups.find(group => group.name === '文化里');
@@ -135,7 +136,9 @@ test('CLI 來源 cell 索引非法時結束碼非零且保留上一版可讀成�
     assert.match(result.stderr, /文化里.*cell.*索引無效/);
     assert.deepEqual(fs.readFileSync(output), previous);
     assert.equal(JSON.parse(fs.readFileSync(output)).features[0].id, 'douliu/文化里/1');
-    assert.deepEqual(fs.readdirSync(dir), ['selected.geojson']);
+    assert.deepEqual(fs.readdirSync(dir, { recursive: true }).sort(), previousFiles);
+    const saved = JSON.parse(previous);
+    for (const artifact of saved.metadata.metric_artifacts.artifacts) assert.equal(sha(fs.readFileSync(path.resolve(dir, artifact.path))), artifact.sha256);
   } finally { fs.writeFileSync(sourcePath, original); }
 }));
 

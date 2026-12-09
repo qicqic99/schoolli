@@ -16,7 +16,7 @@
 npm run build
 ```
 
-建置只使用 Node.js 內建模組及隨附的斗六市資料快照。產物為 `dist/Douliu-TGOS-Map.html`。瀏覽器測試另外需要 Playwright 與 Chromium：
+建置只使用 Node.js 內建模組及隨附的斗六市資料快照。產物為 `dist/Douliu-TGOS-Map.html`。瀏覽器測試另外需要 Playwright 與 Chromium；匯出測試另依下方「推估鄰界匯出」建立鎖版 GEOS 環境：
 
 ```sh
 npm install
@@ -65,20 +65,42 @@ npm test
 
 `npm run experiment:boundaries` 使用隨附的門牌與里界快照重跑兩組五折空間留出實驗，輸出 JSON 明細及 Markdown 摘要到 `experiments/results/`。`npm run test:boundaries` 可單獨驗證實驗規則及現行 50 公尺色塊的一致性。實驗比較未知位置的鄰別推估，詳細設定、結果與限制見[留出實驗說明](docs/boundary-experiment.md)及[結果表](experiments/results/boundary-experiment.md)。
 
-## 單一里鄰推估界匯出
+## 推估鄰界匯出
 
-安裝鎖版建置依賴後，可用隨附快照離線匯出指定正式里名與鄰號：
+HTML 原建置只使用 Node，維持原方式。GeoJSON 匯出另外使用鎖版 Python／GEOS，首次安裝需要套件網路；安裝完成後可離線重跑。此次測試環境為 Python 3.10.12、Shapely 2.1.2／GEOS 3.13.1、pyproj 3.7.1／PROJ 9.5.1，以及 Node 24.14.0。工作程式會拒絕不符鎖版的原生引擎。
+
+Linux／WSL 從專案根目錄設定：
 
 ```sh
 npm ci
-npm run export:neighborhoods -- --village 文化里 --neighborhood 1
+python3 -m venv --without-pip .build/geojson-venv
+python3 -m pip --python .build/geojson-venv/bin/python install -r scripts/estimated-neighborhoods/requirements.txt
+npm run export:neighborhoods
 npm run test:neighborhoods
 ```
 
-命令先沿用原建置器重建 `.build/city-data.json`，輸出 `dist/douliu-estimated-neighborhood-文化里-1.geojson`。可用 `--output <檔案路徑>` 另存；單鄰命令保留全市正式成品 `dist/douliu-estimated-neighborhoods.geojson`。CLI 只讀固定重建檔，不接受自訂輸入。未知里名與未登記鄰號會失敗；無種子或裁後無正面積時，寫入空 FeatureCollection，並在訊息與 metadata 記錄原因。
+若 Python 支援一般 venv／ensurepip，也可用 `python3 -m venv .build/geojson-venv`，再用該環境的 Python 執行 `-m pip install -r scripts/estimated-neighborhoods/requirements.txt`。Windows 預設解譯器位置為 `.build/geojson-venv/Scripts/python.exe`；Linux／WSL 為 `.build/geojson-venv/bin/python`。已有相同鎖版環境時可設定 `DOULIU_GEOJSON_PYTHON` 指向其 Python，不會自動改用未鎖版的系統套件。首次設定後，正式命令及測試不需網路；PROJ network 固定關閉。
 
-成品採 `[經度, 緯度]`、WGS 84 CRS84、完整雙精度 JSON，標示「推估鄰界」、50 公尺泰森方法、來源 cell 數、快照校驗碼與匯出範圍。範圍重現原畫面的公分量化顯示里界；種子保留原精度。座標操作固定為 TM2 121 反投影加 EPSG:3830 零平移近似，名義精度 1 m，與數值回轉誤差分開看待。這些圖形供研究查核，門牌查詢及學區仍依登記與公告。
+無里鄰選項時匯出全市到 `dist/douliu-estimated-neighborhoods.geojson`。單鄰仍使用同一入口，預設另存且保護全市正式成品：
 
-幾何入口 `buildNeighborhoodGeometry(group, neighborhood)` 回傳 EPSG:3826 MultiPolygon 陣列、種子數及逐 cell 分流索引；非法契約或自交會停止並定位。`buildFeatureCollection(cityData, selection, sources)` 接收明示來源資訊且不寫檔；CLI 的 `runExport({ selection, outputPath })` 負責固定快照來源與成品寫入。幾何、collection、發佈層分開。發佈入口 `publishCollection(outputPath, collection, { cityData })` 以原始米制資料回驗最終位元組，檢查有效性、部件／洞與對應覆蓋，再用同目錄唯一暫存檔原子替換成品；失敗保留上一版。固定 UTF-8、鍵序、Unicode 碼點里序、數字鄰序與環／部件序，成品不含執行時間或機器路徑。鎖版 JSTS 2.12.1 僅作有效性檢查；此次以 Node 24.14.0 執行，同步載入其 ES modules。
+```sh
+npm run export:neighborhoods -- --village 文化里 --neighborhood 1
+npm run export:neighborhoods -- --output /tmp/douliu-export/douliu-estimated-neighborhoods.geojson
+npm run test:neighborhoods:citywide
+```
 
-長邊依原米制線段決定性加密，成品經緯直線再以 10 m 弦長及 0.0001 m 弦差細分回驗，接近容差時繼續細分，超過上限即失敗。正面積小島或洞因縮位而消失會阻止發布，不作吸附、刪洞或其他修補。文化里 1 鄰連續兩次離線匯出 SHA-256 一致，詳見 [03 驗證](.scratch/estimated-neighborhood-geojson/03-validation.md)。目前完成單鄰研究輸出、固定序列化與安全替換；全市盤點及全市獨立驗收依[工作票](.scratch/estimated-neighborhood-geojson/spec.md)續辦。
+命令先沿用原建置器重建 `.build/city-data.json`。CLI 只接受固定快照，不接受自訂 input；未知里名、未登記鄰號或無效 cell 契約會停止並定位。835 個登記鍵逐一列於 manifest，有面結果與 omitted 互斥且完備。無種子記 `no_seed`；有種子但裁後無正面積記 `no_positive_area_after_clip`。六個無種子鄰為虎溪里 26、仁愛里 18／19／20、榴北里 9、嘉東里 9。829 是本版有種子的輸入核對數，不是硬編成功 Feature 數。
+
+2026-12-09 使用者批准 `metric-grid-1e-6-v1`：依原精度種子重建 cell、逐格裁到**原始公分量化顯示里界**、同鄰聯集後，才以 GEOS `set_precision(..., 0.000001 m, mode=valid_output)` 正規化。原始圖形仍完整保存；格網可合併部件或消除極細洞／縫，差異報告逐鄰揭露部件、洞、雙向面積差、獨立對稱差、量測殘差及被移除邊界距離。raw→normalized 不宣稱所有邊界只移動 1 微米。此政策不改來源泰森模型、門牌登記或公告學區，也不授權其他修補。詳見[正式規格](docs/estimated-neighborhood-geojson-spec.md#approved-precision-policy)及[決策證據](.scratch/estimated-neighborhood-geojson/02-precision-decision.md)。
+
+每次發布伴隨三份內容定址、不可變的附檔：raw EPSG:3826 米制 JSON、normalized 米制 JSON、全量逐鄰差異報告。米制 JSON 不是 RFC 7946 GeoJSON。它們放在主檔旁的 `douliu-estimated-neighborhood-artifacts/<generation-id>/`；GeoJSON metadata 記相對路徑、SHA-256 與來源快照 SHA。搬移成品時須連同這個附檔目錄一起搬移。檔內不含目前時間、效能量測或機器路徑，相同快照、設定與鎖版工具可重現相同位元組。
+
+正式 GeoJSON 使用 `[經度, 緯度]`、WGS 84 CRS84 與完整雙精度，明示「推估鄰界」、50 公尺泰森方法、種子數、格網政策與差異摘要。輸出座標仍用鎖版 proj4 的固定 TM2 121 反投影加 EPSG:3830 零平移近似；名義精度 1 m，與數值回轉誤差分開記錄。長邊決定性加密後，publisher 重新讀取實際暫存位元組，用 JSTS 檢查有效性，沿最終經緯直線按 10 m 弦長／0.0001 m 弦差取樣回投影，再以 GEOS 核對 normalized metric 的部件、洞、覆蓋與原始里界殘留。原 0.001 m 等數值容差只約束 normalized→GeoJSON。
+
+raw／normalized 量測副本先經 WKB 重讀清除 precision model，分列 world 與共同原點精確平移的量值與 partition 殘差；平移只改善量測條件，不改附檔圖形或格網政策。全市品質面積是逐里加總，異鄰交疊採 multiplicity excess（k 重覆蓋計 k−1 份），不把不同里的圖形重分配。
+
+附檔先寫入並驗證，主 GeoJSON 最後以同目錄暫存檔原子替換；失敗保留舊主檔及其可解析附檔。未引用但完整的內容定址附檔可供重試／追溯；暫存檔會清理。公開入口 `buildMetricInventory(cityData, selection, sources)` 批次產生米制盤點，`buildFeatureCollection(cityData, selection, sources, prepared)` 只組裝 collection，`runExport({ selection, outputPath })` 負責固定來源與發布。原 `buildNeighborhoodGeometry(group, neighborhood)` 與未提供 prepared 的 collection 保留 strict 合成／回歸入口。
+
+本版實際輸出 829 筆 Feature（313 Polygon／516 MultiPolygon）、2,833 部件及 5,284 洞；835 登記鍵由 829 有面鍵與 6 個無種子鍵核銷。有種子卻裁後無面的鍵為 0。型別按部件數正規化：單一部件輸出 Polygon，即使 GEOS 原回傳單部件 MultiPolygon。實測與交付雜湊見 [02 驗證](.scratch/estimated-neighborhood-geojson/02-validation.md)及[交付清單](.scratch/estimated-neighborhood-geojson/02-delivery.json)。文化里 1 鄰示例及其三份小附檔隨 Git 保留；全市主檔與大型附檔為忽略的本機產物。
+
+全市正式獨立差集與地圖回歸依 [04 工作票](.scratch/estimated-neighborhood-geojson/issues/04-citywide-validation.md)另驗收。TGOS 線上圖磚仍待實機查驗。

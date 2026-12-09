@@ -3,6 +3,7 @@ const IsValidOp = require('jsts/org/locationtech/jts/operation/valid/IsValidOp.j
 const clip = require('polyclip-ts');
 const { signedArea, cleanRing, buildNeighborhoodGeometry } = require('./geometry.cjs');
 const { sampleCrs84Ring, pointSegmentDistance, edgePolicy } = require('./coordinates.cjs');
+const { runMetricWorker } = require('./metric-inventory.cjs');
 const reader = new GeoJSONReader();
 
 function polygonsOf(geometry, context) {
@@ -83,8 +84,49 @@ function matchParts(reference, observed, context, sampling) {
     }
   }
 }
+/** Validate approved normalized references with GEOS instead of the failing polyclip overlay kernel.
+ * Every observed polygon here comes from the parsed final temporary-file bytes and geographic-edge sampling.
+ */
+function validatePreparedCollection(collection, cityData, references) {
+  const seen = new Set(), pending = [];
+  for (const feature of collection.features) {
+    const { village, neighborhood } = feature.properties;
+    const context = `${village} 鄰 ${neighborhood}`, key = JSON.stringify([village, neighborhood]);
+    if (seen.has(key)) throw new Error(`${context}: 重複 Feature`);
+    seen.add(key);
+    const group = cityData.groups.find(item => item.name === village), reference = references.get(key);
+    if (!group || !reference) throw new Error(`${context}: Feature 超出指定匯出範圍`);
+    validateGeometry({ type: 'MultiPolygon', coordinates: reference }, `${context} 正規化米制來源`);
+    const final = validateGeometry(feature.geometry, context, true);
+    pending.push({ village, neighborhood, reference, final, mask: cleanRing(group.ring, `${context} 里界`), sampling: { maxChordM: edgePolicy.validation_max_chord_m, maxDeviationM: edgePolicy.validation_max_deviation_m, refinements: 0 } });
+  }
+  for (const [key, reference] of references) {
+    const [village, neighborhood] = JSON.parse(key);
+    if (reference.length && !seen.has(key)) throw new Error(`${village} 鄰 ${neighborhood}: 正面積 Feature 遺失`);
+    if (!reference.length && seen.has(key)) throw new Error(`${village} 鄰 ${neighborhood}: 無面積來源不得發布 Feature`);
+  }
+  const results = [];
+  let work = pending;
+  while (work.length) {
+    const entries = work.map(entry => {
+      const observed = entry.final.map(polygon => polygon.map(ring => sampleCrs84Ring(ring, entry.sampling)));
+      validateGeometry({ type: 'MultiPolygon', coordinates: observed }, `${entry.village} 鄰 ${entry.neighborhood} 回投影`);
+      const { final, ...reference } = entry;
+      return { ...reference, observed };
+    });
+    const batch = runMetricWorker({ operation: 'validate', entries });
+    const refined = new Set(batch.refine.map(([village, neighborhood]) => JSON.stringify([village, neighborhood])));
+    if (batch.validation.length + refined.size !== entries.length) throw new Error('GEOS 最終位元組驗證核銷鍵數不符');
+    results.push(...batch.validation);
+    work = work.filter(entry => refined.has(JSON.stringify([entry.village, entry.neighborhood]))).map(entry => {
+      if (entry.sampling.refinements >= edgePolicy.recursion_limit) throw new Error(`${entry.village} 鄰 ${entry.neighborhood}: 近容差判定超過遞迴上限`);
+      return { ...entry, sampling: { maxChordM: entry.sampling.maxChordM / 2, maxDeviationM: entry.sampling.maxDeviationM / 4, refinements: entry.sampling.refinements + 1 } };
+    });
+  }
+  return { collection, validation: results };
+}
 /** Parse the actual final UTF-8 bytes and reject invalid geometry without repair. */
-function validateCollectionBytes(bytes, { cityData } = {}) {
+function validateCollectionBytes(bytes, { cityData, expectedMetric } = {}) {
   const collection = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
   if (collection.type !== 'FeatureCollection' || !Array.isArray(collection.features) || collection.crs !== undefined) throw new Error('成品必須是無 crs 的 FeatureCollection');
   if (!cityData || !Array.isArray(cityData.groups)) throw new Error('發布成品必須提供 cityData 作米制回驗');
@@ -95,11 +137,14 @@ function validateCollectionBytes(bytes, { cityData } = {}) {
     if (scope.type === 'single_neighborhood' && group.name !== scope.village) continue;
     for (const neighborhood of group.neis) {
       if (scope.type === 'single_neighborhood' && neighborhood !== scope.neighborhood) continue;
-      const reference = buildNeighborhoodGeometry(group, neighborhood).polygons;
+      const metricKey = JSON.stringify([group.name, neighborhood]);
+      const reference = expectedMetric ? expectedMetric.get(metricKey) : buildNeighborhoodGeometry(group, neighborhood).polygons;
+      if (!reference) throw new Error(`${group.name} 鄰 ${neighborhood}: 米制回驗來源鍵遺漏`);
       references.set(JSON.stringify([group.name, neighborhood]), reference);
     }
   }
   if (!references.size) throw new Error('成品 scope 沒有對應登記來源鍵');
+  if (expectedMetric) return validatePreparedCollection(collection, cityData, references);
   const results = [];
   const seen = new Set();
   for (const feature of collection.features) {

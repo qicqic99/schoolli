@@ -1,3 +1,5 @@
 node_modules/
 .build/
 __pycache__/
+dist/douliu-estimated-neighborhoods.geojson
+dist/douliu-estimated-neighborhood-artifacts/
