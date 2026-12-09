@@ -3,6 +3,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { buildFeatureCollection } = require('./estimated-neighborhoods/collection.cjs');
 const { publishCollection } = require('./estimated-neighborhoods/publisher.cjs');
+const { buildMetricInventory, writeMetricArtifacts } = require('./estimated-neighborhoods/metric-inventory.cjs');
 const root = path.resolve(__dirname, '..');
 const officialOutput = path.join(root, 'dist/douliu-estimated-neighborhoods.geojson');
 
@@ -29,9 +30,13 @@ function runExport({ selection = null, outputPath } = {}) {
   if (selection !== null && (output === officialOutput || existingTarget === officialTarget || resolvedParentTarget === officialTarget || sameInode)) throw new Error('單里鄰匯出不得覆寫全市正式成品 dist/douliu-estimated-neighborhoods.geojson');
   const bytes = fs.readFileSync(path.join(root, '.build/city-data.json'));
   const cityData = JSON.parse(bytes);
-  const collection = buildFeatureCollection(cityData, selection, readSources(bytes));
-  writeCollection(output, collection, { cityData });
-  return { collection, outputPath: output };
+  const sources = readSources(bytes);
+  const inventory = buildMetricInventory(cityData, selection, sources);
+  const collection = buildFeatureCollection(cityData, selection, sources, inventory);
+  collection.metadata.metric_artifacts = writeMetricArtifacts(output, inventory);
+  const expectedMetric = new Map(inventory.normalized.entries.map(entry => [JSON.stringify([entry.village, entry.neighborhood]), entry.polygons]));
+  const published = writeCollection(output, collection, { cityData, expectedMetric });
+  return { collection: published.collection, outputPath: output, validation: published.validation };
 }
 function main(args) {
   const options = {};

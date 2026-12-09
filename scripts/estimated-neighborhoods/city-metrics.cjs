@@ -38,12 +38,14 @@ function summarizeVillageMetrics(group, results) {
 
 /** Sum village-local measurements; official village masks are not merged or reassigned. */
 function summarizeCityMetrics(villages) {
-  const areas = { mask_area_m2: 0, coverage_area_m2: 0, uncovered_area_m2: 0, multiplicity_excess_area_m2: 0 };
+  const areaNames = villages.length ? Object.keys(villages[0].areas) : ['mask_area_m2', 'coverage_area_m2', 'uncovered_area_m2', 'multiplicity_excess_area_m2'];
+  const areas = Object.fromEntries(areaNames.map(name => [name, 0]));
   const cellCounts = countCellStats(emptyCellStats());
   for (const village of villages) {
     for (const key of Object.keys(areas)) areas[key] += village.areas[key];
     for (const key of Object.keys(cellCounts)) cellCounts[key] += village.cell_counts[key];
   }
-  return { areas, cell_counts: cellCounts };
+  const conditioned = villages.length && villages.every(village => village.conditioned_areas) ? Object.fromEntries(areaNames.map(name => [name, villages.reduce((sum, village) => sum + village.conditioned_areas[name], 0)])) : null;
+  return { areas, ...(conditioned ? { conditioned_areas: conditioned } : {}), cell_counts: cellCounts };
 }
 module.exports = { summarizeVillageMetrics, summarizeCityMetrics };

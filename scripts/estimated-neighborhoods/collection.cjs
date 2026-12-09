@@ -1,6 +1,7 @@
 const { buildNeighborhoodGeometry } = require('./geometry.cjs');
 const { toGeoJsonGeometry, coordinateOperation } = require('./coordinates.cjs');
 const { summarizeVillageMetrics, summarizeCityMetrics } = require('./city-metrics.cjs');
+const { compareText } = require('./canonical.cjs');
 const packageInfo = require('../../package.json');
 
 function summarizeCounts(entries) {
@@ -16,7 +17,7 @@ function summarizeCounts(entries) {
 /** Build one registered neighborhood, or the whole city when selection is null, without filesystem effects.
  * Sources contain official names, versions and byte hashes supplied by the caller.
  */
-function buildFeatureCollection(cityData, selection, sources) {
+function buildFeatureCollection(cityData, selection, sources, prepared = null) {
   if (!cityData || !Array.isArray(cityData.groups)) throw new Error('city-data 必須包含 groups');
   const names = new Set();
   for (const group of cityData.groups) {
@@ -25,7 +26,7 @@ function buildFeatureCollection(cityData, selection, sources) {
     if (names.has(normalized)) throw new Error(`NFC 正規化後里名重複: ${normalized}`);
     names.add(normalized);
   }
-  let selectedGroups = cityData.groups;
+  let selectedGroups = [...cityData.groups].sort((a, b) => compareText(a.name, b.name));
   if (selection !== null) {
     const group = cityData.groups.find(g => g.name === selection?.village);
     if (!group) throw new Error(`未知里名: ${selection?.village}`);
@@ -35,8 +36,9 @@ function buildFeatureCollection(cityData, selection, sources) {
   for (const group of selectedGroups) {
     if (!Array.isArray(group.neis) || !group.neis.length) throw new Error(`${group.name}: 必須包含登記鄰清單`);
     const entries = [], results = [];
-    for (const neighborhood of selection === null ? group.neis : [selection.neighborhood]) {
-      const result = buildNeighborhoodGeometry(group, neighborhood);
+    for (const neighborhood of selection === null ? [...group.neis].sort((a, b) => a - b) : [selection.neighborhood]) {
+      const result = prepared ? prepared.entries.get(JSON.stringify([group.name, neighborhood])) : buildNeighborhoodGeometry(group, neighborhood);
+      if (!result) throw new Error(`${group.name} 鄰 ${neighborhood}: 米制盤點遺漏`);
       results.push(result);
       const id = `douliu/${group.name.normalize('NFC')}/${neighborhood}`;
       if (result.polygons.length) {
@@ -55,7 +57,7 @@ function buildFeatureCollection(cityData, selection, sources) {
       manifest.push(record);
       if (!result.polygons.length) omitted.push({ ...entry, reason: result.seedCount ? 'no_positive_area_after_clip' : 'no_seed' });
     }
-    villages.push({ village: group.name, counts: summarizeCounts(entries), ...summarizeVillageMetrics(group, results) });
+    villages.push({ village: group.name, counts: summarizeCounts(entries), ...(prepared ? prepared.villages.get(group.name) : summarizeVillageMetrics(group, results)) });
   }
   return {
     type: 'FeatureCollection',
@@ -68,6 +70,7 @@ function buildFeatureCollection(cityData, selection, sources) {
       precision_policy: { metric_mask: 'centimetre-quantized displayed village ring', seed_coordinates: 'unchanged', output_coordinates: 'unrounded JSON double precision' },
       libraries: { node: process.versions.node, 'polyclip-ts': packageInfo.devDependencies['polyclip-ts'], proj4: packageInfo.devDependencies.proj4 },
       sources,
+      ...(prepared ? { normalization_policy: prepared.normalized.normalization_policy, metric_engine: prepared.normalized.engine, normalization_differences: prepared.differences.summary } : {}),
       counts: summarizeCounts(manifest),
       overlap_measure: { type: 'multiplicity_excess', definition: 'A k-fold covered area contributes k-1 times its area; equivalent to sum(neighborhood areas) minus area(union(neighborhoods))', city_aggregation: 'sum_of_village_measurements' },
       ...summarizeCityMetrics(villages),

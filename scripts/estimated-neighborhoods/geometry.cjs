@@ -114,4 +114,4 @@ function buildNeighborhoodGeometry(group, neighborhood) {
   catch (error) { throw new Error(`${group.name} 鄰 ${neighborhood} cells ${cellStats.positive_area.join(',')}: union 失敗: ${error.message}`); }
   return { polygons: union, seedCount, cellStats };
 }
-module.exports = { buildNeighborhoodGeometry, signedArea, cleanRing };
+module.exports = { buildNeighborhoodGeometry, signedArea, cleanRing, validateGroup };
