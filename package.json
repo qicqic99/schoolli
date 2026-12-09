@@ -1,0 +1,13 @@
+{
+  "name": "douliu-school-map",
+  "version": "0.1.0",
+  "private": true,
+  "description": "斗六市門牌、里鄰推估與學區地圖",
+  "scripts": {
+    "build": "node scripts/build-data.cjs && node scripts/render.cjs",
+    "test": "node test/map.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}

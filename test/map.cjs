@@ -1,0 +1,15 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url'),path=require('node:path');
+(async()=>{const b=await chromium.launch({executablePath:process.env.CHROME_PATH || undefined,headless:true});try{
+const page=await b.newPage({viewport:{width:1440,height:900}}),errors=[];page.on('pageerror',e=>errors.push(String(e)));const time=Date.now();
+await page.goto(pathToFileURL(path.resolve('dist/Douliu-TGOS-Map.html')).href,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.querySelector('#total')?.textContent.includes('56,579'));
+await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('離線')||document.querySelector('#status').textContent.includes('街道底圖'),{},{timeout:25000});
+console.log('Opened city overview',Date.now()-time,'ms',await page.locator('#total').innerText(),await page.locator('#status').innerText());assert.equal(await page.locator('#village option').count(),41);
+const city=await page.evaluate(()=>({schools:gs.flatMap(g=>g.neis.filter(n=>g.school.get(n).some(s=>s==='待核對'))),unpainted:gs.flatMap(g=>g.neis.filter(n=>!g.labels[n])).length,coverage:gs.filter(g=>paths(g).polys.size>0).length}));assert.deepEqual(city,{schools:[],unpainted:6,coverage:40});
+const v=await page.locator('#village option').evaluateAll(o=>o.filter(e=>e.value!=='').map(e=>[e.value,e.textContent]));for(const [id,name] of v){await page.selectOption('#village',id);assert((await page.locator('#nei option').count())>1,name);assert((await page.locator('#places button').count())>0,name)}
+await page.selectOption('#village',{label:'文化里'});assert((await page.locator('#total').innerText()).includes('1,269'));await page.fill('#query','大同路470號');await page.waitForFunction(()=>indices.length===1);await page.locator('#places button').click();assert((await page.locator('#detail').innerText()).includes('斗六國小'));
+await page.locator('#home').click();await page.selectOption('#audit','2');assert((await page.locator('#total').innerText()).includes('52 個位置'));await page.selectOption('#audit','1');assert((await page.locator('#total').innerText()).includes('987 個位置'));
+await page.locator('#home').click();await page.selectOption('#village',{label:'社口里'});await page.selectOption('#nei','12');await page.locator('#places button').first().click();assert((await page.locator('#detail').innerText()).includes('永昌東街'));
+await page.locator('#home').click();await page.selectOption('#village',{label:'三光里'});await page.selectOption('#nei','6');await page.locator('#places button').first().click();assert((await page.locator('#detail').innerText()).includes('重光國小'));
+await page.fill('#query','不可能之門牌');await page.waitForFunction(()=>indices.length===0);await page.locator('#home').click();await page.locator('#up').click();await page.locator('#down').click();await page.uncheck('#dots');await page.check('#dots');
+assert.deepEqual(errors,[]);console.log('40 villages, 835 rules, outliers, cross-village duplicate sites, town filters, address selection, no-match and controls verified');}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+

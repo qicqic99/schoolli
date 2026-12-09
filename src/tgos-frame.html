@@ -1,0 +1,8 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><style>html,body,#tg{margin:0;width:100%;height:100%;overflow:hidden}</style>
+<script src="https://api.tgos.tw/TGOS_API/tgos?ver=2&amp;AppID=x+JLVSx85Lk=&amp;APIKey=in8W74q0ogpcfW/STwicK8D5QwCdddJf05/7nb+OtDh8R99YN3T0LurV4xato3TpL/fOfylvJ9Wv/khZEsXEWxsBmg+GEj4AuokiNXCh14Rei21U5GtJpIkO++Mq3AguFK/ISDEWn4hMzqgrkxNe1Q==" charset="utf-8"></script></head><body><div id="tg"></div><script>
+const send=(type,payload={})=>parent.postMessage({channel:'wenhua-tgos',type,...payload},'*');let map,scheduled=false;
+function report(){scheduled=false;const env=map.getBounds();if(!env||!(env.right>env.left&&env.top>env.bottom))return;send('bounds',{bounds:[env.left,env.top,env.right,env.bottom]})}
+function schedule(){if(!scheduled){scheduled=true;requestAnimationFrame(report)}}
+addEventListener('message',e=>{if(e.source!==parent||e.data?.channel!=='wenhua-map'||!map)return;const m=e.data;if(m.type==='fit'){map.fitBounds(new TGOS.TGEnvelope(...m.bounds));schedule()}else if(m.type==='zoom'){map.setZoom(map.getZoom()+m.step);schedule()}});
+addEventListener('load',()=>{try{map=new TGOS.TGOnlineMap(document.getElementById('tg'),TGOS.TGCoordSys.EPSG3826,{mapTypeControl:false,navigationControl:false,scaleControl:false,scrollwheel:true});for(const ev of ['bounds_changed','zoom_changed','center_changed','drag','dragend','idle','resize'])TGOS.TGEvent.addListener(map,ev,schedule);TGOS.TGEvent.addListener(map,'tilesloaded',()=>{send('tiles');schedule()});TGOS.TGEvent.addListener(map,'click',e=>{if(e.point)send('pick',{x:e.point.x,y:e.point.y})});map.setCenter(new TGOS.TGPoint(204700,2623000));send('ready');schedule()}catch(err){send('failed')}});
+</script></body></html>
