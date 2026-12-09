@@ -79,4 +79,6 @@ npm run test:neighborhoods
 
 成品採 `[經度, 緯度]`、WGS 84 CRS84、完整雙精度 JSON，標示「推估鄰界」、50 公尺泰森方法、來源 cell 數、快照校驗碼與匯出範圍。範圍重現原畫面的公分量化顯示里界；種子保留原精度。座標操作固定為 TM2 121 反投影加 EPSG:3830 零平移近似，名義精度 1 m，與數值回轉誤差分開看待。這些圖形供研究查核，門牌查詢及學區仍依登記與公告。
 
-幾何入口 `buildNeighborhoodGeometry(group, neighborhood)` 回傳 EPSG:3826 MultiPolygon 陣列、種子數及逐 cell 分流索引；非法契約或自交會停止並定位。`buildFeatureCollection(cityData, selection, sources)` 接收明示來源資訊且不寫檔；CLI 的 `runExport({ selection, outputPath })` 負責固定快照來源與成品寫入。幾何、collection、發佈層分開，方便後續擴充全市盤點與安全替換。目前完成單鄰研究輸出；全市盤點、固定序列化、原子替換及全市獨立驗收依[工作票](.scratch/estimated-neighborhood-geojson/spec.md)續辦。
+幾何入口 `buildNeighborhoodGeometry(group, neighborhood)` 回傳 EPSG:3826 MultiPolygon 陣列、種子數及逐 cell 分流索引；非法契約或自交會停止並定位。`buildFeatureCollection(cityData, selection, sources)` 接收明示來源資訊且不寫檔；CLI 的 `runExport({ selection, outputPath })` 負責固定快照來源與成品寫入。幾何、collection、發佈層分開。發佈入口 `publishCollection(outputPath, collection, { cityData })` 以原始米制資料回驗最終位元組，檢查有效性、部件／洞與對應覆蓋，再用同目錄唯一暫存檔原子替換成品；失敗保留上一版。固定 UTF-8、鍵序、Unicode 碼點里序、數字鄰序與環／部件序，成品不含執行時間或機器路徑。鎖版 JSTS 2.12.1 僅作有效性檢查；此次以 Node 24.14.0 執行，同步載入其 ES modules。
+
+長邊依原米制線段決定性加密，成品經緯直線再以 10 m 弦長及 0.0001 m 弦差細分回驗，接近容差時繼續細分，超過上限即失敗。正面積小島或洞因縮位而消失會阻止發布，不作吸附、刪洞或其他修補。文化里 1 鄰連續兩次離線匯出 SHA-256 一致，詳見 [03 驗證](.scratch/estimated-neighborhood-geojson/03-validation.md)。目前完成單鄰研究輸出、固定序列化與安全替換；全市盤點及全市獨立驗收依[工作票](.scratch/estimated-neighborhood-geojson/spec.md)續辦。
