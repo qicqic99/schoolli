@@ -7,3 +7,6 @@ function compileRules(rules,suffix){const m=new Map;for(const [names,entries] of
 const primary=compileRules(primaryRules,'國小'),junior=compileRules(juniorRules,'國中');
 function schools(v,n){return [v==='社口里'&&n===12?'待核對永昌東街南北側（北側為鎮西、鎮南自由學區；南側為鎮南國小）':primary.get(v+'/'+n)||primary.get(v)||'待核對',junior.get(v+'/'+n)||junior.get(v)||'待核對']}
 
+// 學區字串轉為結構：single 一般學區、free 自由學區、pending 道路條件待核對。
+// 社口里第 12 鄰：北側為鎮西、鎮南自由學區，南側為鎮南國小，兩校都列入待核對。
+function districtOf(label){if(label.startsWith('待核對'))return {kind:'pending',schools:['鎮西國小','鎮南國小'],label};const free=label.endsWith('（自由學區）');return {kind:free?'free':'single',schools:label.replace('（自由學區）','').split('、'),label}}

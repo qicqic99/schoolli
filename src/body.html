@@ -1,0 +1,88 @@
+<body>
+<header class="top"><div class="top-inner"><h1>斗六市學區與里鄰地圖</h1><p class="meta">雲林縣 · 115 學年度 · 學區公告 115/01/19 修正版</p></div></header>
+<main>
+<div class="layout">
+<aside class="panel" id="panel" data-tab="school" aria-label="查詢面板"><div class="panel-inner">
+<div class="tabs" role="tablist" aria-label="查詢角度">
+<button type="button" role="tab" id="tab-school" aria-controls="pane-school" aria-selected="true">學校</button>
+<button type="button" role="tab" id="tab-address" aria-controls="pane-address" aria-selected="false" tabindex="-1">門牌</button>
+<button type="button" role="tab" id="tab-area" aria-controls="pane-area" aria-selected="false" tabindex="-1">里鄰</button>
+<button type="button" role="tab" id="tab-audit" aria-controls="pane-audit" aria-selected="false" tabindex="-1">核對</button>
+</div>
+<section class="pane" role="tabpanel" id="pane-school" aria-labelledby="tab-school">
+<label for="schoolQuery">搜尋學校</label>
+<input type="search" id="schoolQuery" placeholder="輸入校名，例如：鎮西" autocomplete="off" aria-controls="schoolList">
+<div id="schoolCard" class="school-card" hidden></div>
+<div id="schoolList" class="school-list" aria-label="學校清單"></div>
+<div id="coverage" class="coverage" hidden></div>
+</section>
+<section class="pane" role="tabpanel" id="pane-address" aria-labelledby="tab-address" hidden>
+<label for="query">門牌搜尋</label>
+<input type="search" id="query" placeholder="例如：文化里大同路470號" autocomplete="off">
+<p class="hint">可輸入里名、路名或門牌號。點選清單或地圖上的門牌點，可查看登記鄰別與學區。</p>
+</section>
+<section class="pane" role="tabpanel" id="pane-area" aria-labelledby="tab-area" hidden>
+<div class="pair"><div><label for="village">里</label><select id="village"><option value="">斗六市全圖（40 里）</option></select></div><div><label for="nei">鄰</label><select id="nei"></select></div></div>
+<div id="areaTable" class="area-table"></div>
+</section>
+<section class="pane" role="tabpanel" id="pane-audit" aria-labelledby="tab-audit" hidden>
+<fieldset class="audit" id="audit"><legend>核對項目</legend></fieldset>
+<div id="auditNotes" class="audit-notes"></div>
+</section>
+<div id="results" class="results"><p id="count" class="count"></p><div id="places" class="places"></div></div>
+</div></aside>
+<section class="mapbox" aria-label="地圖">
+<div class="bar">
+<fieldset class="seg" id="colorMode"><legend>著色</legend>
+<input type="radio" name="color" id="color-primary" value="primary" checked><label for="color-primary">國小學區</label>
+<input type="radio" name="color" id="color-junior" value="junior"><label for="color-junior">國中學區</label>
+<input type="radio" name="color" id="color-nei" value="nei"><label for="color-nei">鄰別</label>
+</fieldset>
+<fieldset class="layers"><legend>圖層</legend>
+<label class="chip"><input type="checkbox" id="area" checked>推估色塊</label>
+<label class="chip"><input type="checkbox" id="dots" checked>門牌點</label>
+<label class="chip"><input type="checkbox" id="marks" checked>核對標記</label>
+<label class="chip"><input type="checkbox" id="pins" checked>校址</label>
+<label class="chip"><input type="checkbox" id="use" checked>TGOS 底圖</label>
+</fieldset>
+</div>
+<div class="viewport"><div id="stage" class="stage">
+<canvas id="canvas" aria-label="斗六市官方里界、推估鄰界與學區"></canvas>
+<div class="scope"><div id="scope" class="scope-chips"></div><span id="total" class="total" role="status"></span></div>
+<div class="nav" role="group" aria-label="地圖縮放">
+<button type="button" id="up" aria-label="放大"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button>
+<button type="button" id="down" aria-label="縮小"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg></button>
+<button type="button" id="fit" aria-label="縮放至目前結果" title="縮放至目前結果"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/><circle cx="8" cy="8" r="1.6"/></svg></button>
+<button type="button" id="home" aria-label="清除條件並回到全市" title="清除條件並回到全市"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 7.5 8 3l5.5 4.5M4 6.5V13h3V9.5h2V13h3V6.5"/></svg></button>
+</div>
+<span class="north" aria-label="上方為北"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5 11.5 12 8 10 4.5 12Z"/></svg>北</span>
+</div>
+<div class="inspector" id="inspector" hidden><button type="button" class="close" id="closeInspector" aria-label="關閉選取資訊"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button><div id="detail" aria-live="polite"></div></div>
+</div>
+<p id="status">連線至 TGOS…</p>
+<div class="legend" id="legend"></div>
+</section>
+</div>
+<section class="ledger" id="ledger" aria-labelledby="ledger-title">
+<div class="ledger-head">
+<h2 id="ledger-title">學區里鄰一覽表</h2>
+<div class="ledger-tools">
+<fieldset class="seg" id="ledgerLevel"><legend class="sr">學級</legend>
+<input type="radio" name="ledgerLevel" id="ledger-primary" value="0" checked><label for="ledger-primary">國小</label>
+<input type="radio" name="ledgerLevel" id="ledger-junior" value="1"><label for="ledger-junior">國中</label>
+</fieldset>
+<label class="sr" for="ledgerSchool">學校</label><select id="ledgerSchool"><option value="">全市所有學校</option></select>
+<button type="button" id="download" class="primary"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg>下載 CSV</button>
+</div>
+</div>
+<p id="ledgerSummary" class="ledger-summary"></p>
+<div class="table-wrap"><table id="ledgerTable"><thead><tr><th scope="col">學區</th><th scope="col">里</th><th scope="col">鄰別</th><th scope="col" class="num">鄰數</th><th scope="col" class="num">門牌</th><th scope="col"><span class="sr">地圖</span></th></tr></thead><tbody></tbody></table></div>
+<p class="ledger-note">CSV 每列一個登記里鄰，含國小、國中學區與學區類型、門牌筆數、門牌位置數及是否有推估色塊；範圍與上方選定的學校、里相同。實際入學及總量管制以教育處與學校公告為準。</p>
+</section>
+<details class="about"><summary>資料、推估方式與查核結果</summary><p>門牌使用雲林縣民政處 115/09/01 的 XLSX 分檔，取鄉鎮市區代碼 1000901。官方里界取自國土測繪中心 VILLAGE_NLSC_1151126，依斗六市代碼 10009010 選取。原始門牌坐標以 TWD97 / TM2 121 解讀；直線距離以公尺計。村里界原圖以 TWD97 經緯度供應。</p>
+<p>56,579 筆門牌共 45,797 個不同位置。以相同座標合併樓層後，逐里建立半徑 50 公尺的泰森多邊形，裁切至該里官方界線。同鄰同色，異鄰交界畫線。987 個位置有門牌在其登記里界外，52 個位置有跨里或跨鄰記錄，兩類可重疊。共 44,769 個位置用於上色。原檔有 1 筆里名為「崙?里」，坐標落在崙峯里內，依該里歸組。</p>
+<p>835 組里鄰有門牌紀錄，其中 829 組有可上色的位置。其餘 6 組為 {{UNPAINTED}}。圖上保留這些門牌。逐點核對時，在同一登記里內找最近的其他位置，排除同址異鄰歧義；可用核對分頁查看不一致及等距案例。門牌資料與色塊可離線使用。</p>
+<p>學區依 115 學年度 1 月 19 日修正表，顯示一般戶籍學區及自由學區；社口里第 12 鄰另須核對永昌東街南北側。國小學區著色以斜紋表示自由學區與待核對鄰。實際入學及總量管制以教育處與學校公告為準。</p>
+<p>校址取自教育部統計處 115 學年國民小學、國民中學名錄，依名錄地址對到同址門牌座標；名錄地址的里別與門牌登記里別不同時，兩者都列出。{{OUTSIDE}}位於斗六市外，地圖不標校址。</p>
+<p><a href="https://opendata.yunlin.gov.tw/OpenDataContent.aspx?n=8350&amp;s=1788">縣府門牌</a> · <a href="https://data.gov.tw/dataset/7438">國土測繪中心村里界圖</a> · <a href="https://education.ylc.edu.tw/News_Content.aspx?n=1334&amp;s=355382">縣府學區公告</a> · <a href="https://data.gov.tw/dataset/6087">國民小學名錄</a> · <a href="https://data.gov.tw/dataset/6088">國民中學名錄</a> · <a href="https://api.tgos.tw/TGOS_MAP_API/docs/site/web/LiteIntro">TGOS 推廣版</a></p></details>
+</main>
