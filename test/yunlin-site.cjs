@@ -343,3 +343,12 @@ test('school deep link uses announcement school metadata without downloading sea
   await page.getByRole('region', { name: '學校卡' }).waitFor();
   assert.deepEqual(requests.filter(path => /\/(schools|villages|addresses)\.json$/.test(path)), []);
 });
+
+test('pending single candidate keeps a neutral mobile district action', async t => {
+  const { page } = await open(t, '#/r/10009040', { width: 390, height: 844 });
+  await addressAnswer(page, '10009040', '正興里', '福興路103巷13號');
+  const answer = page.getByRole('region', { name: '門牌答案', exact: true });
+  assert.equal(await answer.locator('.primary-action').innerText(), '看學區地圖');
+  await answer.locator('.primary-action').click();
+  assert.match(await answer.getByRole('group', { name: '選擇學校學區' }).innerText(), /待核對/);
+});

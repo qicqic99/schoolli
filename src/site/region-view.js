@@ -700,7 +700,7 @@ export function regionView(
       appendSchoolChoices(schoolChoices, result, level, schools, update);
     }
     const primary = addressResult(data, selected, 'primary');
-    const primarySchool = primary.schools.length === 1 ? schools.find(s => s.code === primary.schools[0] && s.level === 'primary') : null;
+    const primarySchool = primary.kind === 'single' && primary.schools.length === 1 ? schools.find(s => s.code === primary.schools[0] && s.level === 'primary') : null;
     const showDistrict = button(primarySchool ? `看${primarySchool.shortName}學區` : '看學區地圖', () => {
       if (primarySchool) update({ school: primarySchool.code, color: 'primary', site: null, addr: null, focus: null });
       else {
