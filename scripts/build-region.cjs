@@ -1,7 +1,10 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { loadInput } = require('./region-builder/input.cjs');
-const { validateFields, validateGeometry } = require('./region-builder/validate.cjs');
+const {
+  validateFields,
+  validateGeometry,
+} = require('./region-builder/validate.cjs');
 const { compute } = require('./region-builder/compute.cjs');
 const { packageRegion, serialize } = require('./region-builder/package.cjs');
 
@@ -15,8 +18,19 @@ async function runBuild({ inputPath, outputPath, allowSynthetic = false }) {
   fs.writeFileSync(outputPath, serialize(region));
   return region;
 }
-if (require.main === module) {
-  const args = process.argv.slice(2);
-  runBuild({ inputPath: args[args.indexOf('--input') + 1], outputPath: args[args.indexOf('--output') + 1] }).catch(error => { console.error(error.message); process.exitCode = 1; });
+async function main() {
+  const { values } = require('node:util').parseArgs({
+    options: { input: { type: 'string' }, output: { type: 'string' } },
+  });
+  if (!values.input || !values.output)
+    throw new Error(
+      'Usage: node scripts/build-region.cjs --input <input.json.gz> --output <region.json>',
+    );
+  await runBuild({ inputPath: values.input, outputPath: values.output });
 }
+if (require.main === module)
+  main().catch((error) => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
 module.exports = { runBuild };

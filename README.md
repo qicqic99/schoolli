@@ -17,10 +17,11 @@
 從專案根目錄執行。已在 Windows、Node 26 與 Chrome 驗證。
 
 ```sh
+npm ci
 npm run build
 ```
 
-建置只使用 Node.js 內建模組及隨附的斗六市資料快照。產物為 `dist/Douliu-TGOS-Map.html`。瀏覽器測試另外需要 Playwright 與 Chromium；匯出測試另依下方「推估鄰界匯出」建立鎖版 GEOS 環境：
+`npm run build` 同時產生舊單檔 `dist/Douliu-TGOS-Map.html` 與區域資料包 `dist/regions/10009010.json`。舊單檔仍只用 Node.js 內建模組；區域建置的幾何驗證使用鎖版 JSTS，先執行 `npm ci` 安裝依賴。兩者皆從隨附且經 SHA-256 驗證的正規化 gzip 快照離線重建，不需原始檔。正規化輸入、擷取與鍵參照契約見[區域建置說明](docs/region-builder.md)。瀏覽器測試另外需要 Playwright 與 Chromium；匯出測試另依下方「推估鄰界匯出」建立鎖版 GEOS 環境：
 
 ```sh
 npm install
@@ -47,6 +48,7 @@ npm test
 | 路徑 | 用途 |
 |---|---|
 | `data/addresses.json`、`data/villages.json` | 斗六市門牌原欄位與 40 里經緯度外框的輸入快照 |
+| `data/regions/10009010/`、`scripts/extract-region.py`、`scripts/build-region.cjs` | 斗六區域設定、來源清單、正規化 gzip 與區域資料包公開建置入口 |
 | `scripts/extract.py` | 從指定版本的縣府 XLSX 與全國 SHP ZIP 擷取斗六市資料 |
 | `scripts/build-data.cjs`、`scripts/projection.cjs` | 坐標轉換、同址與界外核對、鄰界幾何 |
 | `data/schools.json` | 19 所學區相關國中小的教育部名錄地址與比對用門牌號 |
@@ -64,7 +66,7 @@ npm test
 - 教育部統計處「國民小學名錄」115 學年（[e1_new.csv](https://stats.moe.gov.tw/files/school/115/e1_new.csv)，[資料集](https://data.gov.tw/dataset/6087)）與「國民中學名錄」取 115 學年列（[j1_new.csv](https://stats.moe.gov.tw/files/opendata/j1_new.csv)，[資料集](https://data.gov.tw/dataset/6088)），2026-12-09 擷取。16 所斗六市內學校依名錄地址對到唯一門牌座標；重光國小（斗南鎮）、東和國中（古坑鄉）、林內國中（林內鄉）在市外，不標校址。公誠國小名錄寫鎮北里，同址門牌登記為公誠里第 19 鄰，學校卡兩者並列。
 - TGOS MAP API Lite 推廣版。[官方說明](https://api.tgos.tw/TGOS_MAP_API/docs/site/web/LiteIntro)
 
-若要重做這一版的輸入快照，從專案根目錄執行 `python scripts/extract.py "<門牌01.xlsx>" "<村里界經緯度.zip>"`。更新年度時一併核對 SHP 檔名、學區規則、校址名錄、地圖內文與測試基準。
+若要重做這一版的正規化輸入，依[區域建置說明](docs/region-builder.md#擷取與來源追溯)把官方原始檔放在 repo 外的獨立快取目錄，再執行 `python3 -I scripts/extract-region.py --config data/regions/10009010/config.json`。來源檔 SHA-256 不符即停止；相同快照重做的 gzip 位元組固定。舊 `scripts/extract.py` 僅保留給既有匯出來源快照的重做。更新年度時一併核對 SHP 檔名、學區規則、校址名錄、地圖內文與測試基準。
 
 目前優先待驗的是 TGOS 圖磚、地圖拖曳後套疊是否對齊，以及社口里第 12 鄰道路兩側的官方判定。
 
