@@ -58,3 +58,10 @@ export function regionControls(data, params, update) {
   }
   return [tabs, village, neighborhood, color, ledger, audit, layers];
 }
+
+// Keep column context when narrow screens wrap a table row into labelled values.
+export function labelTableColumns(table) {
+  const headings = [...table.querySelectorAll('th')].map(cell => cell.textContent.replace(/[↕↑↓]/g, '').trim());
+  for (const row of table.querySelectorAll('tr'))
+    [...row.querySelectorAll('td')].forEach((cell, index) => { cell.dataset.column = headings[index]; });
+}

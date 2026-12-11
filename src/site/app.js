@@ -52,7 +52,7 @@ async function renderPage(sequence) {
   const json = (file, version) => loadJson(file, version, current);
   const { path: pathname, params } = readRoute();
   document.body.classList.toggle('is-overview', pathname === '/');
-  document.querySelector('#national-search').replaceChildren(searchForm(pathname === '/search' ? params.get('q') || '' : ''));
+  document.querySelector('#national-search').replaceChildren(searchForm(params.get('q') || ''));
   loading(app, '資料載入中…');
   if (pathname.startsWith('/r/')) {
     const data = await json(`regions/${pathname.slice(3)}.json`, 2);
@@ -81,10 +81,10 @@ async function renderPage(sequence) {
     if (changed) app.append(element('p', '資料已更新，結果可能不同', { role: 'status' }));
     const academicYear = academicYearAt(new Date());
     for (const { announcement: a } of summaries) {
-      app.append(element('p', `${a.academicYear} 學年度 · 學區公告 ${a.date}`));
+      app.append(element('p', `${a.academicYear} 學年度 · 學區公告 ${a.date}`, { class: 'region-version' }));
       if (a.academicYear < academicYear) app.append(element('p', '公告學年度已過期，請向主管機關確認最新公告', { role: 'status' }));
     }
-    app.append(element('p', `門牌資料 ${data.sources.addresses.date}`));
+    app.append(element('p', `門牌資料 ${data.sources.addresses.date}`, { class: 'region-version' }));
     const controls = regionControls(data, params, changeRegion);
     const forms = [searchForm('', true), searchForm(params.get('q') || '', false, true)];
     const view = regionView(data, summaries, params, changeRegion, invalid ? undefined : selectedSchool, invalid ? undefined : schoolIndex, controls, forms);
@@ -94,7 +94,17 @@ async function renderPage(sequence) {
     const [indexes, coverage] = await Promise.all([loadSearch(current), json('coverage.json')]);
     const results = await searchResults(params.get('q') || '', coverage, indexes, json, current);
     if (!current()) return;
-    app.replaceChildren(element('h2', '全國搜尋'), results);
+    const angles = element('nav', '', { 'aria-label': '查詢角度', class: 'mobile-search-angles' });
+    const prompt = element('p', '', { role: 'status' });
+    for (const label of ['學校', '門牌', '村里', '核對']) {
+      const choice = element('button', label, { type: 'button' });
+      choice.onclick = () => {
+        prompt.textContent = '先搜尋，或在地圖、狀態表選擇已收錄的鄉鎮市區';
+        document.querySelector('#national-query').focus();
+      };
+      angles.append(choice);
+    }
+    app.replaceChildren(angles, prompt, element('h2', '全國搜尋'), results);
   } else {
     const [coverage, counties, regions] = await Promise.all(['coverage.json', 'boundaries/counties.json', 'boundaries/regions.json'].map(file => json(file)));
     if (!current()) return;
@@ -121,6 +131,7 @@ function changeRegion(patch) {
   const active = document.activeElement;
   const focus = active?.dataset.regionFocus ? {
     key: active.dataset.regionFocus,
+    queryExpanded: active.closest('.region-query-controls')?.classList.contains('query-expanded'),
     scope: active.closest('[aria-label]') === active ? active.parentElement.closest('[aria-label]')?.getAttribute('aria-label') : active.closest('[aria-label]')?.getAttribute('aria-label'),
   } : null;
   updateRoute(patch, () => render(focus));
@@ -132,10 +143,15 @@ async function render(focus = null) {
   try {
     await renderPage(sequence);
     if (sequence === navigation && focus?.key) {
+      if (focus.queryExpanded) {
+        app.querySelector('.region-query-controls')?.classList.add('query-expanded');
+        app.querySelector('.mobile-query-toggle')?.setAttribute('aria-expanded', 'true');
+      }
       const candidates = [...app.querySelectorAll('[data-region-focus]')].filter(node => node.dataset.regionFocus === focus.key);
       const target = candidates.find(node => node.parentElement.closest('[aria-label]')?.getAttribute('aria-label') === focus.scope) || candidates[0] || app.querySelector('[role=tab][aria-selected=true]') || app.querySelector('.overview-map [role=button]');
       target?.focus();
     }
+    if (sequence === navigation && matchMedia('(max-width: 860px)').matches && app.querySelector('.address-answer')) window.scrollTo(0, 0);
   }
   catch (error) { if (sequence === navigation) showError(app, error, render); }
 }

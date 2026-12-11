@@ -1340,3 +1340,215 @@ test('overview search focus remains visible against the blue header', async t =>
   const style = await search.evaluate(el => ({ outline: getComputedStyle(el).outlineColor, background: getComputedStyle(el.closest('header')).backgroundColor }));
   assert.ok(contrast(style.outline, style.background) >= 3, 'focus outline contrasts with the surrounding header');
 });
+
+test('mobile first screen exposes search and query angles without horizontal page scrolling', async t => {
+  const { page } = await open(t);
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const hash of ['#/', '#/search?q=文化', '#/r/10009010']) {
+    await page.goto(origin + '/' + hash);
+    await page.locator('main progress').waitFor({ state: 'detached' });
+    await page.evaluate(() => document.fonts.ready);
+    const search = await page.locator('#national-query').boundingBox();
+    assert.ok(search.y >= 0 && search.y + search.height < 844);
+    const angles = page.getByRole('navigation', { name: hash === '#/' ? '總覽導覽' : '查詢角度', exact: true }).or(page.getByRole('tablist', { name: '查詢角度' }));
+    await angles.waitFor();
+    const box = await angles.boundingBox();
+    assert.ok(box.y >= 0 && box.y + box.height < 844);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), hash + ' overflows');
+    for (const target of await angles.locator('button, a').all()) {
+      const rect = await target.boundingBox();
+      assert.ok(rect.width >= 44 && rect.height >= 44, await target.innerText());
+    }
+  }
+  await page.goto(origin + '/#/search?q=文化');
+  await page.getByRole('navigation', { name: '查詢角度' }).getByRole('button', { name: '門牌' }).waitFor();
+  const url = page.url(), count = await page.evaluate(() => history.length);
+  await page.getByRole('navigation', { name: '查詢角度' }).getByRole('button', { name: '門牌' }).click();
+  assert.equal(await page.locator('#national-query').evaluate(e => e === document.activeElement), true);
+  assert.match(await page.locator('main').innerText(), /先搜尋，或在地圖、狀態表選擇已收錄的鄉鎮市區/);
+  assert.equal(page.url(), url);
+  assert.equal(await page.evaluate(() => history.length), count);
+});
+
+test('mobile bottom answer switches same-address candidates and collapses without losing query or history', async t => {
+  const { page } = await open(t, '#/r/10009010?lens=address&q=太平路48號');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByLabel('門牌清單', { exact: true }).getByRole('button', { name: '中和里 太平路48號', exact: true }).click();
+  const card = page.getByRole('region', { name: '門牌答案', exact: true });
+  await card.waitFor();
+  const searchBounds = await page.locator('#national-query').boundingBox();
+  assert.ok(searchBounds.y >= 0 && searchBounds.y + searchBounds.height < 844, JSON.stringify(searchBounds));
+  assert.equal(await page.locator('#national-query').inputValue(), '太平路48號');
+  const bounds = await card.boundingBox();
+  assert.ok(bounds.y >= 0 && bounds.y < 500 && bounds.y + bounds.height <= 845, JSON.stringify(bounds));
+  assert.match(await card.innerText(), /官方里界.*門牌登記.*推估鄰界，非官方界線/s);
+  assert.match(await card.innerText(), /115 學年度.*2026-01-19.*2026-09-01/s);
+  const candidates = card.getByRole('group', { name: '同點門牌候選' });
+  await candidates.getByRole('button', { name: /四維里.*太平路48號/ }).click();
+  await card.getByRole('group', { name: '門牌登記', exact: true }).filter({ hasText: '四維里' }).waitFor();
+  const selectedURL = page.url();
+  assert.equal(new URLSearchParams(new URL(selectedURL).hash.split('?')[1]).get('q'), '太平路48號');
+  await page.reload();
+  await card.getByRole('group', { name: '門牌登記', exact: true }).filter({ hasText: '四維里' }).waitFor();
+  const count = await page.evaluate(() => history.length);
+  await card.getByRole('button', { name: '回到地圖', exact: true }).click();
+  assert.equal(await card.isVisible(), false);
+  assert.equal(page.url(), selectedURL);
+  assert.equal(await page.evaluate(() => history.length), count);
+  await page.getByRole('button', { name: /展開門牌答案：四維里.*太平路48號/ }).click();
+  assert.equal(await card.isVisible(), true);
+  assert.equal(page.url(), selectedURL);
+  await page.goBack();
+  await card.getByRole('group', { name: '門牌登記', exact: true }).filter({ hasText: '中和里' }).waitFor();
+  assert.equal(new URLSearchParams(new URL(page.url()).hash.split('?')[1]).get('q'), '太平路48號');
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+});
+
+test('mobile answer school actions preserve conditional results and offer grouped choices when primary is unknown', async t => {
+  const { page } = await open(t, '#/r/99000010?lens=address', await syntheticAssets(t, conditionalRegion));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByLabel('門牌清單', { exact: true }).getByRole('button', { name: '村里A 太平路2號', exact: true }).click();
+  const card = page.getByRole('region', { name: '門牌答案', exact: true });
+  assert.match(await card.innerText(), /國小依門牌判定.*來源 b-two/s);
+  assert.match(await card.innerText(), /依學生條件.*男生.*女生/s);
+  const direct = card.getByRole('button', { name: /^看合成乙國小學區$/ });
+  await direct.click();
+  await page.getByRole('region', { name: '學校卡', exact: true }).waitFor();
+  assert.equal(new URLSearchParams(new URL(page.url()).hash.split('?')[1]).get('school'), '990002');
+  await page.goBack();
+  await card.waitFor();
+  await card.getByRole('button', { name: '學區里鄰一覽表', exact: true }).click();
+  assert.equal(await card.isVisible(), false);
+  const table = await page.getByRole('table', { name: '學區里鄰一覽表' }).boundingBox();
+  assert.ok(table.y >= -1 && table.y < 844, JSON.stringify(table));
+  await page.goto(origin + '/#/r/99000010?lens=address&site=300300_2700100~99000010001~1&addr=太平路4號');
+  await card.getByText('公告未載明', { exact: false }).first().waitFor();
+  const before = page.url(), count = await page.evaluate(() => history.length);
+  await card.getByRole('button', { name: '看學區地圖', exact: true }).click();
+  const choices = card.getByRole('group', { name: '選擇學校學區' });
+  assert.match(await choices.innerText(), /國中.*依學生條件.*男生.*女生/s);
+  assert.doesNotMatch(await choices.innerText(), /公告未載明/);
+  assert.equal(page.url(), before);
+  assert.equal(await page.evaluate(() => history.length), count);
+  await choices.getByRole('button', { name: '合成女生國中', exact: true }).click();
+  await page.getByRole('region', { name: '學校卡', exact: true }).waitFor();
+  assert.equal(new URLSearchParams(new URL(page.url()).hash.split('?')[1]).get('school'), '990004');
+});
+
+test('mobile selected address leaves the map visible and query options remain reachable', async t => {
+  const { page } = await open(t, '#/r/10009010?lens=address&q=太平路48號');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByLabel('門牌清單', { exact: true }).getByRole('button', { name: '中和里 太平路48號', exact: true }).click();
+  const card = page.getByRole('region', { name: '門牌答案', exact: true });
+  const map = await page.getByLabel('區域地圖', { exact: true }).boundingBox();
+  const answer = await card.boundingBox();
+  assert.ok(map.y >= 0 && map.y + 80 < answer.y, JSON.stringify({ map, answer }));
+  await card.getByRole('button', { name: '回到地圖', exact: true }).click();
+  await page.getByRole('button', { name: '查詢條件', exact: true }).click();
+  await page.getByLabel('區域內搜尋', { exact: true }).fill('文化里');
+  await page.getByRole('button', { name: '搜尋區域', exact: true }).click();
+  await page.waitForURL(url => new URLSearchParams(url.hash.split('?')[1]).get('q') === '文化里');
+  assert.equal(await page.locator('#national-query').inputValue(), '文化里');
+});
+
+test('mobile widths keep touch controls usable and overview town navigation retains its route contract', async t => {
+  const { page } = await open(t);
+  for (const width of [320, 860]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const hash of ['#/', '#/search?q=臺北市', '#/r/10009010?lens=address&q=太平路48號']) {
+      await page.goto(origin + '/' + hash);
+      await page.locator('main progress').waitFor({ state: 'detached' });
+      await page.evaluate(() => document.fonts.ready);
+      const small = await page.locator('button, a, input, select, summary').evaluateAll(nodes => nodes.filter(node => node.getClientRects().length).map(node => {
+        const target = node.matches('input[type=checkbox]') ? node.closest('label') : node;
+        const rect = target.getBoundingClientRect();
+        return { text: node.textContent || node.getAttribute('aria-label'), width: rect.width, height: rect.height };
+      }).filter(rect => rect.width < 44 || rect.height < 44));
+      assert.deepEqual(small, [], `${width}: ${hash}`);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width}: ${hash}`);
+    }
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(origin + '/#/?county=10009&town=10009010');
+  await page.getByRole('region', { name: '鄉鎮市區說明' }).waitFor();
+  await page.getByRole('navigation', { name: '總覽導覽' }).getByRole('button', { name: '門牌', exact: true }).click();
+  await page.getByRole('tab', { name: '門牌', exact: true }).waitFor();
+  assert.equal(new URLSearchParams(new URL(page.url()).hash.split('?')[1]).get('lens'), 'address');
+  await page.goBack();
+  await page.getByRole('region', { name: '鄉鎮市區說明' }).waitFor();
+  assert.equal(new URLSearchParams(new URL(page.url()).hash.split('?')[1]).get('town'), '10009010');
+});
+
+test('mobile same-position map pick waits for an explicit address before showing school actions', async t => {
+  const { page } = await open(t, '#/r/10009010?lens=address&q=太平路48號');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const map = page.getByLabel('區域地圖', { exact: true });
+  await map.waitFor();
+  const box = await map.boundingBox();
+  await map.click({ position: { x: box.width / 2, y: box.height / 2 } });
+  const card = page.getByRole('region', { name: '門牌答案', exact: true });
+  await card.getByText('請選擇同點門牌', { exact: true }).waitFor();
+  assert.equal(await card.getByRole('button', { name: /^看.*學區/ }).count(), 0);
+  assert.equal(await card.getByRole('group', { name: '門牌登記', exact: true }).count(), 0);
+  await card.getByRole('button', { name: /中和里.*太平路48號/ }).click();
+  await card.getByRole('button', { name: '看鎮西國小學區', exact: true }).waitFor();
+});
+
+test('mobile wrapped tables keep each value visibly associated with its column name', async t => {
+  const { page } = await open(t);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const coverage = page.getByRole('table', { name: '各縣市收錄狀態' });
+  await coverage.waitFor();
+  assert.equal(await coverage.locator('td').nth(2).evaluate(el => getComputedStyle(el, '::before').content), '"公告學年度"');
+  await page.goto(origin + '/#/r/10009010?v=10009010031&n=1');
+  const ledger = page.getByRole('table', { name: '學區里鄰一覽表' });
+  await ledger.waitFor();
+  assert.equal(await ledger.locator('td').nth(4).evaluate(el => getComputedStyle(el, '::before').content), '"整鄰門牌"');
+  assert.equal(await ledger.locator('td').nth(6).evaluate(el => getComputedStyle(el, '::before').content), '"待核對"');
+});
+
+test('mobile free district offers every school by level and clickable answer names add a visit', async t => {
+  const intercept = await syntheticAssets(t, f => {
+    const free = { ...f.rules.entries[0].statements[0], schools: ['990001', '990002', '990004'], label: '三校自由學區' };
+    f.rules.entries[0].statements[0] = free;
+    f.rules.entries[1].statements.push({ ...free, id: 'free-two' });
+    f.schools.push({ ...f.schools[0], code: '990004', name: '合成丙國小' });
+    f.rules.entries.push({ rowId: 'P3', schoolCode: '990004', level: 'primary', regionCode: '99000010', notes: [], omitted: [], statements: [{ ...free, id: 'free-three' }] });
+  });
+  const { page } = await open(t, '#/r/99000010?lens=address&site=300100_2700100~99000010001~1&addr=太平路1號', intercept);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const card = page.getByRole('region', { name: '門牌答案', exact: true });
+  await card.waitFor();
+  assert.match(await card.innerText(), /三校自由學區/);
+  const original = page.url(), visits = await page.evaluate(() => history.length);
+  await card.getByRole('button', { name: '合成乙國小', exact: true }).click();
+  await page.getByRole('region', { name: '學校卡', exact: true }).waitFor();
+  assert.equal(new URLSearchParams(new URL(page.url()).hash.split('?')[1]).get('school'), '990002');
+  assert.equal(await page.evaluate(() => history.length), visits + 1);
+  await page.goBack();
+  await card.waitFor();
+  assert.equal(page.url(), original);
+  await card.getByRole('button', { name: '看學區地圖', exact: true }).click();
+  const choices = card.getByRole('group', { name: '選擇學校學區' });
+  assert.match(await choices.innerText(), /國小.*自由學區.*合成甲國小.*合成乙國小.*合成丙國小.*國中/s);
+  for (const target of await card.locator('button, summary').all()) {
+    if (!await target.isVisible()) continue;
+    const rect = await target.boundingBox();
+    assert.ok(rect.width >= 44 && rect.height >= 44);
+  }
+});
+
+test('mobile query filters stay expanded and keep keyboard focus after a selection', async t => {
+  const { page } = await open(t, '#/r/10009010?lens=area');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: '查詢條件', exact: true }).click();
+  const village = page.getByLabel('村里', { exact: true });
+  await village.focus();
+  await village.selectOption({ label: '文化里' });
+  await page.waitForURL(url => new URLSearchParams(url.hash.split('?')[1]).get('v') === '10009010039');
+  assert.equal(await village.isVisible(), true);
+  assert.equal(await village.evaluate(el => el === document.activeElement), true);
+  assert.equal(await page.getByRole('button', { name: '查詢條件', exact: true }).getAttribute('aria-expanded'), 'true');
+  await page.getByLabel('鄰', { exact: true }).selectOption('1');
+  await page.waitForURL(url => new URLSearchParams(url.hash.split('?')[1]).get('n') === '1');
+});
