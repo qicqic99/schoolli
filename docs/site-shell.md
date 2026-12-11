@@ -7,13 +7,13 @@ npm run preview
 npm run test:site
 ```
 
-`npm run build` 從 `data/regions/*/input.json.gz` 找出要建置的區域，以公告的 `regions` 範圍選取唯一規則檔，依序建置區域包、全站索引、`src/site/` 主程式，並照舊重建斗六單檔。一般建置不用原始下載檔或網路，也不新增套件。先在 `.build/` 的獨立暫存目錄完成所有驗證，再複製成品；收錄清單不讀舊輸出目錄中的殘留包。發布時須在整個命令成功後發布完整目錄；跨檔複製並非交易。
+`npm run build` 從 `data/regions/*/input.json.gz` 找出要建置的區域，以公告的 `regions` 範圍選取唯一規則檔，依序建置區域包、全站索引、`src/site/` 主程式，並照舊重建斗六單檔。安裝鎖版 npm 依賴後，一般建置不用原始下載檔或網路；Noto Sans TC 從已安裝套件複製到產物。先在 `.build/` 的獨立暫存目錄完成所有驗證，再複製成品；收錄清單不讀舊輸出目錄中的殘留包。發布時須在整個命令成功後發布完整目錄；跨檔複製並非交易。
 
 預設輸出 `dist/`，可用 `npm run build -- --output-dir /tmp/school-site` 指定另一個輸出目錄；舊單檔同時仍在 `dist/Douliu-TGOS-Map.html` 重建。只需舊單檔時用 `npm run build:legacy`。
 
 預覽預設 `http://127.0.0.1:4173/`；`npm run preview -- --port 4174 --dir /tmp/school-site` 可更改埠與網站目錄。僅監聽 loopback、只提供靜態檔案，不做 API 或路由回退。全國版需 HTTP；舊單檔仍可用 file://。無 service worker。
 
-## 本票範圍
+## 網站範圍
 
 桌面總覽提供縣市收錄狀態表、欄位排序、官方簡化界線地圖與鄉鎮說明卡。全國搜尋提供索引結果與區域導覽；區域畫面包含離線地圖、四個查詢角度、門牌候選、學校卡、核對、一覽表與 CSV，沿用共用門牌藍角色與隨站 Noto Sans TC。
 
@@ -25,15 +25,15 @@ npm run test:site
 
 實作入口為 `src/site/route.js` 的 `readRoute()`、`routeURL(route)`、`updateRoute(patch, onChange)`。`patch` 值為字串，null 代表移除；操作成功後呼叫 `onChange` 重畫。只改 color／layers／ledger／audit／status／sort 時 replaceState，其餘選取與查詢 pushState。地圖範圍不在契約內。hashchange 還原上一頁／下一頁；沒有把資料物件寫入 History。
 
-預設值不寫入網址：lens=school、color=primary、ledger=primary、audit=0、status=all、sort=code。layers 依現有單檔預設為 `area,dots,marks,pins,use`；空字串代表全部關閉。focus 以 `<村里代碼>:<鄰號>,<鄰號>` 表示。這些是可供後續區域畫面沿用的序列化格式。
+預設值不寫入網址：lens=school、color=primary、ledger=primary、audit=0、status=all、sort=code。layers 依現有單檔預設為 `area,dots,marks,pins,use`；空字串代表全部關閉。focus 以 `<村里代碼>:<鄰號>,<鄰號>` 表示。區域畫面以此格式分享與還原查詢。
 
 v／n／site／addr／focus 以已載入區域的實際鍵核對，學校代碼以全國登錄核對（可跨區）；找不到時清除該區域參數、replace 回預設並顯示提示。gen 不同單獨顯示資料更新提示，不拒絕仍存在的選取。
 
 ## 載入契約
 
-`src/site/data.js` 的 `loadJson(file, formatVersion, current)` 只接受網站相對資產路徑，驗證 HTTP 狀態、JSON、格式版本與本票使用的資料身分／欄位。失敗不快取。成功內容保留在本分頁記憶體；相同資產的併發請求共用一次下載。
+`src/site/data.js` 的 `loadJson(file, formatVersion, current)` 只接受網站相對資產路徑，驗證 HTTP 狀態、JSON、格式版本與目前使用的資料身分／欄位。失敗不快取。成功內容保留在本分頁記憶體；相同資產的併發請求共用一次下載。
 
-`current()` 綁定導覽序號。已過期的回應不更新畫面、網址或快取；搜尋焦點和送出的非同步工作同樣受序號約束。斷網後可回到已載入的區域。重整／重開後離線不在本票範圍。
+`current()` 綁定導覽序號。已過期的回應不更新畫面、網址或快取；搜尋焦點和送出的非同步工作同樣受序號約束。斷網後可回到已載入的區域。重整／重開後離線不在目前交付範圍。
 
 總覽載入 coverage 與兩層簡化界線；第一次搜尋框焦點或送出搜尋載入 schools／villages／addresses。直接搜尋網址視為一次搜尋；含 school 的區域深連結先依代碼查學校登錄，再只載入學校所在縣市的學區索引。區域包帶入其公告摘要，不載入其他區域的包。
 
@@ -80,3 +80,8 @@ CSV 以 UTF-8 BOM 下載，每列一個登記里鄰，含區域代碼、公告�
 ## 雲林全縣上架驗收（11）
 
 完整 `npm run build` 後執行 `npm run test:yunlin`。`test/yunlin-site.cjs` 使用正式 HTTP 預覽與未修改的雲林 20 區產物，沒有合成回應；只攔截外部網路。涵蓋總覽逐區進入、搜尋、跨區學校、公告條件門牌、來源排除／公告缺漏，以及 390×844 同址候選流程。每次測試輸出首頁及各區域資料包的 gzip level 9 大小；首頁資產清單來自瀏覽器請求紀錄。既有斗六 HTTP 回歸另跑 `npm run test:site`，單檔回歸仍跑 `npm test`。TGOS 線上圖磚不在自動驗收範圍。
+
+
+## 手機答案卡（10）
+
+寬度 ≤860px 時以搜尋與查詢角度優先，進階條件可收合；地址答案以底部可捲動卡片呈現。國小恰有一校時主要按鈕直接進該校；否則先展開依學級分組的學校清單。「回到地圖」只收合卡片，底部門牌摘要可重新展開，不改網址與歷史；由網址開啟指定門牌時預設展開。同址候選仍以 `site`／`addr` 還原。搜尋結果頁沒有選定區域，角度按鈕只聚焦搜尋並提示。視覺角色、資料等級與設計差異見 [DESIGN.md](../DESIGN.md) 及 [README](../README.md#設計稿與實作差異)。
