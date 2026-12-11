@@ -688,7 +688,7 @@ test('the legacy single-file build reads only normalized inputs and pins city by
   }
 });
 
-test('npm run build produces the pinned legacy HTML without installed packages or region output', () => {
+test('npm run build:legacy produces the pinned legacy HTML without installed packages or region output', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'region-legacy-build-'));
   try {
     for (const name of ['scripts', 'src', 'data'])
@@ -696,7 +696,7 @@ test('npm run build produces the pinned legacy HTML without installed packages o
     fs.copyFileSync('package.json', path.join(dir, 'package.json'));
     const result = spawnSync(
       process.platform === 'win32' ? 'npm.cmd' : 'npm',
-      ['run', 'build'],
+      ['run', 'build:legacy'],
       {
         cwd: dir,
         encoding: 'utf8',

@@ -10,7 +10,7 @@ npm run test:regions
 
 建置讀取 gzip 與同目錄的 `input-manifest.json`，核對格式版本、檔名、長度及 SHA-256，驗證欄位與幾何後才寫入 UTF-8 JSON，並回傳資料包物件。不讀原始檔，不存取網路。驗證失敗會拋出可定位的錯誤；CLI 回傳非零 exit code。`allowSynthetic` 只供測試 API 使用，正式 CLI 不提供放行 `99` 代碼的旗標。輸出不含目前時間或機器路徑。成功時 CLI 在 stdout 輸出一個固定鍵序 JSON 報告，包含 `formatVersion`、`region`、`generation`、`aliases [{ from, to, expectedCount, actualCount }]` 與全部 `stats`。相同輸入在不同輸出路徑的報告位元組相同；API 仍回傳資料包，失敗不產生成功報告。
 
-`npm run build` 僅重建舊單檔，使用 Node.js 內建模組，不需安裝套件。區域資料包另以 `npm run build:region` 建置，需先執行 `npm ci` 安裝鎖版 JSTS。舊單檔與原 GeoJSON／邊界實驗的 `.build/city-data.json` 經相容轉接器使用同一份正規化輸入及幾何計算；原輸出格式保留；依 2026-12-11 使用者決定，舊單檔只替換固定內容排序產生的邊線，其餘欄位與順序維持原位元組。`data/addresses.json` 與 `data/villages.json` 保留為既有匯出來源追溯快照，資料換版時也要同步核對；區域測試逐欄核對兩份門牌快照的全部十一個原欄位與村里幾何，避免校址或匯出引用不同來源。
+`npm run build` 已改為[整站建置](site-shell.md)，包含原斗六單檔；`npm run build:legacy` 僅重建舊單檔，使用 Node.js 內建模組，不需安裝套件。區域資料包另以 `npm run build:region` 建置，需先執行 `npm ci` 安裝鎖版 JSTS。舊單檔與原 GeoJSON／邊界實驗的 `.build/city-data.json` 經相容轉接器使用同一份正規化輸入及幾何計算；原輸出格式保留；依 2026-12-11 使用者決定，舊單檔只替換固定內容排序產生的邊線，其餘欄位與順序維持原位元組。`data/addresses.json` 與 `data/villages.json` 保留為既有匯出來源追溯快照，資料換版時也要同步核對；區域測試逐欄核對兩份門牌快照的全部十一個原欄位與村里幾何，避免校址或匯出引用不同來源。
 
 ## 擷取與來源追溯
 
