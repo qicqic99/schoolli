@@ -1,8 +1,8 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const vm = require('node:vm');
+const os = require('node:os');
+const { spawnSync } = require('node:child_process');
 const path = require('node:path');
-const { createRequire } = require('node:module');
 const { test } = require('node:test');
 const { buildingKey, contains, prepare, split } = require('../scripts/boundary-experiment/data.cjs');
 const { cell, train, estimate } = require('../scripts/boundary-experiment/models.cjs');
@@ -107,18 +107,13 @@ test('multi-point support can preserve a nearby minority, and refuses unsupporte
 
 test('every reconstructed A cell and mask agrees with an independent production build', () => {
   const script = path.resolve(__dirname, '../scripts/build-data.cjs');
-  const productionRequire = createRequire(script);
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'boundary-production-build-'));
   let actual;
-  vm.runInNewContext(fs.readFileSync(script, 'utf8'), {
-    require: id => id === 'node:fs' ? {
-      mkdirSync: () => {},
-      writeFileSync: (file, content) => {
-        assert.equal(file, '.build/city-data.json');
-        actual = JSON.parse(content);
-      },
-    } : productionRequire(id),
-    console: { log: () => {} },
-  }, { filename: script });
+  try {
+    const result = spawnSync(process.execPath, [script], { cwd: directory, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    actual = JSON.parse(fs.readFileSync(path.join(directory, '.build/city-data.json')));
+  } finally { fs.rmSync(directory, { recursive: true }); }
   const data = prepare(require('../data/addresses.json'), require('../data/villages.json'));
   const models = train(data), report = quality(data, models);
   assert.equal(report.coordinates, actual.stats.coords);
