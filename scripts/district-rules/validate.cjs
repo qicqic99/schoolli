@@ -41,6 +41,9 @@ function validateInventory(rules) {
   for (const entry of rules.entries) {
     if (!done.has(entry.rowId) || entries.has(entry.rowId))
       throw new Error(`Unexpected or duplicate entry row ${entry.rowId}`);
+    if (!rules.schoolDirectory.schools.some((school) =>
+      school.code === entry.schoolCode && school.level === entry.level))
+      throw new Error(`row ${entry.rowId}: unknown school code or level ${entry.schoolCode}`);
     const schoolKey = [
       entry.schoolCode,
       entry.level,

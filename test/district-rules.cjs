@@ -207,6 +207,14 @@ test('school identities are checked against the independent derived directory', 
   rules.entries[0].statements[0].schools = ['invented'];
   await assert.rejects(build(rules), /row P.*school.*invented/);
 });
+test('note-only entries still require an official school code and level', async () => {
+  const rules = fixture();
+  rules.transcribedRows.push('Note');
+  rules.entries.push({ rowId: 'Note', schoolCode: 'invented', level: 'primary',
+    regionCode: '99000010', statements: [], omitted: [],
+    notes: [{ tags: ['歷史說明'], sourceText: '本學年度停辦', page: 1 }] });
+  await assert.rejects(build(rules), /row Note.*school.*invented/);
+});
 test('a same-level single district is absorbed by its mirrored free district', async () => {
   const rules = fixture();
   rules.entries[0].statements.push(statement('free', village, ['A', 'C'], { label: 'A、C自由學區' }));
