@@ -337,3 +337,9 @@ test('junior school deep link defaults to junior coloring and highlights Tianxin
   });
   assert.ok(amber > 100, 'Tianxin junior district is amber');
 });
+
+test('school deep link uses announcement school metadata without downloading search indexes', async t => {
+  const { page, requests } = await open(t, '#/r/10009070?school=094516');
+  await page.getByRole('region', { name: '學校卡' }).waitFor();
+  assert.deepEqual(requests.filter(path => /\/(schools|villages|addresses)\.json$/.test(path)), []);
+});

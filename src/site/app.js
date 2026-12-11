@@ -65,9 +65,7 @@ async function renderPage(sequence) {
     let selectedSchool, schoolIndex;
     if (params.has('school')) {
       loading(app, '學校資料載入中…');
-      const registry = await json('schools.json');
-      if (!current()) return;
-      selectedSchool = registry.schools.find(s => s.code === params.get('school'));
+      selectedSchool = summaries.flatMap(summary => summary.schools || []).find(s => s.code === params.get('school'));
       invalid ||= !selectedSchool;
       if (!invalid) {
         schoolIndex = await json(`school-districts/${selectedSchool.countyCode}.json`);
