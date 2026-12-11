@@ -323,3 +323,17 @@ test('390×844 real nationwide address query switches same-position registration
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   assert.deepEqual([...new Set(packages(requests))], ['/regions/10009010.json']);
 });
+
+test('junior school deep link defaults to junior coloring and highlights Tianxin without a color parameter', async t => {
+  const { page } = await open(t, '#/r/10009070?school=094516&layers=area');
+  await page.getByRole('region', { name: '學校卡' }).waitFor();
+  assert.equal(await page.getByLabel('著色', { exact: true }).inputValue(), 'junior');
+  assert.ok(!new URL(page.url()).hash.includes('color='));
+  const amber = await page.getByLabel('區域地圖', { exact: true }).evaluate(el => {
+    const { data } = el.getContext('2d').getImageData(0, 0, el.width, el.height);
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4) if (Math.abs(data[i] - 240) < 2 && Math.abs(data[i + 1] - 179) < 2 && Math.abs(data[i + 2] - 35) < 2 && data[i + 3]) count++;
+    return count;
+  });
+  assert.ok(amber > 100, 'Tianxin junior district is amber');
+});

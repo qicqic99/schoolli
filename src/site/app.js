@@ -85,9 +85,11 @@ async function renderPage(sequence) {
       if (a.academicYear < academicYear) app.append(element('p', '公告學年度已過期，請向主管機關確認最新公告', { role: 'status' }));
     }
     app.append(element('p', `門牌資料 ${data.sources.addresses.date}`, { class: 'region-version' }));
-    const controls = regionControls(data, params, changeRegion);
+    const displayParams = new URLSearchParams(params);
+    if (!displayParams.has('color') && selectedSchool && !invalid) displayParams.set('color', selectedSchool.level);
+    const controls = regionControls(data, displayParams, changeRegion);
     const forms = [searchForm('', true), searchForm(params.get('q') || '', false, true)];
-    const view = regionView(data, summaries, params, changeRegion, invalid ? undefined : selectedSchool, invalid ? undefined : schoolIndex, controls, forms);
+    const view = regionView(data, summaries, displayParams, changeRegion, invalid ? undefined : selectedSchool, invalid ? undefined : schoolIndex, controls, forms);
     app.append(view); disposeRegion = view.dispose;
     if (selectedSchool && !invalid) app.append(element('p', `選定學校：${selectedSchool.shortName}`), element('p', '學校資料已載入'));
   } else if (pathname === '/search') {

@@ -15,7 +15,7 @@ export function routeURL({ path, params }) {
   const out = new URLSearchParams();
   for (const key of allowed) {
     const value = params.get(key);
-    if (value !== null && value !== defaults[key] && (value || key === 'layers')) out.set(key, value);
+    if (value !== null && (value !== defaults[key] || (key === 'color' && params.has('school'))) && (value || key === 'layers')) out.set(key, value);
   }
   return '#' + path + (out.size ? '?' + out.toString() : '');
 }
