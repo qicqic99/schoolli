@@ -81,3 +81,4 @@ body.is-overview .national-search button { flex-shrink: 0; white-space: nowrap; 
 .selected-county { fill: none; stroke: var(--selected); stroke-width: 2; vector-effect: non-scaling-stroke; pointer-events: none; }
 .overview button[aria-pressed=true]::before { content: none; }
 .overview-card { bottom: 78px; }
+body.is-overview .national-search :focus-visible { outline-color: white; }

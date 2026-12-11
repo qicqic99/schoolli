@@ -52,7 +52,7 @@ export function overviewMap(coverage, counties, regions, params, update) {
     if (shape.remote.length) insets.push(shape);
   }
   const mainParts = shapes.flatMap(s => s.main);
-  const allRemote = !mainParts.length;
+  const allRemote = !mainParts.length || ['09007', '09020'].includes(county);
   if (allRemote) { for (const shape of shapes) shape.main = shape.parts; insets.length = 0; }
   const mainBox = county ? bounds(shapes.flatMap(s => s.main)) : [119.25, 21.7, 122.2, 25.7];
   const project = projection(mainBox, { x: insets.length ? 135 : 30, y: 35, w: insets.length ? 480 : 580, h: params.has('town') ? 390 : 700 });

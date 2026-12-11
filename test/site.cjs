@@ -1219,6 +1219,11 @@ test('overview map has keyboard county and town selection, uncollected reasons a
   await card.waitFor();
   assert.match(await card.innerText(), /尚未收錄.*TM2 119.*學區公告不以鄰劃分/s);
   assert.equal(await card.getByRole('link').count(), 0);
+  const islandCard = await card.boundingBox();
+  for (const button of await map.getByRole('button').all()) {
+    const box = await button.boundingBox();
+    assert.ok(box.y + box.height < islandCard.y, 'island county zoom keeps every town above the card');
+  }
   assert.equal(requests.filter(url => /\/regions\//.test(url)).length, 0);
 });
 
@@ -1325,4 +1330,13 @@ test('overview invalid selections return to defaults and excluded source records
   const card = page.getByRole('region', { name: '鄉鎮市區說明' }); await card.waitFor();
   assert.match(await card.innerText(), /收錄門牌 13,252 筆/);
   assert.equal(requests.filter(url => /\/regions\//.test(url)).length, 0);
+});
+
+test('overview search focus remains visible against the blue header', async t => {
+  const { page } = await open(t);
+  await page.getByRole('table', { name: '各縣市收錄狀態' }).waitFor();
+  const search = page.getByRole('searchbox');
+  await search.focus();
+  const style = await search.evaluate(el => ({ outline: getComputedStyle(el).outlineColor, background: getComputedStyle(el.closest('header')).backgroundColor }));
+  assert.ok(contrast(style.outline, style.background) >= 3, 'focus outline contrasts with the surrounding header');
 });
