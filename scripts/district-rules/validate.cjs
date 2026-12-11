@@ -142,6 +142,10 @@ function validateStatements(rules, all, input) {
         'empty school set is only allowed for an unspecified unknown branch',
       );
     if (!s.scope || typeof s.scope !== 'object') fail('missing scope');
+    if (s.scope.exclude !== undefined &&
+      (s.scope.kind !== 'neighborhoods' || !Array.isArray(s.scope.exclude) ||
+        !s.scope.exclude.length || s.scope.neighborhoods !== undefined))
+      fail('exclude requires neighborhoods scope without an inclusion list');
     if (new Set(s.schools).size !== s.schools.length)
       fail('duplicate school code in set');
     if (s.necessaryCondition && s.condition?.kind !== 'unknown')

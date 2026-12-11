@@ -159,6 +159,18 @@ test('full-width neighborhoods share the package address keys after alias normal
   assert.equal(region.addressDistricts[addressKeys[0]].primary, 'twelve');
   assert.equal(report.rules.branchRecords.find((branch) => branch.statementId === 'twelve').records, 1);
 });
+test('whole-village exclusions have neighborhood priority and reject the village encoding', async () => {
+  const rules = fixture();
+  rules.entries[0].statements.push(statement('excluded', {
+    ...village, kind: 'neighborhoods', exclude: [4],
+  }, ['C'], { overrides: [{ statementId: 'p', reason: '公告指定整村除第4鄰' }] }));
+  const { region, report } = await build(copy(rules));
+  assert.deepEqual(region.districts['99000010001/1'].primary.schools, ['C']);
+  assert.deepEqual(region.districts['99000010001/4'].primary.schools, ['A']);
+  assert.equal(report.rules.crossSchoolOverrides.length, 3);
+  rules.entries[0].statements[1].scope.kind = 'village';
+  await assert.rejects(build(rules), /row P.*exclude.*neighborhoods/);
+});
 test('smaller scopes refine broad rules and mirrored common/free districts absorb member schools', async () => {
   const rules = fixture();
   rules.entries[0].statements[0].scope = {
