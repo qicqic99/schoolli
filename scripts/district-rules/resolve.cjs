@@ -2,34 +2,8 @@ const { isAddressCondition, addressMatches } = require('./address.cjs');
 const { serialize } = require('../region-builder/package.cjs');
 const key = (value) => serialize(value).toString();
 const schoolKey = (s) => key([...s.schools].sort());
-function rank(s) {
-  return s.scope.kind === 'region' ? 1 : s.scope.kind === 'village' ? 2 : 3;
-}
-function matches(s, regionCode, villageCode, n) {
-  const scope = s.scope;
-  if (
-    scope.regionCode !== regionCode ||
-    scope.kind === 'unmapped' ||
-    scope.kind === 'county'
-  )
-    return false;
-  if (scope.kind === 'region') return true;
-  if (scope.villageCode !== villageCode) return false;
-  if (
-    scope.neighborhoods &&
-    !scope.neighborhoods.some((x) =>
-      Array.isArray(x) ? n >= x[0] && n <= x[1] : x === n,
-    )
-  )
-    return false;
-  if (
-    scope.exclude?.some((x) =>
-      Array.isArray(x) ? n >= x[0] && n <= x[1] : x === n,
-    )
-  )
-    return false;
-  return true;
-}
+const { rank, matches } = require('./scopes.cjs');
+const { branchSources } = require('./results.cjs');
 function mergeStatements(statements, source) {
   const groups = new Map();
   for (const s of statements) {
@@ -67,7 +41,8 @@ function mergeStatements(statements, source) {
     sources: statements.map(source),
   };
 }
-function resolve(statements, source, report, unit, row) {
+function resolveStatements(statements, context) {
+  const { source, report, unit, row } = context;
   if (!statements.length)
     return { kind: 'pending', schools: [], label: '公告未載明', sources: [] };
   const top = Math.max(...statements.map(rank));
@@ -101,13 +76,7 @@ function resolve(statements, source, report, unit, row) {
       );
   const remaining = selected.length
     ? mergeStatements(selected, source)
-    : resolve(
-        statements.filter((s) => rank(s) < top),
-        source,
-        report,
-        unit,
-        row,
-      );
+    : resolveStatements(statements.filter((s) => rank(s) < top), context);
   let result = remaining;
   if (unknown.length) {
     const groups = new Map();
@@ -153,13 +122,7 @@ function resolve(statements, source, report, unit, row) {
             .map((b) => b.condition.text + '（' + b.result.label + '）')
             .join('；'),
       branches,
-      sources: [
-        ...new Map(
-          branches
-            .flatMap((b) => b.result.sources)
-            .map((s) => [s.statementId, s]),
-        ).values(),
-      ],
+      sources: branchSources(branches),
     };
   }
   if (!selected.length && !unknown.length) return remaining;
@@ -195,7 +158,8 @@ function resolve(statements, source, report, unit, row) {
   }
   return result;
 }
-function resolveGenders(statements, source, report, unit, row) {
+function resolveDistrict(statements, context) {
+  const { unit } = context;
   for (const gender of ['male', 'female'])
     if (
       !statements.some(
@@ -207,14 +171,11 @@ function resolveGenders(statements, source, report, unit, row) {
       );
   const branches = ['male', 'female'].map((gender) => ({
     condition: { kind: 'student', gender },
-    result: resolve(
+    result: resolveStatements(
       statements.filter(
         (s) => s.condition?.kind !== 'student' || s.condition.gender === gender,
       ),
-      source,
-      report,
-      unit,
-      row,
+      context,
     ),
   }));
   function outcome(result) {
@@ -234,13 +195,7 @@ function resolveGenders(statements, source, report, unit, row) {
   if (key(outcome(branches[0].result)) === key(outcome(branches[1].result)))
     return {
       ...branches[0].result,
-      sources: [
-        ...new Map(
-          branches
-            .flatMap((b) => b.result.sources)
-            .map((s) => [s.statementId, s]),
-        ).values(),
-      ],
+      sources: branchSources(branches),
     };
   return {
     kind: 'byStudent',
@@ -253,18 +208,12 @@ function resolveGenders(statements, source, report, unit, row) {
       )
       .join('；'),
     branches,
-    sources: [
-      ...new Map(
-        branches
-          .flatMap((b) => b.result.sources)
-          .map((s) => [s.statementId, s]),
-      ).values(),
-    ],
+    sources: branchSources(branches),
   };
 }
 module.exports = {
   matches,
-  resolve: resolveGenders,
+  resolveDistrict,
   rank,
   mergeStatements,
   key,

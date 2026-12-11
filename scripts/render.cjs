@@ -6,7 +6,7 @@ const data=fs.readFileSync('.build/city-data.json','utf8'),d=JSON.parse(data);
 const unpainted=d.groups.flatMap(g=>g.neis.filter(n=>!g.labels[n]).map(n=>g.name+n+'鄰')).join('、');
 const schools=schoolSites();
 const {buildLegacyDistricts}=require('./district-rules/legacy.cjs');
-const districts=buildLegacyDistricts(d,'data/regions/10009010/input.json.gz','data/district-rules/yunlin-115/rules.json');
+const districts=buildLegacyDistricts('data/regions/10009010/input.json.gz','data/district-rules/yunlin-115/rules.json');
 const pending=Object.entries(districts).flatMap(([key,pair])=>pair.filter(x=>x.kind==='pending').map(x=>key.replace('/', '第 ' )+' 鄰另須核對'+x.conditionLabel)).join('；');
 const outside=schools.schools.filter(s=>!s.site).map(s=>s.name+'（'+s.outside+'）').join('、');
 const json=value=>JSON.stringify(value).replace(/</g,'\\u003c');

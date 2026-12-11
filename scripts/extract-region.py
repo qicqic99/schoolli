@@ -6,9 +6,8 @@ from zipfile import ZipFile
 from struct import unpack_from
 from xml.etree import ElementTree as E
 import argparse
-import gzip
 import hashlib
-import io
+import runpy
 import json
 
 
@@ -89,14 +88,8 @@ def main():
     if errors:
         parser.exit(1, '\n'.join(errors)+'\n')
     data = json.dumps(extract(config, files), ensure_ascii=False, separators=(',', ':'), allow_nan=False).encode('utf8')
-    output = io.BytesIO()
-    with gzip.GzipFile(filename='', mode='wb', fileobj=output, compresslevel=9, mtime=0) as stream:
-        stream.write(data)
-    directory = args.output_dir or args.config.parent
-    directory.mkdir(parents=True, exist_ok=True)
-    (directory/'input.json.gz').write_bytes(output.getvalue())
-    manifest = {'formatVersion': 1, 'file': 'input.json.gz', 'compression': {'format': 'gzip', 'level': 9, 'mtime': 0, 'filename': ''}, 'sha256': hashlib.sha256(output.getvalue()).hexdigest(), 'bytes': len(output.getvalue())}
-    (directory/'input-manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2)+'\n', encoding='utf8')
+    write_snapshot = runpy.run_path(str(Path(__file__).with_name('normalized-snapshot.py')))['write_snapshot']
+    manifest = write_snapshot(args.output_dir or args.config.parent, data)
     print(json.dumps(manifest))
 
 

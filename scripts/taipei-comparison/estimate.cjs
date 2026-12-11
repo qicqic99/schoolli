@@ -2,15 +2,10 @@
 // Writes metric cells and masks only; Taipei never gets a site data package.
 const fs = require('node:fs');
 const path = require('node:path');
-const { loadInput } = require('../region-builder/input.cjs');
-const { validateFields, validateGeometry } = require('../region-builder/validate.cjs');
-const { compute } = require('../region-builder/compute.cjs');
+const { prepareRegion } = require('../region-builder/prepare.cjs');
 
 async function estimate(inputPath, outputPath) {
-  const input = loadInput(inputPath);
-  validateFields(input);
-  await validateGeometry(input.villages);
-  const result = compute(input);
+  const { input, computed: result } = await prepareRegion(inputPath);
   const codes = new Map(input.villages.map(v => [v.name, v.code]));
   const groups = result.groups.map(g => ({
     code: codes.get(g.name), name: g.name, polygons: g.polygons,

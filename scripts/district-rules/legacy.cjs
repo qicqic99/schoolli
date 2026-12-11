@@ -1,25 +1,12 @@
 const { loadInput } = require('../region-builder/input.cjs');
-const { loadRules, buildRules } = require('./build.cjs');
+const { loadRules } = require('./build.cjs');
+const { buildDistricts } = require('./decisions.cjs');
 /** Adapt shared announcement decisions to the legacy map's village-name and school-name API. */
-function buildLegacyDistricts(cityData, inputPath, rulesPath) {
+function buildLegacyDistricts(inputPath, rulesPath) {
   const input = loadInput(inputPath),
     rules = loadRules(rulesPath);
-  const villages = Object.fromEntries(
-    input.villages.map((v) => [
-      v.code,
-      {
-        ...v,
-        neighborhoods: cityData.groups
-          .find((g) => g.name === v.name)
-          .neis.map((number) => ({ number })),
-      },
-    ]),
-  );
-  const { region } = buildRules(
-    input,
-    { region: input.config.region, villages },
-    rules,
-  );
+  const { districts } = buildDistricts(input, rules);
+  const villageNames = new Map(input.villages.map((village) => [village.code, village.name]));
   const names = new Map(rules.directory.map((s) => [s.code, s.shortName]));
   function named(result) {
     return {
@@ -36,10 +23,10 @@ function buildLegacyDistricts(cityData, inputPath, rulesPath) {
     };
   }
   return Object.fromEntries(
-    Object.entries(region.districts).map(([key, levels]) => {
+    Object.entries(districts).map(([key, levels]) => {
       const [code, n] = key.split('/');
       return [
-        villages[code].name + '/' + n,
+        villageNames.get(code) + '/' + n,
         ['primary', 'junior'].map((level) => named(levels[level])),
       ];
     }),

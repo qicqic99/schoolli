@@ -1,20 +1,19 @@
 """Reproduce Taipei experiment. Run with the pinned environment's Python -I."""
 from pathlib import Path
 import argparse
-import importlib.util
+import runpy
 import subprocess
 import sys
 
 HERE = Path(__file__).resolve().parent
-spec = importlib.util.spec_from_file_location('sources', HERE/'sources.py')
-s = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(s)
+load_module = runpy.run_path(str(HERE.parent/'python-module.py'))['load_module']
+sources_module = load_module('sources', HERE/'sources.py')
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--cache-dir',type=Path,default=s.RAW_CACHE)
-    parser.add_argument('--work-dir',type=Path,default=s.WORK_CACHE)
+    parser.add_argument('--cache-dir',type=Path,default=sources_module.RAW_CACHE)
+    parser.add_argument('--work-dir',type=Path,default=sources_module.WORK_CACHE)
     parser.add_argument('--output-dir',type=Path,default=HERE.parents[1]/'experiments/results')
     args = parser.parse_args()
     import shapely

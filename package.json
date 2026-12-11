@@ -2,10 +2,10 @@
   "name": "taiwan-school-district-map",
   "version": "0.1.0",
   "private": true,
-  "description": "\u81fa\u7063\u5b78\u5340\u91cc\u9130\u5730\u5716\uff1a\u9580\u724c\u3001\u91cc\u9130\u63a8\u4f30\u8207\u5b78\u5340\u67e5\u8a62\uff0c\u76ee\u524d\u6536\u9304\u6597\u516d\u5e02",
+  "description": "臺灣學區里鄰地圖：門牌、里鄰推估與學區查詢，目前收錄斗六市",
   "scripts": {
     "build": "node scripts/build-data.cjs && node scripts/render.cjs",
-    "test": "node --test --test-concurrency=1 test/region-builder.cjs test/district-rules.cjs test/estimated-neighborhoods.cjs test/citywide-neighborhoods.cjs test/neighborhood-publication.cjs test/citywide-snapshot.cjs && node test/boundary-experiment.cjs && node test/map.cjs",
+    "test": "node --test --test-concurrency=1 test/region-builder.cjs test/district-rules.cjs test/school-directory.cjs test/estimated-neighborhoods.cjs test/citywide-neighborhoods.cjs test/neighborhood-publication.cjs test/citywide-snapshot.cjs && node test/boundary-experiment.cjs && node test/map.cjs",
     "experiment:boundaries": "node scripts/experiment-boundaries.cjs",
     "test:boundaries": "node test/boundary-experiment.cjs",
     "export:neighborhoods": "node scripts/build-data.cjs && node scripts/export-neighborhoods.cjs",
@@ -15,7 +15,9 @@
     "test:neighborhoods:audit": "node scripts/build-data.cjs && node --test --test-concurrency=1 test/independent-neighborhood-audit.cjs test/independent-neighborhood-audit-fixtures.cjs",
     "build:region": "node scripts/build-region.cjs --input data/regions/10009010/input.json.gz --output dist/regions/10009010.json --rules data/district-rules/yunlin-115/rules.json --report .build/region-reports/10009010.json",
     "test:regions": "node --test test/region-builder.cjs",
-    "test:rules": "node --test test/district-rules.cjs"
+    "test:rules": "node --test test/district-rules.cjs test/school-directory.cjs",
+    "experiment:taipei": "node scripts/taipei-comparison/cli.cjs run",
+    "test:taipei": "node scripts/taipei-comparison/cli.cjs test"
   },
   "devDependencies": {
     "jsts": "2.12.1",

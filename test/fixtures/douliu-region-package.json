@@ -1,12 +1,12 @@
 {
   "name": "斗六正式資料包基準",
   "regionCode": "10009010",
-  "formatVersion": 1,
-  "buildVersion": "region-builder-v1",
-  "sha256": "4c47a7620d4dfc570752de2e6eb6d5466297585195afbc7a8473afa2be722851",
+  "formatVersion": 2,
+  "buildVersion": "region-builder-v2",
+  "sha256": "d689eb84df08c153d74bc11726ef008b99b60d0b590ac57a3d1a138bb8e78939",
   "bytes": 16517588,
-  "gzipLevel9Bytes": 2983572,
-  "generation": "db641ff738a74e9ca14c3b7faf471d52bb481ff6f89c34b0200d48311e94c518",
+  "gzipLevel9Bytes": 2983581,
+  "generation": "1d83a8b0a149212d155866b35e8b0cbb2b2e183ebdab7f1567a43d9aa91de7f6",
   "rules": [
     {
       "announcementId": "yunlin-115-20260119",
@@ -18,5 +18,6 @@
   "legacyHtml": {
     "bytes": 8520739,
     "sha256": "91566468039fd77055046b995c8ebf7e702225aa350fbf3533afb82fcb3c8efe"
-  }
+  },
+  "refrozenReason": "Package format v2 distinguishes district results from geometry-only districts:null; 835 legacy decisions and local statements unchanged."
 }

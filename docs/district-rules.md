@@ -11,7 +11,7 @@ npm run test:rules
 
 ## 來源與轉寫
 
-`data/district-rules/yunlin-115/rules.json` 是一份公告的規則。原始公告日期為 2025-12-30，採 2026-01-19 修正版，公告檔 SHA-256 為 `2f509fed3ded76ffab91a8012a5c1c5bd04e2b5b2de917809499ff829ca1010a`（19 頁）。`announcement` 保存機關、縣市、學年度、日期、文件名、網頁／下載 URL、下載日期、原檔 SHA、全縣 20 區域與北港附件。教育部 115 學年國小、國中及附設國中部名錄的網址、擷取日期與 SHA 記在 `directorySources`；只保留本次引用學校經審查的欄位，校級、代碼、所在縣市與鄉鎮市由 `directory` 驗證。
+`data/district-rules/yunlin-115/rules.json` 是一份公告的規則。原始公告日期為 2025-12-30，採 2026-01-19 修正版，公告檔 SHA-256 為 `2f509fed3ded76ffab91a8012a5c1c5bd04e2b5b2de917809499ff829ca1010a`（19 頁）。`announcement` 保存機關、縣市、學年度、日期、文件名、網頁／下載 URL、下載日期、原檔 SHA、全縣 20 區域與北港附件。教育部 115 學年國小、國中及附設國中部名錄衍生為獨立的 `data/school-directory/moe-115/snapshot.json`（3,579 筆校級紀錄），由 `schoolDirectory {file,sha256}` 參照並驗 SHA。來源 URL、下載日與原檔 SHA 記在相鄰 `sources.json`，衍生內容也保留來源資料。縣市代碼由同版 NLSC 的縣市名稱對照取得。校級、代碼與所在縣市由此官方衍生快照驗證；規則內的 `directory` 只提供已審查的簡稱／校址與鄉鎮市顯示資料，不是學校存在性的依據。
 
 原始 PDF、附件與 CSV 存在 repo 外 `~/.cache/taiwan-school-district-map/raw/` 的 `yunlin-rules115/`、`moe115/`，不進 Git。所有下載檔以 `python3 -I` 讀取，沒有執行下載內容。村里名稱／代碼取自第 01 票鎖定的 NLSC 快照，來源另記 `villageSource`。公告的崙峰里、溝壩里、公館里與「光復」由 `nameMappings` 明示轉成崙峯里、溝埧里、公舘里及光復里，保留公告原字與理由；未知村里不會自動變成自然地名。
 
@@ -29,8 +29,8 @@ python3 -I scripts/extract-district-source.py --check
 
 每個 `entries` 是一校一學級（分校用相同學校代碼加 `branchName`）的一個公告列，含 `rowId`、`schoolCode`、`level`（primary／junior）、學校所在 `regionCode`、`statements`、`notes`、`omitted`。陳述包含：
 
-- `id`：公告內固定、唯一的陳述識別碼；`fragmentIds` 指向固定來源片段。同一片段可以分成多個陳述；不可同時核銷成不同種類。附註保留固定標籤與原文；不需轉寫的片段必須附理由。
-- `scope`：`county`（countyCode）、`region`（regionCode）、`village`、`neighborhoods`、`local` 或 `unmapped`。每個非縣市範圍都寫 regionCode，村里另寫 villageCode／sourceName。`neighborhoods` 接受正整數或含端點的 `[from,to]`；`exclude` 保留整村除某些鄰的寫法。局部範圍必須附無法判定條件與判讀理由。自然地名以 `locality` 表示，絕不參與歸屬。
+- `id`：公告內固定、唯一的陳述識別碼；`fragmentIds` 指向固定來源片段。同一片段可以分成多個陳述；不可同時核銷成不同種類。附註必須用複數 `tags` 非空陣列；固定值為 `總量管制`、`實驗教育`、`年級限定`、`新生限定`、`有效期間`、`過渡規定`、`歷史說明`，`noteTags` 同樣驗證。附註保留標籤與原文；不需轉寫的片段必須附理由。
+- `scope`：`county`（countyCode）、`region`（regionCode）、`village`、`neighborhoods`、`local` 或 `unmapped`。每個非縣市範圍都寫 regionCode，村里另寫 villageCode／sourceName。`neighborhoods` 接受正整數或含端點的 `[from,to]`；整村除某些鄰唯一編碼為 `kind: "neighborhoods"` 加非空 `exclude`，不與 `neighborhoods` 納入清單並用，優先序等同鄰組；`kind: "village"` 加除外會拒絕。局部範圍必須附無法判定條件與判讀理由。自然地名以 `locality` 表示，絕不參與歸屬。
 - `schools`：教育部代碼集合；未知共用學校只在 unknown 分支用空陣列。`role` 為 primary 或 optional；county 只能為 optional。
 - `condition`：student（gender: male／female）、parity（field: number／lane、street、parity: odd／even）、range（street、from／to、可加 parity）、addresses（完整 addresses 陣列）、unknown（text）。unknown 可加 `necessaryCondition`，只用可計算條件排除；`pendingLabel`／`summary` 為公告維護者提供的畫面文字。
 - `sourceText`、`page`、`label`。鄉鎮市推定理由在 `scopeInference`；描述／局部範圍判斷在 `interpretation {kind,reason}`。同一句自由轉入文字附帶的實驗教育標籤以 `noteTags` 保存，與 `notes` 都屬學校層級，後續公告摘要須一併彙整。
@@ -54,3 +54,7 @@ byAddress 保留沒有實際門牌命中的可計算分支，並逐門牌保存�
 報告 `rules` 含未轉寫列差異、未核銷片段、同校細分／已宣告跨校取代的里鄰及雙方列號、各門牌分支筆數、回退／待核對來源紀錄筆數、無法解析欄位原因、判讀理由、沒有門牌的規則鄰、未對應地名及本區同名地名欄筆數、公告未對列清單。交叉檢查只驗證本區的鏡像、覆蓋、街路與取代；它不能證明轉寫語意正確，判讀理由與原文仍須人工抽查。
 
 舊單檔的 `scripts/render.cjs` 使用同一份規則及判讀器，嵌入 835 鄰的有來源結果；畫面不再編譯寫死的校名／里鄰規則。原 `.build/city-data.json` 的幾何、來源統計與既有匯出契約不變。正式資料包基準會另記在 `test/fixtures/douliu-region-package.json`，舊判讀基準為 `test/fixtures/douliu-district-legacy.json`。
+
+獨立名錄可從外部原始快取再現：`python3 -I scripts/extract-school-directory.py --check`；SHA 不符、缺檔或衍生快照不同即失敗。快照 SHA `f1ec60224d98a9d2f9b4471f8f8ac6ff9d0089ea31cefac6effbbed2e97132ae`。
+
+格式審查後重凍結為 v2／`region-builder-v2`；未給規則的幾何入口為 `districts: null`。正式包 SHA `d689eb84df08c153d74bc11726ef008b99b60d0b590ac57a3d1a138bb8e78939`，JSON 16,517,588 bytes、Node gzip level 9 **2,983,581 bytes**。重凍結理由是格式契約升版；835 鄰判讀、本區陳述 SHA、舊 HTML 均未變。

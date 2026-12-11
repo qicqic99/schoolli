@@ -88,8 +88,10 @@ function packageRegion(input, { groups, stats, aliases }) {
     };
   }
   const result = {
-    formatVersion: 1,
-    buildVersion: 'region-builder-v1',
+    formatVersion: 2,
+    buildVersion: 'region-builder-v2',
+    // A null table explicitly identifies geometry-only builds under format v2.
+    districts: null,
     region: input.config.region,
     coordinateReferenceSystem: 'EPSG:3826',
     axes: ['easting', 'northing'],

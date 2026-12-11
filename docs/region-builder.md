@@ -46,7 +46,7 @@ python3 -I scripts/extract-region.py --config data/regions/10009010/config.json 
 
 ## 資料包格式
 
-`formatVersion: 1`、`buildVersion: "region-builder-v1"`。`generation` 是刪除 generation 後，其餘物件鍵遞迴排序、以緊密 JSON 加一個 LF 序列化之 SHA-256。陣列維持既定順序。來源清單只含本區來源。
+`formatVersion: 2`、`buildVersion: "region-builder-v2"`。含規則的正式包有 `districts` 物件；未給 `rulesPath` 的幾何入口明確輸出 `districts: null`，使用者介面不能把它當作已收錄學區。正規化輸入與建置報告的格式仍為 v1。`generation` 是刪除 generation 後，其餘物件鍵遞迴排序、以緊密 JSON 加一個 LF 序列化之 SHA-256。陣列維持既定順序。來源清單只含本區來源。
 
 `coordinateReferenceSystem: "EPSG:3826"`、`axes: ["easting", "northing"]`、`units: "m"`。反投影及其數值反解沿用 `projection.cjs`；里界量化至公分。村里資料在 `villages[村里代碼]`，含名稱、平面 Polygon／MultiPolygon、box `[minX,maxY,maxX,minY]`、每鄰來源門牌筆數／位置數／有無色塊，以及標籤位置鍵。
 
@@ -76,4 +76,6 @@ positions[位置鍵].registrations[登記點鍵] = {
 
 2026-12-11，Node 24.14.0：資料包 JSON 15,927,039 bytes，gzip level 9 為 **2,972,858 bytes**（小於 3,000,000）。正規化輸入 gzip 為 856,182 bytes。`npm run test:regions` 會重驗大小預算與不同輸出目錄／來源重排的可重現性。合成區域甲的實測里界面積為 1,050,000 平方公尺；洞內與部件之間的兩個控制點標為界外，別名套用 1 筆。
 
-第 02 票加入學區規則後，區域資料包預算為 **1 GB（1,000,000,000 bytes）**。正式入口 `npm run build:region` 的 JSON 為 16,517,588 bytes，gzip level 9 為 2,983,572 bytes；凍結正式資料包 SHA 為 `4c47a7620d4dfc570752de2e6eb6d5466297585195afbc7a8473afa2be722851`，完整世代與來源參照見 [正式資料包基準](../test/fixtures/douliu-region-package.json)。上段 2,972,858 bytes 是第 01 票未含規則的歷史量測，不再作為正式包上限。`runBuild` 新增可選的 `rulesPath`／`reportPath`；原有幾何等價入口仍保留。
+第 02 票加入學區規則後，區域資料包預算為 **1 GB（1,000,000,000 bytes）**。正式入口 `npm run build:region` 的 JSON 為 16,517,588 bytes，gzip level 9 為 2,983,581 bytes；凍結正式資料包 SHA 為 `d689eb84df08c153d74bc11726ef008b99b60d0b590ac57a3d1a138bb8e78939`，完整世代與來源參照見 [正式資料包基準](../test/fixtures/douliu-region-package.json)。上段 2,972,858 bytes 是第 01 票未含規則的歷史量測，不再作為正式包上限。`runBuild` 新增可選的 `rulesPath`／`reportPath`；原有幾何等價入口仍保留。
+
+2026-12-11 審查修正重凍結：格式從 v1 升到 v2，以辨識新增的學區結果與純幾何輸出；835 鄰的判讀、幾何與本區陳述 SHA 均未變。完整包 SHA `d689eb84df08c153d74bc11726ef008b99b60d0b590ac57a3d1a138bb8e78939`，JSON 16,517,588 bytes、Node gzip level 9 2,983,581 bytes；舊 HTML 的 8,520,739 bytes 與 SHA 不變。

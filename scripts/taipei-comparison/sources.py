@@ -7,6 +7,7 @@ from zipfile import ZipFile
 from struct import unpack_from
 import hashlib
 import json
+import runpy
 
 HERE = Path(__file__).resolve().parent
 RAW_CACHE = Path.home()/'.cache/taiwan-school-district-map/raw'
@@ -50,13 +51,7 @@ def shp_records(file, stem):
         yield i+1, properties, [points[a:b] for a,b in zip(starts,starts[1:])]
 
 
-def load_module(name, path):
-    # Explicit repository paths work under -I without adding arbitrary CWD imports.
-    import importlib.util
-    spec = importlib.util.spec_from_file_location(name, path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+load_module = runpy.run_path(str(HERE.parent/'python-module.py'))['load_module']
 
 
 geometry = load_module('extract_region', HERE.parent/'extract-region.py').geometry

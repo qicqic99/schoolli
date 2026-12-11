@@ -12,17 +12,12 @@ import re
 from shapely.geometry import shape, Polygon, MultiPolygon
 from shapely import union_all
 import shapely
-import importlib.util
+import runpy
 
 HERE = Path(__file__).resolve().parent
 
-def module(name):
-    spec = importlib.util.spec_from_file_location(name,HERE/(name+'.py'))
-    result = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(result)
-    return result
-
-s, metrics, geometry = module('sources'), module('metrics'), module('geometry')
+load_module = runpy.run_path(str(HERE.parent/'python-module.py'))['load_module']
+sources_module, metrics, geometry = (load_module(name, HERE/(name+'.py')) for name in ['sources', 'metrics', 'geometry'])
 
 
 def numbers(text):
@@ -39,31 +34,39 @@ def numbers(text):
 
 
 def official_units(files, sources, village_rows):
-    raw = list(s.shp_records(files['neighborhoods'],'G97_A_CALIN_P'))
+    raw = list(sources_module.shp_records(files['neighborhoods'],'G97_A_CALIN_P'))
     by_code = defaultdict(list)
     for index,row,rings in raw:
         by_code[row['LIE_CODE']].append((index,row,rings))
-    nlsc = {(r['TOWNNAME'],r['VILLNAME']):r for r in village_rows}
-    if len(nlsc)!=len(village_rows):
-        raise ValueError('nonunique NLSC district/village names')
+    nlsc = defaultdict(dict)
+    for row in village_rows:
+        nlsc[(row['TOWNNAME'],row['VILLNAME'])][row['VILLCODE']] = row
     exceptions = defaultdict(list)
     crosswalk, records, raw_keys = [], [], defaultdict(list)
     for code,rows in sorted(by_code.items()):
         # Codes establish identity; names verify its NLSC correspondence.
         names = Counter(r['LIE_NAME'] for _,r,_ in rows)
         district_names = {r['SECT_NAME'] for _,r,_ in rows if r['SECT_NAME']}
-        if len(district_names)!=1:
-            raise ValueError(f'{code}: ambiguous district names {district_names}')
-        district_name = next(iter(district_names))
         village_name = names.most_common(1)[0][0]
-        canonical = nlsc.get((district_name,village_name))
-        if canonical is None:
-            raise ValueError(f'{code}: no NLSC match {district_name}/{village_name}')
+        candidates = {target:row for district_name in sorted(district_names)
+                      for target,row in nlsc[(district_name,village_name)].items()}
+        if len(district_names)!=1 or len(candidates)!=1:
+            category = 'crosswalkAmbiguous' if len(candidates)>1 or len(district_names)>1 else 'crosswalkUnmatched'
+            for index,row,_ in rows:
+                exceptions[category].append({'sourceRow':index,**row,
+                    'candidateVillageCodes':sorted(candidates), 'action':'excluded from comparison'})
+            continue
+        district_name = next(iter(district_names))
+        canonical = next(iter(candidates.values()))
         # Independently verify the documented 10-digit vs 11-digit code layout.
         # NLSC has an extra district trailing zero before village suffix.
         expected_code = code[:3]+'00'+code[3:5]+'0'+code[7:]
         if canonical['VILLCODE'] != expected_code:
-            raise ValueError(f'{code}: code/name crosswalk disagreement: {canonical["VILLCODE"]}')
+            for index,row,_ in rows:
+                exceptions['crosswalkUnmatched'].append({'sourceRow':index,**row,
+                    'candidateVillageCodes':[canonical['VILLCODE']], 'expectedVillageCode':expected_code,
+                    'action':'excluded from comparison: code/name disagreement'})
+            continue
         target = canonical['VILLCODE']
         crosswalk.append({'officialVillageCode':code,'villageCode':target,
             'districtCode':canonical['TOWNCODE'],'districtName':district_name,'villageName':village_name,
@@ -84,7 +87,7 @@ def official_units(files, sources, village_rows):
                 exceptions['combinedNeighborhoodRow'].append({**context,'neighborhoods':members})
             if members != numbers(row['LI_NO']):
                 exceptions['liNoNameMismatch'].append({**context,'resolvedNeighborhoods':members})
-            geom = shape(s.geometry(rings))
+            geom = shape(sources_module.geometry(rings))
             if not geom.is_valid:
                 raise ValueError(f'SHP row {index}: invalid official geometry: {shapely.is_valid_reason(geom)}')
             records.append({'id':str(index),'officialKey':code+'/'+row['LI_NO'],'members':[f'{target}:{n}' for n in members], 'geometry':geom})
@@ -106,7 +109,8 @@ def official_units(files, sources, village_rows):
     district_by_village = {r['villageCode']:r['districtCode'] for r in crosswalk}
     for unit in units:
         unit['districtCode'] = district_by_village[unit['members'][0].split(':')[0]]
-    return units,crosswalk,dict(exceptions),{'records':len(raw),'rawKeys':len(raw_keys),
+    return units,crosswalk,dict(exceptions),{'records':len(raw),
+        'rawKeys':len({(row['LIE_CODE'],row['LI_NO']) for _,row,_ in raw}),
         'expandedNeighborhoods':len({m for u in units for m in u['members']}),'units':len(units)}
 
 
@@ -176,8 +180,8 @@ def annotate(result, units, address_keys, seeds):
 
 
 def run(cache,work,output):
-    sources,files = s.verified_sources(cache)
-    village_rows = [row for _,row,_ in s.shp_records(files['villages'],sources['villages']['version']) if row['COUNTYCODE']=='63000']
+    sources,files = sources_module.verified_sources(cache)
+    village_rows = [row for _,row,_ in sources_module.shp_records(files['villages'],sources['villages']['version']) if row['COUNTYCODE']=='63000']
     units,crosswalk,exceptions,official_counts = official_units(files,sources,village_rows)
     print('Official units verified',official_counts,flush=True)
     estimated,masks,metadata,address_keys,seeds,builds,precision = estimates(work)
@@ -202,10 +206,6 @@ def run(cache,work,output):
                           {k for k in seeds if k.split(':')[0] in villages})
         result.pop('units')
         districts.append({'code':district,'name':next(v['districtName'] for v in metadata.values() if v['districtCode']==district),**result})
-    district_partition['previousDefinition'] = {
-        'description':'official units belonging to district intersect its NLSC masks',
-        'measuredGapAreaM2':832301.652766943,
-        'previousReportSha256':'a43d057b73646551da1ab06a29eaecc4e2f002213e32eacab95561610b5f75ee'}
     district_partition['estimatedOutsideDomainCitywideMinusDistrictSumM2'] = (
         overall['estimatedOutsideDomainArea']-sum(d['estimatedOutsideDomainArea'] for d in districts))
     extraction = json.loads((work/'extraction.json').read_text())
@@ -231,7 +231,7 @@ def run(cache,work,output):
         'officialCounts':official_counts,'sharedVillageCount':len(shared),'builds':builds,
         'extraction':extraction,'crosswalk':crosswalk,'exceptions':exceptions,'precision':precision,
         'overall':overall,'districts':districts,'districtPartition':district_partition,
-        'districtOverlayDiagnostic':json.loads((HERE/'district-partition-diagnostic.json').read_text()),'top20SymmetricDifference':top}
+        'top20SymmetricDifference':top}
     output.mkdir(parents=True,exist_ok=True)
     (output/'taipei-official-comparison.json').write_text(json.dumps(report,ensure_ascii=False,sort_keys=True,indent=2,allow_nan=False)+'\n')
     write_markdown(report,output/'taipei-official-comparison.md')
@@ -263,8 +263,10 @@ def write_markdown(report,file):
         '- 一致面積為 D 內官方單位與其對應推估聯集的交集總和；錯鄰面積為 D 內有推估的面積減一致面積；未覆蓋面積為 D 減推估覆蓋。三率都除以 D 面積，因此相加為 1。全部面積在 EPSG:3826，以平方公尺計。',
         '- IoU 的官方與對應推估均先裁到 D。只有至少一個鄰有可用種子的單位進分布；部分缺種子的合併單位仍納入，缺種子逐鄰列出。四分位數採最近秩法 `ceil(p*n)`，零分母／空分布用 JSON null、表中「—」。',
         '- 全市只計算一次一致與覆蓋幾何；分區裁切已分類的全市圖形，避免換序套疊重算分類。各區採「全市 D ∩ 各區 NLSC 里界」，不限制官方片段原 SECT_CODE，讓 12 區的 D 分割全市 D。界線附近的異區官方片段及推估照常計入，並另列官方 SECT_CODE 屬其他區的片段在一致、錯鄰及未覆蓋的面積。D 外推估依各區地理遮罩分列。IoU 仍先裁到全市 D，再按官方比對單位所屬行政區分組。',
-        '- 曾考慮「該區官方單位聯集 ∩ 該區 NLSC 里界」：同來源的先前實測會少分配 832,301.652767 m²。因官方鄰界與 NLSC 里界版本的區界不同，2026-12-11 協調代理決定採全市 D 的地理分割，保留異區官方片段的差異讓讀者檢查。',
         '- D 外推估是推估聯集減 D，包含被移除的多重覆蓋區及不在官方鄰聯集內的範圍。前三類缺資料計數可重疊，例如有門牌但沒有種子的鄰，也可能沒有官方鄰。', '',
+        '### 歷史方法紀錄（本次指令不重算）', '',
+        '以下為 2026-12-11 決策時的歷史量測，僅保留方法脈絡，不屬於相鄰 JSON 的可重現結果。曾考慮「該區官方單位聯集 ∩ 該區 NLSC 里界」；當時量得少分配 832,301.652767 m²。官方鄰界與 NLSC 里界版本的區界不同，因此協調代理改採全市 D 的地理分割，另列異區官方片段。', '',
+        '另一個遭拒絕的套疊順序先計算 `(D_piece ∩ district_mask) ∩ prediction`。當時以 GEOS 3.13.1／Shapely 2.1.2 量得「各區加總−全市」：D +0.000042498112、一致 −306.227948263288、錯鄰 +306.236282758415、未覆蓋 −0.008292019367 m²，超出 0.01 m²。現行方法先分類全市圖形再裁分區；這些歷史值沒有在 run.py 中重算，不作驗收基準。', '',
         '## 全市面積與 IoU', '',
         '| 項目 | 平方公尺 |', '|---|---:|']
     for label,key in [('扣除前範圍','candidateDomainArea'),('實際從範圍扣除的多重覆蓋','removedMultiCoverageArea'),('D','domainArea'),('一致','agreementArea'),('錯鄰','wrongArea'),('未覆蓋','uncoveredArea'),('D 外推估','estimatedOutsideDomainArea'),('官方多重覆蓋（全圖）','officialMultiCoverageArea'),('推估異鄰多重覆蓋（全圖）','estimatedMultiCoverageArea'),('兩類多重覆蓋聯集（全圖）','multiCoverageArea')]:
@@ -288,7 +290,6 @@ def write_markdown(report,file):
         f=r['foreignOfficialFragments']
         lines.append(f"| {r['name']} | "+' | '.join(area(f[k]) for k in ['domainArea','agreementArea','wrongArea','uncoveredArea'])+' |')
     lines += ['', '異區官方片段表示此處官方 SECT_CODE 與 NLSC 地理分區不一致；它量測來源邊界版本的差異，並不判定哪一邊正確。D 外推估另以全圖及各區遮罩獨立量測；「全市−各區加總」的有號浮點面積量測殘差為 '+area(partition['estimatedOutsideDomainCitywideMinusDistrictSumM2'])+' m²。這項非 D 核銷差額單列，保留原始量測值。']
-    lines += ['', '固定分區套疊順序的理由：曾將每個 D 片段先裁至各區，再與推估重算交集；GEOS 3.13.1 的兩次實測得到一致面積加總比全市少 306.227948 m²、錯鄰多 306.236283 m²，超出 0.01 m²，因此拒絕交付。現在先分類全市圖形再分區，不提高容差、不修圖；原始診斷列於 JSON 的 `districtOverlayDiagnostic`。']
     lines += ['', '| 行政區 | 官方多重覆蓋 m² | 推估多重覆蓋 m² | 聯集 m² | 實扣 m² |', '|---|---:|---:|---:|---:|']
     for r in report['districts']:
         lines.append(f"| {r['name']} | "+' | '.join(area(r[k]) for k in ['officialMultiCoverageArea','estimatedMultiCoverageArea','multiCoverageArea','removedMultiCoverageArea'])+' |')
@@ -311,8 +312,8 @@ def write_markdown(report,file):
         'intersectingNeighborhoodLists':('鄰清單交集遞移合併','組','同一推估鄰只引用一次'),
         'villageNameMismatch':('同代碼里名不一致','筆','以代碼及同碼其他紀錄核對'),
         'blankDistrictName':('區名空白','筆','同里碼其他紀錄補區名'),
-        'crosswalkUnmatched':('無法對到 NLSC 村里','筆','停止並定位，不猜對應'),
-        'crosswalkAmbiguous':('NLSC 對應不唯一','筆','停止並定位，不猜對應'),
+        'crosswalkUnmatched':('無法對到 NLSC 村里','筆','保留來源列與候選代碼，排除比對'),
+        'crosswalkAmbiguous':('NLSC 對應不唯一','筆','保留來源列與候選代碼，排除比對'),
         'excludedAddressRecord':('鄰別空白，無法推估','筆','只允許已批准且完整內容相符的排除列；其他無效鄰停止')}
     for key,(label,unit,action) in exception_labels.items():
         lines.append(f"| {label} | {len(report['exceptions'].get(key,[]))} {unit} | {action} |")
@@ -334,6 +335,9 @@ def write_markdown(report,file):
             elif key=='excludedAddressRecord':
                 r = row['record'];code=f"CSV {row['sourceRow']}；{row['districtCode']}／{row['villageCode']}"
                 detail=f"{row['districtName']}{r['村里']}{r['街路段']}{r['地區']}{r['巷']}{r['弄']}{r['號']}；鄰空白；({r['橫座標']}, {r['縱座標']})"
+            elif key in ['crosswalkUnmatched','crosswalkAmbiguous']:
+                code=f"SHP {row['sourceRow']}；{row['LIE_CODE']}／{row['LI_NO']}"
+                detail=f"{row['SECT_NAME']} {row['LIE_NAME']}；候選 {literal(row['candidateVillageCodes'])}；排除比對"
             else:
                 code=f"SHP {row['sourceRow']}；{row['LIE_CODE']}／{row['LI_NO']}"
                 detail=f"{row['SECT_NAME']} {row['LIE_NAME']} {row['SDFNAME']}；NLSC {row['villageCode']}"
@@ -360,8 +364,8 @@ def write_markdown(report,file):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--cache-dir',type=Path,default=s.RAW_CACHE)
-    parser.add_argument('--work-dir',type=Path,default=s.WORK_CACHE)
+    parser.add_argument('--cache-dir',type=Path,default=sources_module.RAW_CACHE)
+    parser.add_argument('--work-dir',type=Path,default=sources_module.WORK_CACHE)
     parser.add_argument('--output-dir',type=Path,default=HERE.parents[1]/'experiments/results')
     args = parser.parse_args()
     run(args.cache_dir,args.work_dir,args.output_dir)
