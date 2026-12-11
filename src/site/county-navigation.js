@@ -1,7 +1,6 @@
-import { normalize } from './search-text.js';
 import { element } from './controls.js';
 import { coverageLabels } from './query-state.js';
-import { backLink, filterList, uniqueSchools, navigationIcon } from './navigation-list.js';
+import { backLink, filterList, uniqueSchools, navigationIcon, navigationRow, navigationGroup } from './navigation-list.js';
 import { schoolDestination } from './school-navigation.js';
 
 /** County navigation consumes coverage and optional, lazily loaded announcement summaries. */
@@ -35,10 +34,8 @@ export function countyNavigation({ coverage, county, params, update, summaries, 
   const rows = [];
   if (!isSchools) {
     for (const town of towns) {
-      const row = element('div', '', { class: 'navigation-row' });
-      const title = element(town.package ? 'a' : 'span', town.name, town.package ? { href: '#/r/' + town.code, 'aria-label': town.name } : {});
-      row.append(title, element('span', coverageLabels[town.status], { class: 'navigation-meta' }));
-      row.append(element('p', town.package ? `${town.statistics.villages} 村里 · ${town.statistics.primarySchools} 所國小、${town.statistics.juniorSchools} 所國中` : county.reasons.join('；') || '本區域資料尚未收錄', { class: 'navigation-meta' }));
+      const detail = town.package ? `${coverageLabels[town.status]} · ${town.statistics.villages} 村里 · 國小 ${town.statistics.primarySchools}／國中 ${town.statistics.juniorSchools}` : '尚未收錄：' + (county.reasons.join('；') || '本區域資料尚未收錄');
+      const row = navigationRow({ label: town.name, detail, selected: town.code === params.get('town'), href: town.package ? '#/r/' + town.code : null });
       row.onmouseenter = () => highlight(town.code); row.onmouseleave = () => highlight(null);
       row.addEventListener('focusin', () => highlight(town.code)); row.addEventListener('focusout', () => highlight(null));
       rows.push(row);
@@ -46,12 +43,11 @@ export function countyNavigation({ coverage, county, params, update, summaries, 
   } else {
     const sorted = schools.slice().sort((a, b) => a.regionCode.localeCompare(b.regionCode) || (a.level === b.level ? a.code.localeCompare(b.code) : a.level === 'primary' ? -1 : 1));
     for (const townCode of new Set(sorted.map(s => s.regionCode))) {
-      const group = element('section', '', { class: 'navigation-school-group' });
-      group.append(element('h3', sorted.find(s => s.regionCode === townCode).regionName));
+      const group = navigationGroup(sorted.find(s => s.regionCode === townCode).regionName, []);
       for (const school of sorted.filter(s => s.regionCode === townCode)) {
-        const row = element('div', '', { class: 'navigation-row' });
-        const button = element('button', school.shortName, { type: 'button', 'aria-label': school.shortName });
-        button.onclick = async () => {
+        const row = navigationRow({ label: school.shortName, detail: `${school.level === 'primary' ? '國小' : '國中'} · ${[school.completeness.label, ...school.completeness.reasons].join('；')}`, action: openSchool });
+        const button = row.querySelector('button');
+        async function openSchool() {
           button.disabled = true;
           const status = element('p', '學校資料載入中…', { role: 'status' }); row.append(status);
           try {
@@ -65,8 +61,7 @@ export function countyNavigation({ coverage, county, params, update, summaries, 
             }
           } catch (error) { if (current()) { status.setAttribute('role', 'alert'); status.textContent = error.message; } }
           finally { button.disabled = false; }
-        };
-        row.append(button, element('span', school.level === 'primary' ? '國小' : '國中', { class: 'navigation-meta' }), element('p', [school.completeness.label, ...school.completeness.reasons].join('；'), { class: 'navigation-meta' }));
+        }
         row.onmouseenter = () => highlight(school.regionCode); row.onmouseleave = () => highlight(null);
         row.addEventListener('focusin', () => highlight(school.regionCode)); row.addEventListener('focusout', () => highlight(null));
         group.append(row);
@@ -75,16 +70,5 @@ export function countyNavigation({ coverage, county, params, update, summaries, 
     }
   }
   const filtered = filterList(isSchools ? '篩選縣市學校' : '篩選鄉鎮市區', rows);
-  if (isSchools) {
-    const input = filtered.querySelector('input');
-    input.oninput = () => {
-      const value = normalize(input.value);
-      for (const group of rows) {
-        for (const row of group.querySelectorAll('.navigation-row')) row.hidden = !normalize(row.textContent).includes(value) && !normalize(group.querySelector('h3').textContent).includes(value);
-        group.hidden = ![...group.querySelectorAll('.navigation-row')].some(row => !row.hidden);
-      }
-      filtered.querySelector('[role=status]').hidden = rows.some(row => !row.hidden);
-    };
-  }
   content.append(filtered); panel.append(content); root.append(panel); return root;
 }

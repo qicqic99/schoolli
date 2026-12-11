@@ -1,4 +1,4 @@
-import { backLink, filterList, regionalSchools, navigationIcon } from './navigation-list.js';
+import { backLink, filterList, regionalSchools, navigationIcon, navigationRow, navigationGroup } from './navigation-list.js';
 import { schoolCard as buildSchoolCard, coverageLink } from './school-card.js';
 import { regionButton as button } from './controls.js';
 import { downloadCSV, csvFilename } from './region-csv.js';
@@ -197,29 +197,13 @@ export function regionView({
   });
   schoolList.className = 'hierarchical-list' + ((params.get('lens') || 'school') === 'school' ? ' active-navigation-list' : '');
   const localSchools = regionalSchools(data, summaries);
-  const schoolGroups = levels.map(([level, label]) => {
-    const group = element('section', '', { class: 'navigation-school-group' });
-    group.append(element('h3', label));
-    for (const s of localSchools.filter(s => s.level === level)) {
-      const choice = button(s.shortName, () => update({ school: s.code, color: s.level }));
-      choice.className = 'school-choice';
-      choice.setAttribute('aria-label', s.shortName);
-      choice.setAttribute('aria-pressed', String(s.code === school?.code));
-      if (s.code === school?.code) choice.prepend(navigationIcon('check'));
-      choice.append(element('span', `${s.neighborhoods} 里鄰`, { class: 'navigation-meta' }));
-      group.append(choice);
-    }
-    return group;
-  });
+  const schoolGroups = levels.map(([level, label]) => navigationGroup(label,
+    localSchools.filter(s => s.level === level).map(s => navigationRow({
+      label: s.shortName, detail: `${s.neighborhoods} 里鄰`, selected: s.code === school?.code,
+      action: () => update({ school: s.code, color: s.level }), focusKey: s.shortName, pressed: true, className: 'school-choice',
+    })),
+  ));
   const schoolFilter = filterList('篩選學校', schoolGroups);
-  schoolFilter.querySelector('input').oninput = event => {
-    const query = normalize(event.target.value);
-    for (const group of schoolGroups) {
-      for (const choice of group.querySelectorAll('.school-choice')) choice.hidden = !normalize(choice.textContent).includes(query);
-      group.hidden = ![...group.querySelectorAll('.school-choice')].some(choice => !choice.hidden);
-    }
-    schoolFilter.querySelector('[role=status]').hidden = schoolGroups.some(group => !group.hidden);
-  };
   schoolList.append(schoolFilter);
   const optionalList = element('details');
   optionalList.append(element('summary', '全縣可自由轉入的學校'));
@@ -533,28 +517,23 @@ export function regionView({
   if (lens === 'area') {
     const villageList = element('section', '', { 'aria-label': '區域村里', class: 'hierarchical-list active-navigation-list' });
     const rows = Object.values(data.villages).map(v => {
-      const row = element('div', '', { class: 'navigation-row' });
-      const choice = button(v.name, () => update({ v: v.code, n: null }));
-      choice.setAttribute('aria-label', v.name);
-      choice.setAttribute('aria-pressed', String(params.get('v') === v.code));
-      if (params.get('v') === v.code) choice.prepend(navigationIcon('check'));
-      row.append(choice, element('span', `${v.neighborhoods.length} 鄰`, { class: 'navigation-meta' }));
+      const row = navigationRow({ label: v.name, detail: `${v.neighborhoods.length} 鄰`, selected: params.get('v') === v.code,
+        action: () => update({ v: v.code, n: null }), focusKey: v.name, pressed: true });
+      if (params.get('v') === v.code) {
+        const neighbors = element('div', '', { role: 'group', 'aria-label': v.name + '鄰別', class: 'neighborhood-choices' });
+        neighbors.append(element('h3', v.name + '鄰別'));
+        for (const n of v.neighborhoods) {
+          const choice = button(n.number + ' 鄰', () => update({ n: String(n.number) }));
+          choice.setAttribute('aria-label', n.number + ' 鄰');
+          choice.setAttribute('aria-pressed', String(params.get('n') === String(n.number)));
+          if (params.get('n') === String(n.number)) choice.prepend(navigationIcon('check'));
+          neighbors.append(choice);
+        }
+        row.append(neighbors);
+      }
       return row;
     });
     villageList.append(filterList('篩選村里', rows));
-    const selectedVillage = data.villages[params.get('v')];
-    if (selectedVillage) {
-      const neighbors = element('div', '', { role: 'group', 'aria-label': selectedVillage.name + '鄰別', class: 'neighborhood-choices' });
-      neighbors.append(element('h3', selectedVillage.name + '鄰別'));
-      for (const n of selectedVillage.neighborhoods) {
-        const choice = button(n.number + ' 鄰', () => update({ n: String(n.number) }));
-        choice.setAttribute('aria-label', n.number + ' 鄰');
-        choice.setAttribute('aria-pressed', String(params.get('n') === String(n.number)));
-        if (params.get('n') === String(n.number)) choice.prepend(navigationIcon('check'));
-        neighbors.append(choice);
-      }
-      villageList.append(neighbors);
-    }
     sidebar.append(villageList);
   }
   if (lens === 'school') sidebar.append(schoolList);

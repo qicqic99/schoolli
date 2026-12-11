@@ -1,6 +1,6 @@
 import { element } from './controls.js';
 import { coverageLabels } from './query-state.js';
-import { backLink, filterList, navigationIcon, regionalSchools } from './navigation-list.js';
+import { backLink, filterList, navigationIcon, regionalSchools, navigationRow, navigationGroup, fitNavigationLists } from './navigation-list.js';
 import { routeURL } from './route.js';
 
 /** Build the current location and peer pickers from already loaded data only. */
@@ -37,18 +37,13 @@ export function breadcrumbs({ coverage, params, region, data, summaries = [], sc
     button.append(navigationIcon('down'));
     const popup = element('div', '', { popover: 'auto', role: 'dialog', 'aria-label': '切換' + part.kind, class: 'breadcrumb-popup', id: 'breadcrumb-' + index });
     button.setAttribute('aria-controls', popup.id);
-    const rows = part.items.map(item => {
-      const row = element('div', '', { class: 'navigation-row' });
-      const control = item.action ? element('button', item.label, { type: 'button', 'aria-label': item.label }) : element(item.href ? 'a' : 'span', item.label, item.href ? { href: item.href } : {});
-      if (item.selected) { control.setAttribute('aria-current', 'true'); control.prepend(navigationIcon('check')); }
-      if (item.action) control.dataset.regionFocus = 'breadcrumb-' + index;
-      if (item.action) control.onclick = () => { popup.hidePopover(); button.focus(); item.action(); };
-      row.append(control);
-      if (item.detail) row.append(element('span', item.detail, { class: 'navigation-meta' }));
-      if (item.group) row.prepend(element('span', item.group, { class: 'navigation-meta' }));
-      return row;
-    });
-    const list = filterList('篩選' + part.kind, rows);
+    const rows = part.items.map(item => navigationRow({ label: item.label, detail: item.detail, href: item.href, selected: item.selected,
+      focusKey: item.action ? 'breadcrumb-' + index : undefined,
+      action: item.action ? () => { popup.hidePopover(); button.focus(); item.action(); } : undefined,
+    }));
+    const groups = part.items.some(item => item.group) ? [...new Set(part.items.map(item => item.group))].map(label =>
+      navigationGroup(label, rows.filter((_, i) => part.items[i].group === label))) : rows;
+    const list = filterList('篩選' + part.kind, groups);
     popup.append(element('h2', '切換' + part.kind), list);
     const input = list.querySelector('input');
     popup.addEventListener('toggle', e => button.setAttribute('aria-expanded', String(e.newState === 'open')));
@@ -61,12 +56,13 @@ export function breadcrumbs({ coverage, params, region, data, summaries = [], sc
       popup.style.top = top + 'px';
       popup.style.maxHeight = Math.min(innerHeight * 0.65, innerHeight - top - 8) + 'px';
       input.focus();
+      fitNavigationLists(popup);
     };
     popup.onkeydown = e => {
       if (e.key === 'Escape') { e.preventDefault(); popup.hidePopover(); button.focus(); return; }
       if (!['ArrowDown', 'ArrowUp'].includes(e.key)) return;
       e.preventDefault();
-      const controls = rows.filter(row => !row.hidden).flatMap(row => [...row.querySelectorAll('a, button')]);
+      const controls = rows.filter(row => !row.hidden && row.getClientRects().length).flatMap(row => [...row.querySelectorAll('a, button')]);
       if (!controls.length) return;
       const index = controls.indexOf(document.activeElement);
       const next = index < 0 ? (e.key === 'ArrowDown' ? 0 : controls.length - 1) : (index + (e.key === 'ArrowDown' ? 1 : controls.length - 1)) % controls.length;

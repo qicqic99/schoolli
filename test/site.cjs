@@ -1865,3 +1865,62 @@ test('map wheel bursts paint once after settling and zoom buttons retain the fin
   assert.equal(page.url(), route);
   assert.equal(await page.evaluate(() => history.length), historyLength);
 });
+
+test('navigation rows use the full line with aligned metadata in every hierarchy list', async t => {
+  const { page } = await open(t);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const [hash, scope, role, name] of [
+    ['#/?county=10009', '雲林縣鄉鎮市區', 'link', '斗六市'],
+    ['#/?county=10009&list=schools', '縣市學校', 'button', '鎮東國小'],
+    ['#/r/10009010?school=094602', '區域學校', 'button', '鎮東國小'],
+    ['#/r/10009010?lens=area&v=10009010039', '區域村里', 'button', '文化里'],
+  ]) {
+    await page.goto(origin + '/' + hash);
+    const choice = page.getByRole('region', { name: scope }).getByRole(role, { name, exact: true });
+    await choice.waitFor();
+    const size = await choice.evaluate(el => ({ width: el.getBoundingClientRect().width, parent: el.parentElement.getBoundingClientRect().width, height: el.getBoundingClientRect().height }));
+    assert.ok(size.width >= size.parent * .95 && size.height >= 44, `${scope}: ${JSON.stringify(size)}`);
+    const parts = await choice.locator('.navigation-title, .navigation-meta').evaluateAll(nodes => nodes.map(el => ({ y: el.getBoundingClientRect().y, height: el.getBoundingClientRect().height })));
+    assert.equal(parts.length, 2);
+    assert.ok(Math.abs(parts[0].y + parts[0].height / 2 - parts[1].y - parts[1].height / 2) < 2, scope);
+    const heading = page.getByRole('region', { name: scope }).locator('.navigation-group > h3').first();
+    if (await heading.count()) {
+      assert.equal(await heading.evaluate(el => getComputedStyle(el).position), 'sticky');
+      assert.equal(await heading.evaluate(el => getComputedStyle(el).color), 'rgb(20, 58, 108)');
+      const list = heading.locator('xpath=../..');
+      await list.evaluate(el => { el.scrollTop = 100; });
+      assert.ok(Math.abs((await heading.boundingBox()).y - (await list.boundingBox()).y - 4) < 2);
+    }
+  }
+  await page.getByRole('navigation', { name: '目前位置' }).getByRole('button', { name: '文化里', exact: true }).click();
+  const current = page.getByRole('dialog', { name: '切換村里' }).getByRole('button', { name: '文化里', exact: true });
+  const popupWidth = await current.evaluate(el => ({ row: el.getBoundingClientRect().width, parent: el.parentElement.getBoundingClientRect().width }));
+  assert.ok(popupWidth.row >= popupWidth.parent * .95);
+  assert.equal(await current.getAttribute('aria-current'), 'true');
+  assert.equal(await current.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(240, 179, 35)');
+});
+
+test('selected village and its neighborhood choices are revealed and lists grow with viewport space', async t => {
+  const { page } = await open(t);
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(origin + '/#/r/10009010?lens=area&v=10009010039');
+    const selected = page.getByRole('region', { name: '區域村里' }).getByRole('button', { name: '文化里', exact: true });
+    await selected.waitFor();
+    await page.waitForFunction(() => {
+      const choice = document.querySelector('[aria-label="區域村里"] [aria-current=true]');
+      if (!choice) return false;
+      const row = choice.getBoundingClientRect(), list = choice.closest('.navigation-rows').getBoundingClientRect();
+      return row.y >= list.y && row.bottom <= Math.min(list.bottom, innerHeight);
+    });
+    const neighbor = await page.getByRole('group', { name: '文化里鄰別' }).getByRole('button', { name: '1 鄰', exact: true }).boundingBox();
+    assert.ok(neighbor.y >= 0 && neighbor.y + neighbor.height <= 900);
+  }
+  await page.goto(origin + '/#/?county=10009&list=schools');
+  const list = page.getByRole('region', { name: '縣市學校' }).locator('.navigation-rows');
+  await list.waitFor();
+  const small = (await list.boundingBox()).height;
+  await page.setViewportSize({ width: 390, height: 1100 });
+  await page.waitForFunction(() => document.querySelector('[aria-label="縣市學校"] .navigation-rows').getBoundingClientRect().height > 400);
+  assert.ok((await list.boundingBox()).height >= small + 180);
+});

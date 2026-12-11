@@ -1,3 +1,4 @@
+import { fitNavigationLists } from './navigation-list.js';
 import { breadcrumbs } from './breadcrumbs.js';
 import { regionView } from './region-view.js';
 import { academicYearAt } from './versions.js';
@@ -172,9 +173,12 @@ async function render(focus = null) {
       const target = candidates.find(node => node.parentElement.closest('[aria-label]')?.getAttribute('aria-label') === focus.scope) || candidates[0] || app.querySelector('[role=tab][aria-selected=true]') || app.querySelector('.overview-map [role=button]');
       target?.focus();
     }
+    if (sequence === navigation) fitNavigationLists();
     if (sequence === navigation && matchMedia('(max-width: 860px)').matches && app.querySelector('.address-answer')) window.scrollTo(0, 0);
   }
   catch (error) { if (sequence === navigation) showError(app, error, render); }
 }
 addEventListener('hashchange', render);
+addEventListener('resize', () => fitNavigationLists());
+document.fonts.ready.then(() => fitNavigationLists());
 render();
