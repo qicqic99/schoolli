@@ -22,7 +22,7 @@ export function overviewControls(params, update) {
 }
 export function regionControls(data, params, update) {
   const tabs = element('nav', '', { role: 'tablist', 'aria-label': '查詢角度' });
-  for (const [value, label] of [['school', '學校'], ['address', '門牌'], ['area', '里鄰'], ['audit', '核對']]) {
+  for (const [value, label] of [['school', '學校'], ['address', '門牌'], ['area', '村里'], ['audit', '核對']]) {
     const tab = element('button', label, { type: 'button', role: 'tab', id: 'region-lens-' + value, 'aria-controls': 'region-panel', 'aria-label': label, 'data-region-focus': 'tab-' + value, tabindex: (params.get('lens') || 'school') === value ? '0' : '-1', 'aria-selected': String((params.get('lens') || 'school') === value) });
     tab.onclick = () => update({ lens: value });
     tab.onkeydown = event => {

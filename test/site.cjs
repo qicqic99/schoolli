@@ -173,7 +173,7 @@ test('navigation adds history while view preferences replace it, and defaults st
   await page.getByRole('heading', { name: '斗六市', exact: true }).waitFor();
   assert.equal(new URL(page.url()).hash, '#/r/10009010');
   const count = await page.evaluate(() => history.length);
-  await page.getByRole('tab', { name: '里鄰', exact: true }).click();
+  await page.getByRole('tab', { name: '村里', exact: true }).click();
   await page.waitForURL(/lens=area/);
   assert.equal(await page.evaluate(() => history.length), count + 1);
   await page.getByLabel('著色').selectOption('junior');
@@ -189,7 +189,7 @@ test('navigation adds history while view preferences replace it, and defaults st
   await page.getByRole('tab', { name: '學校', exact: true, selected: true }).waitFor();
   assert.equal(new URL(page.url()).hash, '#/r/10009010');
   await page.goForward();
-  await page.getByRole('tab', { name: '里鄰', exact: true, selected: true }).waitFor();
+  await page.getByRole('tab', { name: '村里', exact: true, selected: true }).waitFor();
   assert.equal(await page.getByLabel('著色').inputValue(), 'junior');
   assert.equal(await page.getByLabel('門牌點').isChecked(), false);
   await page.getByLabel('村里').selectOption({ label: '文化里' });
@@ -222,8 +222,8 @@ test('submitting a delayed school search cannot overwrite a newer query angle', 
   await page.getByRole('heading', { name: '斗六市', exact: true }).waitFor();
   await page.getByLabel('搜尋學校').fill('鎮東國小');
   await page.getByRole('button', { name: '選定學校', exact: true }).click();
-  await page.getByRole('tab', { name: '里鄰', exact: true }).click();
-  await page.getByRole('tab', { name: '里鄰', exact: true, selected: true }).waitFor();
+  await page.getByRole('tab', { name: '村里', exact: true }).click();
+  await page.getByRole('tab', { name: '村里', exact: true, selected: true }).waitFor();
   release();
   await page.waitForLoadState('networkidle');
   assert.equal(new URL(page.url()).hash, '#/r/10009010?lens=area');
