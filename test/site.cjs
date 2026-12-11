@@ -501,6 +501,9 @@ test('announcement gaps show unmentioned results in address and estimated-neighb
   const selection = page.getByRole('region', { name: '選取資訊' });
   await selection.waitFor();
   assert.match(await selection.innerText(), /公告未載明/);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: '下載 CSV', exact: true }).click()]);
+  const csv = fs.readFileSync(await download.path(), 'utf8');
+  assert.match(csv.split('\r\n').find(line => line.includes('村里A,1,')), /公告未載明,公告未載明/);
 });
 
 test('same-position map selection asks for a candidate instead of presenting one registration as the answer', async t => {

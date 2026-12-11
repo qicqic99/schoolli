@@ -392,3 +392,12 @@ test('an explicit primary color overrides a junior school default across reload'
   await page.getByRole('region', { name: '學校卡' }).waitFor();
   assert.equal(await page.getByLabel('著色', { exact: true }).inputValue(), 'primary');
 });
+
+test('registry-only school is rejected by the region summary without loading global school metadata', async t => {
+  const { page, requests } = await open(t, '#/r/10009010?school=091308');
+  await page.getByRole('heading', { name: '斗六市', exact: true }).waitFor();
+  assert.match(await page.locator('#app').innerText(), /連結中的項目在目前資料版本找不到/);
+  assert.equal(new URL(page.url()).hash, '#/r/10009010');
+  assert.deepEqual(requests.filter(path => /\/(schools|villages|addresses)\.json$/.test(path)), []);
+  assert.equal(requests.filter(path => path.startsWith('/school-districts/')).length, 0);
+});
