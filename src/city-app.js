@@ -4,8 +4,7 @@ const schoolData=JSON.parse($('schools-data').textContent);
 __SCHOOLS__
 const palette=['#cf715f','#39a49b','#a392da','#d9b157','#6c9eca','#bd86ab','#95b361','#689d82','#d09461','#929ac5','#b89b62','#77b6cf','#cd778c','#8b9f61','#b18bbb','#63a899','#df9978','#819dc2','#b1b65f','#bd8c77','#a59bce'];
 const color=n=>palette[(n*13)%palette.length];
-const SCHOOL_COLORS={'公誠國小':'#3f9a63','鎮東國小':'#3a7fbf','斗六國小':'#9467c2','雲林國小':'#d45d7c','鎮西國小':'#e0843f','鎮南國小':'#24a196','保長國小':'#b9a12f','久安國小':'#7c72d6','溝壩國小':'#b5724e','重光國小':'#e38fb0','林頭國小':'#86b043','溪洲國小':'#4fb0d8','石榴國小':'#c99343','梅林國小':'#b35fa5',
-'斗六國中':'#3a7fbf','雲林國中':'#e0843f','石榴國中':'#3f9a63','東和國中':'#9467c2','林內國中':'#b9a12f'};
+const SCHOOL_COLORS=Object.fromEntries(schoolData.schools.map(s=>[s.name,s.color]));
 const LEVEL=['國小','國中'],KIND={single:'一般',free:'自由學區',pending:'待核對'},KIND_ORDER={single:0,free:1,pending:2};
 const AUDITS=[[1,'登記里界外','門牌座標落在其登記里的官方界線外','out'],[2,'同座標登記不同里鄰','同一座標有多個里或鄰的登記，不用於上色','dup'],[4,'最近門牌的鄰別不同','同里內最近的其他位置登記為不同鄰','near'],[8,'最近點等距且鄰別不同','有多個等距最近點，鄰別不一致','near']];
 const f=n=>n.toLocaleString('zh-TW'), norm=s=>s.normalize('NFKC').replace(/\s/g,'').replace(/^(雲林縣)?(斗六市)?/,'').replace(/-/g,'之').replace('路ㄧ段','路一段');
@@ -22,7 +21,7 @@ const schoolsByName=new Map;
 for(const s of schoolData.schools)schoolsByName.set(s.name,{...s,lvl:s.level==='junior'?1:0,color:SCHOOL_COLORS[s.name],cover:[],villages:new Set,records:0,neiCount:0});
 const cache=new Map, rows=[], conflictsAt=new Map, recordCount=new Map;
 gs.forEach((g,gi)=>{const labels=new Map,district=new Map;
-  for(const n of g.neis){const pair=schools(g.name,n),dd=pair.map(districtOf);labels.set(n,pair);district.set(n,dd);
+  for(const n of g.neis){const dd=districtsFor(g.name,n),pair=dd.map(d=>d.label);labels.set(n,pair);district.set(n,dd);
     for(const [lvl,d] of dd.entries())for(const name of d.schools){const s=schoolsByName.get(name);if(!s||s.lvl!==lvl)throw new Error('學區規則中的學校缺少名錄資料：'+name);s.cover.push({gi,n,kind:d.kind,d});s.villages.add(gi);s.neiCount++}}
   g.school=labels;g.district=district;
   g.sites.forEach((s,si)=>{if(s[3]&2){const key=s[0]+','+s[1];if(!conflictsAt.has(key))conflictsAt.set(key,[]);conflictsAt.get(key).push(g.name+'第 '+s[2]+' 鄰')}
@@ -181,7 +180,7 @@ function renderSchoolPane(){const S=current(),q=$('schoolQuery').value.trim();
     const list=byVillage.get(gi),groups=new Map;for(const c of list){const key=c.kind+'|'+c.d.schools.join('、');if(!groups.has(key))groups.set(key,{c,neis:[]});groups.get(key).neis.push(c.n)}
     const whole=list.length===gs[gi].neis.length&&groups.size===1&&list[0].kind==='single';
     const lines=[...groups.values()].sort((a,b)=>KIND_ORDER[a.c.kind]-KIND_ORDER[b.c.kind]).map(({c,neis})=>{const others=c.d.schools.filter(x=>x!==S.name);
-      return el('div',{class:'line'},kindTag(c.kind),el('span',{text:(whole?'全里 ':'')+ranges(neis)+' 鄰'+(c.kind==='free'&&others.length?' · 與'+others.join('、')+'共用':c.kind==='pending'?' · 永昌東街南北側':'')}))});
+      return el('div',{class:'line'},kindTag(c.kind),el('span',{text:(whole?'全里 ':'')+ranges(neis)+' 鄰'+(c.kind==='free'&&others.length?' · 與'+others.join('、')+'共用':c.kind==='pending'?' · '+c.d.conditionLabel:'')}))});
     return el('button',{type:'button',onclick:()=>focusArea(gi,list.map(c=>c.n)),'aria-label':gs[gi].name+' '+list.length+' 鄰，在地圖定位'},el('div',{class:'row1'},el('span',{text:gs[gi].name}),el('small',{text:list.length+' 鄰'})),...lines)}))}
 function selectSchool(name,{tab=true}={}){state.school=name;$('schoolQuery').value='';$('ledgerSchool').value=name||'';
   if(name){const S=schoolsByName.get(name);state.color=S.lvl?'junior':'primary';state.ledgerLevel=S.lvl;$('color-'+state.color).checked=true;$(S.lvl?'ledger-junior':'ledger-primary').checked=true;if(tab)setTab('school')}
@@ -189,7 +188,7 @@ function selectSchool(name,{tab=true}={}){state.school=name;$('schoolQuery').val
 
 // 里鄰分頁
 function renderAreaTable(){const v=gv(),box=$('areaTable');
-  const pTxt=d=>d.kind==='pending'?'待核對（鎮西、鎮南）':d.schools.map(s=>s.replace(/國[小中]$/,'')).join('、')+(d.kind==='free'?'（自由）':'');
+  const pTxt=d=>d.kind==='pending'?'待核對（'+d.schools.map(s=>s.replace(/國[小中]$/,'')).join('、')+'）':d.schools.map(s=>s.replace(/國[小中]$/,'')).join('、')+(d.kind==='free'?'（自由）':'');
   if(v===''){box.replaceChildren(el('table',{},el('thead',{},el('tr',{},el('th',{text:'里'}),el('th',{class:'num',text:'鄰'}),el('th',{text:'國小學區'}),el('th',{class:'num',text:'門牌'}))),
     el('tbody',{},...gs.map((g,gi)=>{const set=new Set;for(const n of g.neis)set.add(pTxt(g.district.get(n)[0]));const total=g.neis.reduce((a,n)=>a+(recordCount.get(gi+'/'+n)||0),0);
       return el('tr',{},el('td',{},el('button',{type:'button',text:g.name,onclick:()=>setVillage(String(gi))})),el('td',{class:'num',text:g.neis.length}),el('td',{text:[...set].join('；')}),el('td',{class:'num',text:f(total)}))}))));return}
@@ -206,8 +205,8 @@ const auditCounts=new Map(AUDITS.map(([bit])=>[bit,new Set]));for(const g of gs)
   field.append(item(0,'全部門牌','不限核對項目',f(data.stats.coords)+' 位置'),...AUDITS.map(([bit,title,desc,key])=>item(bit,title,desc,f(auditCounts.get(bit).size)+' 位置',key)));
   const unpainted=[];gs.forEach((g,gi)=>g.neis.forEach(n=>{if(!g.labels[n])unpainted.push([gi,n])}));
   const go=(gi,n)=>{setVillage(String(gi));$('nei').value=String(n);refresh()};
-  const shekou=gs.findIndex(g=>g.name==='社口里');
-  $('auditNotes').append(el('h3',{text:'道路條件待核對'}),el('p',{text:'社口里第 12 鄰：永昌東街北側為鎮西、鎮南自由學區，南側為鎮南國小。'}),el('div',{class:'list'},el('button',{type:'button',text:'查看社口里第 12 鄰',onclick:()=>go(shekou,12)})),
+  const pending=[];gs.forEach((g,gi)=>g.neis.forEach(n=>g.district.get(n).forEach(d=>{if(d.kind==='pending')pending.push({g,gi,n,d})})));
+  $('auditNotes').append(el('h3',{text:'道路條件待核對'}),...pending.flatMap(({g,gi,n,d})=>[el('p',{text:g.name+'第 '+n+' 鄰：'+d.label}),el('div',{class:'list'},el('button',{type:'button',text:'查看'+g.name+'第 '+n+' 鄰',onclick:()=>go(gi,n)}))]),
     el('h3',{text:'沒有推估色塊的鄰（'+unpainted.length+'）'}),el('p',{text:'這些鄰的門牌都在界外或同址異鄰，無法推估色塊；門牌仍保留在地圖上。'}),el('div',{class:'list'},...unpainted.map(([gi,n])=>el('button',{type:'button',text:gs[gi].name+' '+n+' 鄰',onclick:()=>go(gi,n)}))))}
 function setAudit(value){state.audit=value;const r=document.querySelector('input[name=audit][value="'+value+'"]');if(r)r.checked=true;refresh()}
 
@@ -223,8 +222,8 @@ function renderLedger(){const S=current(),v=gv(),L=state.ledgerLevel,list=ledger
   if(!list.length){body.replaceChildren(el('tr',{class:'empty'},el('td',{colspan:'6',text:'目前條件下沒有里鄰。可移除地圖左上角的里或學校條件。'})));return}
   const one=!!S&&S.lvl===L;$('ledgerTable').classList.toggle('one-school',one);
   body.replaceChildren(...list.map(r=>{const name=gs[r.gi].name,txt=ranges(r.neis),others=one?r.d.schools.filter(x=>x!==S.name):[];
-    const range=el('td',{class:'neis'},el('span',{text:(r.neis.length===gs[r.gi].neis.length?'全里 ':'')+txt}),one&&r.d.kind!=='single'?el('span',{class:'share'},kindTag(r.d.kind),r.d.kind==='pending'?' 永昌東街南北側':' 與'+others.join('、')+'共用'):null,el('small',{class:'sub',text:r.neis.length+' 鄰 · 門牌 '+f(r.records)+' 筆'}));
-    const who=r.d.kind==='pending'?[swatch(r.d.schools,L),el('span',{text:'鎮西國小、鎮南國小'}),kindTag('pending')]:[swatch(r.d.schools,L),el('span',{text:r.d.schools.join('、')}),kindTag(r.d.kind)];
+    const range=el('td',{class:'neis'},el('span',{text:(r.neis.length===gs[r.gi].neis.length?'全里 ':'')+txt}),one&&r.d.kind!=='single'?el('span',{class:'share'},kindTag(r.d.kind),r.d.kind==='pending'?' '+r.d.conditionLabel:' 與'+others.join('、')+'共用'):null,el('small',{class:'sub',text:r.neis.length+' 鄰 · 門牌 '+f(r.records)+' 筆'}));
+    const who=r.d.kind==='pending'?[swatch(r.d.schools,L),el('span',{text:r.d.schools.join('、')}),kindTag('pending')]:[swatch(r.d.schools,L),el('span',{text:r.d.schools.join('、')}),kindTag(r.d.kind)];
     return el('tr',{},el('td',{},el('div',{class:'who'},...who)),el('td',{text:name}),range,el('td',{class:'num',text:r.neis.length}),el('td',{class:'num',text:f(r.records)}),
       el('td',{},el('button',{type:'button',text:'定位','aria-label':'在地圖定位 '+name+' '+txt+' 鄰',onclick:()=>{focusArea(r.gi,r.neis);$('stage').scrollIntoView({behavior:'smooth',block:'center'})}})))}))}
 function csvCell(v){v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
@@ -289,7 +288,7 @@ function showArea(gi,n,neis){const box=$('detail');sel=null;spot=null;openInspec
   const list=neis||(n?[n]:[]);
   if(list.length){const kv=el('dl',{class:'kv'});const seen=[new Map,new Map];for(const x of list)g.district.get(x).forEach((d,l)=>seen[l].set(d.label,d));
     for(const l of [0,1])kv.append(el('dt',{text:LEVEL[l]}),el('dd',{},...[...seen[l].values()].flatMap((d,i)=>[i?el('br'):null,schoolLinks(d)])));items.push(kv);
-    if(list.some(x=>g.district.get(x)[0].kind==='pending'))items.push(el('p',{class:'warn',text:'社口里第 12 鄰須依永昌東街南北側判定：北側為鎮西、鎮南自由學區，南側為鎮南國小。'}));
+    for(const x of list)for(const d of g.district.get(x))if(d.kind==='pending')items.push(el('p',{class:'warn',text:g.name+'第 '+x+' 鄰：'+d.label}));
     items.push(el('p',{class:'note',text:neis?'深色範圍為這些鄰的推估色塊。推估鄰界以 50 公尺內門牌推估，非官方鄰界。':'推估鄰界以 50 公尺內門牌推估，非官方鄰界；請以門牌查詢確認登記鄰別。'}))}
   else items.push(el('p',{class:'note',text:'此處沒有推估色塊。推估只涵蓋門牌 50 公尺內的範圍。'}));
   if(gv()!==String(gi))items.push(el('div',{class:'acts'},el('button',{type:'button',text:'查看'+g.name+'各鄰',onclick:()=>{setTab('area');setVillage(String(gi))}})));

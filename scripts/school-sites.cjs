@@ -7,7 +7,7 @@ module.exports = function schoolSites() {
   const source = require('../data/schools.json');
   const key = record => record.slice(4, 9).join('').normalize('NFKC');
   const schools = source.schools.map(school => {
-    const base = { name: school.name, level: school.level, code: school.code, address: school.address };
+    const base = { name: school.name, level: school.level, code: school.code, address: school.address, color: school.color };
     if (!school.match) {
       assert(school.outside, school.name + ' 缺少市外說明');
       return { ...base, outside: school.outside, site: null };
