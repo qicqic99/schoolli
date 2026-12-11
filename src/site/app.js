@@ -106,7 +106,6 @@ async function renderPage(sequence) {
     const forms = [searchForm('', true), searchForm(params.get('q') || '', false, true)];
     const view = regionView(data, summaries, displayParams, changeRegion, invalid ? undefined : selectedSchool, invalid ? undefined : schoolIndex, controls, forms);
     app.append(view); disposeRegion = view.dispose;
-    if (selectedSchool && !invalid) app.append(element('p', `選定學校：${selectedSchool.shortName}`), element('p', '學校資料已載入'));
   } else if (pathname === '/search') {
     const [indexes, coverage] = await Promise.all([loadSearch(current), json('coverage.json')]);
     const results = await searchResults(params.get('q') || '', coverage, indexes, json, current);

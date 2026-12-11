@@ -77,7 +77,7 @@ test('search assets load on first focus only, and selecting a school loads only 
   await page.getByRole('heading', { name: '斗六市', exact: true }).waitFor();
   await page.getByLabel('搜尋學校').fill('鎮東國小');
   await page.getByRole('button', { name: '選定學校', exact: true }).click();
-  await page.getByText('學校資料已載入', { exact: true }).waitFor();
+  await page.getByRole('region', { name: '學校卡', exact: true }).waitFor();
   assert.equal(requests.filter(url => url.includes('/school-districts/')).length, 1);
   assert.ok(requests.some(url => url.endsWith('/school-districts/10009.json')));
   assert.equal(requests.filter(url => url.includes('/regions/')).length, 1);
@@ -1020,7 +1020,7 @@ test('header national search works from a region, adds history and has visible k
   const values = [luminance(styles.color), luminance(styles.background)].sort((a, b) => b - a);
   assert.ok((values[0] + .05) / (values[1] + .05) >= 4.5);
   await page.keyboard.press('Enter');
-  await page.getByText('選定學校：鎮東國小', { exact: true }).waitFor();
+  await page.getByRole('region', { name: '學校卡' }).getByRole('heading', { name: '鎮東國小', exact: true }).waitFor();
   assert.equal(await page.evaluate(() => history.length), before + 2);
   await page.goBack();
   await page.getByRole('button', { name: '開啟鎮東國小', exact: true }).waitFor();

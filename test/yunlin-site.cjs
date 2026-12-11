@@ -377,3 +377,9 @@ test('unknown region URL returns to overview with a version explanation', async 
   assert.equal(new URL(page.url()).hash, '#/');
   assert.deepEqual(packages(requests), []);
 });
+
+test('selected school screen has no test-only loading or selection prose', async t => {
+  const { page } = await open(t, '#/r/10009010?school=094516');
+  await page.getByRole('region', { name: '學校卡' }).waitFor();
+  assert.doesNotMatch(await page.locator('#app').innerText(), /選定學校：|學校資料已載入/);
+});
