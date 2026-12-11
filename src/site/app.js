@@ -55,6 +55,23 @@ async function renderPage(sequence) {
   document.querySelector('#national-search').replaceChildren(searchForm(params.get('q') || ''));
   loading(app, '資料載入中…');
   if (pathname.startsWith('/r/')) {
+    const coverage = await json('coverage.json');
+    if (!current()) return;
+    const region = coverage.regions.find(region => region.code === pathname.slice(3));
+    if (!region) {
+      history.replaceState(null, '', '#/');
+      await renderPage(sequence);
+      if (current()) app.prepend(element('p', '連結中的項目在目前資料版本找不到', { role: 'status' }));
+      return;
+    }
+    if (region.status === 'uncollected') {
+      const county = coverage.counties.find(county => county.code === region.countyCode);
+      app.replaceChildren(element('h2', county.name + region.name),
+        element('p', '尚未收錄', { role: 'status' }),
+        element('p', county.reasons.join('；') || '尚未建立區域資料包'),
+        element('a', county.name + '總覽', { href: '#/?county=' + county.code }));
+      return;
+    }
     const data = await json(`regions/${pathname.slice(3)}.json`, 2);
     if (!current()) return;
     loading(app, '學區公告載入中…');

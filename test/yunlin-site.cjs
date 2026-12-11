@@ -361,3 +361,19 @@ test('regional address search discloses source exclusions without inventing an a
   assert.doesNotMatch(await list.innerText(), /查無已收錄的門牌/);
   assert.equal(await page.getByRole('region', { name: '門牌答案', exact: true }).count(), 0);
 });
+
+test('uncollected region URL explains county gaps without fetching a missing package', async t => {
+  const { page, requests } = await open(t, '#/r/10017010');
+  await page.getByRole('heading', { name: /中正區/ }).waitFor();
+  assert.match(await page.locator('#app').innerText(), /尚未收錄.*門牌資料未公開/s);
+  assert.match(await page.getByRole('link', { name: /基隆市.*總覽/ }).getAttribute('href'), /county=10017/);
+  assert.deepEqual(packages(requests), []);
+});
+
+test('unknown region URL returns to overview with a version explanation', async t => {
+  const { page, requests } = await open(t, '#/r/12345678');
+  await page.getByRole('table', { name: '各縣市收錄狀態' }).waitFor();
+  assert.match(await page.locator('#app').innerText(), /連結中的項目在目前資料版本找不到/);
+  assert.equal(new URL(page.url()).hash, '#/');
+  assert.deepEqual(packages(requests), []);
+});
