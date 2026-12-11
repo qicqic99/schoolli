@@ -1,3 +1,4 @@
+import { colors } from './colors.js';
 import { element } from './controls.js';
 import { defaultValue } from './route.js';
 import { schoolColor, districtColors } from './district-style.js';
@@ -264,7 +265,7 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
           }
           {
             context.lineWidth = scale;
-            context.strokeStyle = '#52627a';
+            context.strokeStyle = colors['muted'];
             context.setLineDash([scale * 5, scale * 3]);
             for (const edge of cell.registration.edges || []) {
               context.beginPath();
@@ -276,7 +277,7 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
           }
         }
       context.restore();
-      context.strokeStyle = '#143a6c';
+      context.strokeStyle = colors['plate-deep'];
       context.lineWidth = scale * 1.2;
       context.stroke(outline);
     }
@@ -287,7 +288,7 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
         const [x, y] = screen(p.xy);
         if (x < 0 || x > width || y < 0 || y > height) continue;
         if (layers.has('dots')) {
-          context.fillStyle = '#1c4e8f';
+          context.fillStyle = colors['plate-blue'];
           context.beginPath();
           context.arc(
             x,
@@ -303,7 +304,7 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
           (+params.get('audit') || scale < 2) &&
           p.members[0].registration.flags
         ) {
-          context.strokeStyle = '#8b3566';
+          context.strokeStyle = colors['audit'];
           context.lineWidth = 2;
           context.beginPath();
           context.arc(x, y, 6, 0, Math.PI * 2);
@@ -317,7 +318,7 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
         const [x, y] = screen([school.site.x, school.site.y]);
         context.fillStyle = schoolColor(school.code);
         context.fillRect(x - 5, y - 5, 10, 10);
-        context.fillStyle = '#0f2340';
+        context.fillStyle = colors['ink'];
         context.font = '12px "Noto Sans TC", system-ui, sans-serif';
         context.fillText(school.shortName, x + 7, y + 3);
       }
@@ -354,7 +355,7 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
         context.lineWidth = 3;
         context.strokeStyle = '#fff';
         context.strokeText(label, x, y);
-        context.fillStyle = '#0f2340';
+        context.fillStyle = colors['ink'];
         context.fillText(label, x, y);
       }
     }
@@ -362,7 +363,7 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
       const [x, y] = screen(
         params.get('site').split('~')[0].split('_').map(Number),
       );
-      context.strokeStyle = '#0f2340';
+      context.strokeStyle = colors['ink'];
       context.lineWidth = 3;
       context.beginPath();
       context.arc(x, y, 10, 0, Math.PI * 2);
