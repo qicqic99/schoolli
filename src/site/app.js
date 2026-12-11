@@ -1,4 +1,4 @@
-import { regionView } from './region-view.js';
+import { academicYearAt, regionView } from './region-view.js';
 import { element, overviewControls, regionControls } from './controls.js';
 import { invalidRegionSelection, routeURL, updateRoute, readRoute } from './route.js';
 import { loadJson, loadSearch } from './data.js';
@@ -68,8 +68,7 @@ async function renderPage(sequence) {
     app.replaceChildren(element('h2', data.region.name));
     if (invalid) app.append(element('p', '連結中的項目在目前資料版本找不到', { role: 'status' }));
     if (changed) app.append(element('p', '資料已更新，結果可能不同', { role: 'status' }));
-    const now = new Date();
-    const academicYear = now.getFullYear() - 1911 - (now.getMonth() < 7 ? 1 : 0);
+    const academicYear = academicYearAt(new Date());
     for (const { announcement: a } of summaries) {
       app.append(element('p', `${a.academicYear} 學年度 · 學區公告 ${a.date}`));
       if (a.academicYear < academicYear) app.append(element('p', '公告學年度已過期，請向主管機關確認最新公告', { role: 'status' }));

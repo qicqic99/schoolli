@@ -143,6 +143,30 @@ export function regionView(
         ),
       );
   }
+  scope.append(
+    button('重設區域查詢', () => {
+      map.fit();
+      update(
+        Object.fromEntries(
+          [
+            'lens',
+            'q',
+            'school',
+            'v',
+            'n',
+            'site',
+            'addr',
+            'audit',
+            'focus',
+            'color',
+            'layers',
+            'ledger',
+            'gen',
+          ].map((key) => [key, null]),
+        ),
+      );
+    }),
+  );
   map.node.prepend(scope);
   map.node.append(
     element(
@@ -249,6 +273,34 @@ export function regionView(
         `屬於 ${number(counts.belonging)} 筆 · 待核對 ${number(counts.pending)} 筆`,
       ),
     );
+    const coverageGroups = new Map();
+    for (const row of district?.rows || []) {
+      const key = `${row.regionCode}/${row.villageCode}`;
+      if (!coverageGroups.has(key)) coverageGroups.set(key, []);
+      coverageGroups.get(key).push(row);
+    }
+    card.append(
+      element(
+        'p',
+        `學區村里數 ${coverageGroups.size} · 學區鄰數 ${district?.rows.length || 0}`,
+      ),
+    );
+    for (const group of coverageGroups.values()) {
+      const row = group[0];
+      if (row.regionCode !== data.region.code) continue;
+      const numbers = group
+        .map((item) => item.neighborhood)
+        .sort((a, b) => a - b);
+      card.append(
+        button(`${row.villageName} · ${neighborhoodRanges(numbers)} 鄰`, () =>
+          update({
+            site: null,
+            addr: null,
+            focus: `${row.villageCode}:${numbers.join(',')}`,
+          }),
+        ),
+      );
+    }
     card.append(notesSection);
     for (const row of district?.rows || []) {
       const coverage = element(
@@ -356,14 +408,20 @@ export function regionView(
   root.append(
     ledger,
     button('下載 CSV', () =>
-      downloadCSV(data, summaries, ledgerRows, schoolIndex),
+      downloadCSV(
+        data,
+        summaries,
+        ledgerRows,
+        schoolIndex,
+        csvFilename(data, summaries, school, params),
+      ),
     ),
   );
   const list = element('div', '', { 'aria-label': '門牌清單' });
   for (const row of matches.slice(0, 100))
     list.append(
       button(`${data.villages[row.villageCode].name} ${row.address}`, () =>
-        update({ site: row.site, addr: row.address }),
+        update({ site: row.site, addr: row.address, focus: null }),
       ),
     );
   if (!matches.length) list.append(element('p', '查無已收錄的門牌'));
@@ -442,7 +500,7 @@ export function regionView(
       for (const row of candidates) {
         const b = button(
           `${data.villages[row.villageCode].name} ${row.address} · 第 ${row.neighborhood} 鄰 · ${levels.map(([level, label]) => label + ' ' + addressResult(data, row, level).label).join(' · ')}`,
-          () => update({ site: row.site, addr: row.address }),
+          () => update({ site: row.site, addr: row.address, focus: null }),
         );
         b.setAttribute(
           'aria-pressed',
@@ -505,6 +563,14 @@ export function regionView(
   if (selection) mapArea.append(selection);
   workspace.append(sidebar, mapArea);
   root.insertBefore(workspace, ledger);
+  root.insertBefore(element('h3', '學區里鄰一覽表'), ledger);
+  root.insertBefore(
+    element(
+      'p',
+      `${ledgerRows.length} 鄰 · ${ledgerLevel === 'junior' ? '國中' : '國小'}學區`,
+    ),
+    ledger,
+  );
   return root;
 }
 
@@ -522,8 +588,7 @@ function membership(result, code) {
 
 function versions(data, summaries) {
   const node = element('div', '', { class: 'versions' });
-  const now = new Date(),
-    year = now.getFullYear() - 1911 - (now.getMonth() < 7 ? 1 : 0);
+  const year = academicYearAt(new Date());
   for (const { announcement: a } of summaries) {
     node.append(
       element(
@@ -544,7 +609,11 @@ function coverageLink(data, row, school, update) {
       title: `${row.villageName}第 ${row.neighborhood} 鄰`,
     });
   return button(`${row.villageName}第 ${row.neighborhood} 鄰`, () =>
-    update({ focus: `${row.villageCode}:${row.neighborhood}` }),
+    update({
+      site: null,
+      addr: null,
+      focus: `${row.villageCode}:${row.neighborhood}`,
+    }),
   );
 }
 function ledgerResult(data, index, row, level) {
@@ -600,7 +669,7 @@ function sources(result) {
       (a.statementId || '').localeCompare(b.statementId || ''),
   );
 }
-function downloadCSV(data, summaries, rows, index) {
+function downloadCSV(data, summaries, rows, index, filename) {
   const header = [
     '區域代碼',
     '公告版本',
@@ -671,7 +740,7 @@ function downloadCSV(data, summaries, rows, index) {
   const url = URL.createObjectURL(blob),
     link = element('a', '', {
       href: url,
-      download: `${data.region.name}學區里鄰.csv`,
+      download: filename,
     });
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -775,4 +844,30 @@ function optionalEntries(summaries) {
     entry.sourceText = entry.texts.join('｜');
   }
   return entries;
+}
+
+function csvFilename(data, summaries, school, params) {
+  const year = summaries[0]?.announcement.academicYear || '';
+  const scope =
+    school?.shortName || (data.region.name.endsWith('市') ? '全市' : '全區');
+  const village = params.get('v')
+    ? '_' + data.villages[params.get('v')].name
+    : '';
+  return `${data.region.name}${year}學年度學區里鄰_${scope}${village}.csv`;
+}
+
+function neighborhoodRanges(numbers) {
+  const result = [];
+  for (let i = 0; i < numbers.length; i++) {
+    let end = i;
+    while (end + 1 < numbers.length && numbers[end + 1] === numbers[end] + 1)
+      end++;
+    result.push(end > i ? `${numbers[i]}–${numbers[end]}` : String(numbers[i]));
+    i = end;
+  }
+  return result.join('、');
+}
+
+export function academicYearAt(date) {
+  return date.getFullYear() - 1911 - (date.getMonth() < 7 ? 1 : 0);
 }

@@ -585,3 +585,34 @@ test('CSV condition text preserves parity constrained number ranges', async t =>
   const csv = fs.readFileSync(await download.path(), 'utf8');
   assert.match(csv, /1 至 1 號（單號）/);
 });
+
+test('school CSV filenames retain region, academic year, school and village scope', async t => {
+  const { page } = await open(t, '#/r/10009010?school=094602&v=10009010039');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: '下載 CSV', exact: true }).click()]);
+  assert.equal(download.suggestedFilename(), '斗六市115學年度學區里鄰_鎮東國小_文化里.csv');
+});
+
+test('school cards retain village and neighborhood totals and can focus a whole covered village', async t => {
+  const { page } = await open(t, '#/r/10009010?school=094602');
+  const card = page.getByRole('region', { name: '學校卡' });
+  await card.waitFor();
+  assert.match(await card.innerText(), /學區村里數 7.*學區鄰數 100/s);
+  await page.getByLabel('門牌清單', { exact: true }).getByRole('button').first().click();
+  await card.getByRole('button', { name: '文化里 · 1–20 鄰', exact: true }).click();
+  const selectionParams = new URLSearchParams(new URL(page.url()).hash.split('?')[1]);
+  assert.equal(selectionParams.has('site'), false);
+  assert.equal(selectionParams.has('addr'), false);
+  const focus = new URLSearchParams(new URL(page.url()).hash.split('?')[1]).get('focus');
+  assert.equal(focus, '10009010039:1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20');
+  await page.getByRole('region', { name: '選取資訊' }).waitFor();
+});
+
+test('reset region query clears combined conditions and restores default layers and coloring', async t => {
+  const { page } = await open(t, '#/r/10009010?lens=address&q=太平路48號&color=nei&layers=area&ledger=junior');
+  await page.getByRole('button', { name: '重設區域查詢', exact: true }).click();
+  await page.getByText('56,579 筆門牌 · 45,797 個位置', { exact: true }).waitFor();
+  assert.equal(new URL(page.url()).hash, '#/r/10009010');
+  assert.equal(await page.getByRole('tab', { name: '學校', exact: true }).getAttribute('aria-selected'), 'true');
+  assert.equal(await page.getByLabel('門牌點', { exact: true }).isChecked(), true);
+  assert.equal(await page.getByLabel('著色', { exact: true }).inputValue(), 'primary');
+});
