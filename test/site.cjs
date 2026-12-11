@@ -44,6 +44,7 @@ test('HTTP overview loads only overview assets within the 500 KB gzip budget', a
   assert.equal(paths.filter(p => /\/regions\/|\/schools.json|\/villages.json|\/addresses.json/.test(p)).length, 0);
   const bytes = paths.reduce((sum, p) => sum + zlib.gzipSync(fs.readFileSync('dist' + (p === '/' ? '/index.html' : p)), { level: 9 }).length, 0);
   assert.ok(bytes <= 500000, `${bytes} gzip bytes`);
+  t.diagnostic(`Overview: ${paths.length} assets, ${bytes} gzip bytes`);
   assert.equal(new URL(page.url()).hash, '#/');
 });
 test('direct region URL shows its name and source versions; search URL restores the query', async t => {
@@ -615,4 +616,218 @@ test('reset region query clears combined conditions and restores default layers 
   assert.equal(await page.getByRole('tab', { name: '學校', exact: true }).getAttribute('aria-selected'), 'true');
   assert.equal(await page.getByLabel('門牌點', { exact: true }).isChecked(), true);
   assert.equal(await page.getByLabel('著色', { exact: true }).inputValue(), 'primary');
+});
+
+test('doorplate blue roles and selected tabs meet AA with a non-color selection cue', async t => {
+  const { page } = await open(t, '#/r/10009010?layers=area');
+  const tab = page.getByRole('tab', { name: '學校', exact: true });
+  await tab.waitFor();
+  const styles = await page.evaluate(() => {
+    const header = getComputedStyle(document.querySelector('header'));
+    const tab = document.querySelector('[role=tab][aria-selected=true]');
+    const selected = getComputedStyle(tab);
+    const body = getComputedStyle(document.body);
+    return { header: header.backgroundColor, foreground: selected.color, background: selected.backgroundColor,
+      cue: getComputedStyle(tab, '::before').content, font: body.fontFamily, numeric: body.fontVariantNumeric, text: body.color };
+  });
+  assert.equal(styles.header, 'rgb(28, 78, 143)');
+  assert.equal(styles.text, 'rgb(15, 35, 64)');
+  assert.equal(styles.background, 'rgb(240, 179, 35)');
+  assert.match(styles.font, /Noto Sans TC/);
+  assert.equal(styles.numeric, 'tabular-nums');
+  assert.match(styles.cue, /✓/);
+  assert.ok(contrast(styles.foreground, styles.background) >= 4.5);
+});
+function contrast(a, b) {
+  function luminance(rgb) {
+    const values = rgb.match(/[\d.]+/g).slice(0, 3).map(Number).map(v => v / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+    return values[0] * .2126 + values[1] * .7152 + values[2] * .0722;
+  }
+  const values = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (values[0] + .05) / (values[1] + .05);
+}
+
+test('address doorplate separates registered neighborhood and street with four screws and AA text', async t => {
+  const intercept = await syntheticAssets(t, conditionalRegion);
+  const { page } = await open(t, '#/r/99000010?lens=address&layers=area', intercept);
+  await page.getByLabel('門牌清單', { exact: true }).getByRole('button', { name: '村里A 太平路2號', exact: true }).click();
+  const plate = page.getByRole('group', { name: '門牌登記' });
+  await plate.waitFor();
+  assert.match(await plate.innerText(), /村里A第 1 鄰\s+太平路2號/);
+  const style = await plate.evaluate(el => {
+    const s = getComputedStyle(el);
+    return { color: s.color, background: s.backgroundColor, screws: s.backgroundImage, radius: s.borderRadius };
+  });
+  assert.equal(style.background, 'rgb(28, 78, 143)');
+  assert.equal((style.screws.match(/radial-gradient/g) || []).length, 4);
+  assert.ok(contrast(style.color, style.background) >= 4.5);
+  await page.getByRole('table', { name: '學區里鄰一覽表' }).getByRole('button', { name: '村里A第 1 鄰', exact: true }).click();
+  const selection = page.getByRole('region', { name: '選取資訊' });
+  assert.match(await selection.innerText(), /推估鄰界，非官方界線/);
+  assert.equal(await selection.getByRole('group', { name: '推估鄰別' }).count(), 1);
+});
+
+test('keyboard tabs, layers, filter removal and candidates retain visible focus after navigation', async t => {
+  const intercept = await syntheticAssets(t, conditionalRegion);
+  const { page } = await open(t, '#/r/99000010?layers=area', intercept);
+  const school = page.getByRole('tab', { name: '學校', exact: true });
+  await school.focus();
+  await page.keyboard.press('ArrowRight');
+  const address = page.getByRole('tab', { name: '門牌', exact: true });
+  await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === '門牌');
+  assert.equal(await address.getAttribute('aria-selected'), 'true');
+  assert.equal(await page.getByRole('tabpanel', { name: '門牌', exact: true }).count(), 1);
+  assert.equal(await address.evaluate(el => getComputedStyle(el).outlineStyle), 'solid');
+  const dots = page.getByRole('checkbox', { name: '門牌點', exact: true });
+  await dots.focus();
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => document.activeElement?.closest('label')?.textContent === '門牌點');
+  assert.equal(await dots.isChecked(), true);
+  const candidate = page.getByLabel('門牌清單', { exact: true }).getByRole('button', { name: '村里A 太平路2號', exact: true });
+  await candidate.focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('region', { name: '門牌答案' }).waitFor();
+  assert.equal(await candidate.evaluate(el => el === document.activeElement), true);
+  await page.getByLabel('村里', { exact: true }).selectOption('99000010001');
+  const remove = page.getByRole('button', { name: '移除條件：村里A', exact: true });
+  await remove.focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => !location.hash.includes('v='));
+  await page.waitForFunction(() => document.activeElement?.getAttribute('role') === 'tab');
+  assert.equal(await page.getByRole('tab', { selected: true }).evaluate(el => el.matches(':focus-visible')), true);
+});
+
+test('district legend separates five statuses from estimated boundaries and conditional labels pass AA', async t => {
+  const intercept = await syntheticAssets(t, conditionalRegion);
+  const { page } = await open(t, '#/r/99000010?layers=area&color=junior', intercept);
+  const legend = page.getByRole('group', { name: '學區狀態圖例', exact: true });
+  await legend.waitFor();
+  for (const label of ['一般', '自由學區', '依門牌判定', '依學生條件分校', '待核對']) assert.match(await legend.innerText(), new RegExp(label));
+  const patterns = await legend.locator('.district-swatch').evaluateAll(nodes => nodes.map(node => getComputedStyle(node).backgroundImage));
+  assert.equal(patterns[0], 'none');
+  assert.match(patterns[1], /135deg/);
+  assert.ok((patterns[1].match(/rgb\(/g) || []).length >= 3);
+  assert.notEqual(patterns[2], patterns[1], 'address decisions have their own point symbol');
+  assert.match(patterns[3], /rgb\(/);
+  assert.notEqual(patterns[1], patterns[3]);
+  assert.match(patterns[4], /128, 137, 150/);
+  await page.getByLabel('門牌清單', { exact: true }).getByRole('button', { name: '村里A 太平路3號', exact: true }).click();
+  const badges = await page.getByRole('region', { name: '門牌答案' }).locator('.district-badge').evaluateAll(nodes => nodes.map(el => ({ text: el.textContent, color: getComputedStyle(el).color, background: getComputedStyle(el).backgroundColor })));
+  assert.ok(badges.some(b => /待核對/.test(b.text)));
+  assert.ok(badges.some(b => /依學生條件/.test(b.text)));
+  for (const badge of badges) {
+    assert.notEqual(badge.background, 'rgb(240, 179, 35)');
+    assert.ok(contrast(badge.color, badge.background) >= 4.5, badge.text);
+  }
+  const map = page.locator('.map-section');
+  assert.match(await map.innerText(), /男生.*女生/s);
+  assert.match(await map.innerText(), /推估鄰界，非官方界線/);
+});
+
+test('map renders student conditions as horizontal bands and reserves amber for selected school', async t => {
+  const intercept = await syntheticAssets(t, conditionalRegion);
+  const { page } = await open(t, '#/r/99000010?color=junior&layers=area', intercept);
+  const canvas = page.getByLabel('區域地圖', { exact: true });
+  await canvas.waitFor();
+  const band = await canvas.evaluate(el => {
+    const { data } = el.getContext('2d').getImageData(310, 230, 30, 20);
+    return Array.from({ length: 20 }, (_, y) => Array.from({ length: 30 }, (_, x) => [...data.slice((y * 30 + x) * 4, (y * 30 + x) * 4 + 4)].join(',')));
+  });
+  assert.ok(band.every(row => new Set(row).size === 1), 'each horizontal stripe is constant across its width');
+  assert.equal(new Set(band.map(row => row[0])).size, 2, 'both student-condition schools are painted');
+  assert.ok(band.every(row => +row[0].split(',')[3] > 0 && +row[0].split(',')[3] < 255), 'estimated fill is translucent');
+  await page.goto(origin + '/#/r/99000010?school=990003&color=junior&layers=area');
+  await page.getByRole('region', { name: '學校卡' }).waitFor();
+  const selectedPixels = await canvas.evaluate(el => {
+    const { data } = el.getContext('2d').getImageData(0, 0, el.width, el.height);
+    let amber = 0;
+    for (let i = 0; i < data.length; i += 4) if (Math.abs(data[i] - 240) < 2 && Math.abs(data[i + 1] - 179) < 2 && Math.abs(data[i + 2] - 35) < 2 && data[i + 3]) amber++;
+    return amber;
+  });
+  assert.ok(selectedPixels > 100, 'selected school is highlighted within its condition bands');
+});
+
+test('selected school, ledger row and address candidate expose selection without color alone', async t => {
+  const intercept = await syntheticAssets(t, conditionalRegion);
+  const { page } = await open(t, '#/r/99000010?school=990001&layers=area', intercept);
+  const school = page.getByRole('region', { name: '區域學校' }).getByRole('button', { name: '合成甲國小', exact: true });
+  await school.waitFor();
+  assert.equal(await school.getAttribute('aria-pressed'), 'true');
+  assert.match(await school.evaluate(el => getComputedStyle(el, '::before').content), /✓/);
+  await page.getByRole('table', { name: '學區里鄰一覽表' }).getByRole('button', { name: '村里A第 1 鄰', exact: true }).click();
+  const selectedRow = page.getByRole('table', { name: '學區里鄰一覽表' }).getByRole('row', { selected: true });
+  assert.match(await selectedRow.innerText(), /村里A/);
+  await page.goto(origin + '/#/r/99000010?layers=area');
+  const candidate = page.getByLabel('門牌清單', { exact: true }).getByRole('button', { name: '村里A 太平路2號', exact: true });
+  await candidate.click();
+  assert.equal(await candidate.getAttribute('aria-pressed'), 'true');
+  assert.match(await candidate.evaluate(el => getComputedStyle(el, '::before').content), /✓/);
+  assert.match(await page.getByRole('region', { name: '門牌答案' }).innerText(), /依門牌判定/);
+});
+
+test('a mixed registration paints every candidate school plus gray pending stripes', async t => {
+  const intercept = await syntheticAssets(t, conditionalRegion);
+  const { page } = await open(t, '#/r/99000010?color=primary&layers=area', intercept);
+  const canvas = page.getByLabel('區域地圖', { exact: true });
+  await canvas.waitFor();
+  const colors = await canvas.evaluate(el => {
+    const { data } = el.getContext('2d').getImageData(310, 230, 30, 20);
+    const counts = new Map();
+    for (let i = 0; i < data.length; i += 4) {
+      const key = [...data.slice(i, i + 4)].join(',');
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    return [...counts].filter(([, count]) => count >= 70).map(([color]) => color);
+  });
+  assert.equal(colors.length, 3, 'two different address decisions plus the gray pending band');
+  assert.ok(colors.some(color => color.split(',').slice(0, 3).every((value, i) => Math.abs(+value - [128, 137, 150][i]) <= 1)), 'gray warning band remains visible on the estimated fill');
+});
+
+test('three-school free stripes and dashed estimated boundaries survive both school coloring modes', async t => {
+  const intercept = await syntheticAssets(t, f => {
+    f.a.addresses = f.a.addresses.slice(0, 2);
+    f.a.addresses[1].x = '300160'; f.a.addresses[1].y = '2700100';
+    const free = { ...f.rules.entries[0].statements[0], schools: ['990001', '990002', '990004'], label: '三校自由學區' };
+    f.rules.entries[0].statements[0] = free;
+    f.rules.entries[1].statements.push({ ...free, id: 'free-two' });
+    f.schools.push({ ...f.schools[0], code: '990004', name: '合成丙國小' });
+    f.rules.entries.push({ rowId: 'P3', schoolCode: '990004', level: 'primary', regionCode: '99000010', notes: [], omitted: [], statements: [{ ...free, id: 'free-three' }] });
+  });
+  const { page } = await open(t, '#/r/99000010?color=primary&layers=area', intercept);
+  const legend = page.getByRole('group', { name: '資料等級圖例', exact: true });
+  await legend.waitFor();
+  assert.match(await legend.innerText(), /官方里界.*門牌登記.*推估鄰界，非官方界線/s);
+  assert.equal(await legend.getByText('官方里界', { exact: true }).evaluate(el => getComputedStyle(el, '::before').borderTopStyle), 'solid');
+  assert.equal(await legend.getByText('推估鄰界，非官方界線', { exact: true }).evaluate(el => getComputedStyle(el, '::before').borderTopStyle), 'dashed');
+  const canvas = page.getByLabel('區域地圖', { exact: true });
+  const colors = await canvas.evaluate(el => {
+    const { data } = el.getContext('2d').getImageData(390, 230, 30, 20), counts = new Map();
+    for (let i = 0; i < data.length; i += 4) { const key = [...data.slice(i, i + 4)].join(','); counts.set(key, (counts.get(key) || 0) + 1); }
+    return [...counts].filter(([, count]) => count >= 70).length;
+  });
+  assert.equal(colors, 3, 'all three schools have visible stripe area');
+  for (const mode of ['primary', 'junior']) {
+    await page.getByLabel('著色', { exact: true }).selectOption(mode);
+    const alpha = await canvas.evaluate(el => {
+      const { data } = el.getContext('2d').getImageData(449, 220, 2, 30);
+      return Array.from({ length: 30 }, (_, y) => Math.max(data[y * 8 + 3], data[y * 8 + 7]));
+    });
+    assert.ok(alpha.some(value => value > 180), mode + ' has boundary strokes');
+    assert.ok(alpha.some(value => value < 160), mode + ' has gaps between boundary dashes');
+    assert.match(await legend.innerText(), /推估鄰界，非官方界線/);
+  }
+});
+
+test('desktop school-first view keeps its controls and school doorplate beside the map', async t => {
+  const { page } = await open(t, '#/r/10009010?school=094602&layers=area,pins');
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  const card = page.getByRole('region', { name: '學校卡' });
+  await card.waitFor();
+  const tabs = await page.getByRole('tablist', { name: '查詢角度' }).boundingBox();
+  const map = await page.getByLabel('區域地圖', { exact: true }).boundingBox();
+  const box = await card.boundingBox();
+  assert.ok(tabs.x < map.x && tabs.x + tabs.width <= map.x, 'query angles sit above the school sidebar');
+  assert.ok(map.y < 350, 'map is visible near the top of the desktop workspace');
+  assert.ok(box.x < map.x);
+  assert.match(await card.getByRole('group', { name: '門牌登記' }).innerText(), /鎮東里第 7 鄰\s+文化路205號/);
 });
