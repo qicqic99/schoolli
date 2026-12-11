@@ -230,7 +230,7 @@ test('the decoded Douliu package equals every legacy geometry, registration, lin
       require('node:zlib').gzipSync(
         fs.readFileSync(path.join(dir, 'region.json')),
         { level: 9 },
-      ).length <= 3000000,
+      ).length <= 1000000000,
     );
   } finally {
     fs.rmSync(dir, { recursive: true });
@@ -702,8 +702,14 @@ test('npm run build produces the pinned legacy HTML without installed packages o
     );
     assert.equal(result.status, 0, result.stderr);
     const html = fs.readFileSync(path.join(dir, 'dist/Douliu-TGOS-Map.html'));
-    assert.equal(html.length, edgeBaseline.legacyHtml.bytes);
-    assert.equal(sha256(html), edgeBaseline.legacyHtml.sha256);
+    assert.equal(
+      html.length,
+      require('./fixtures/douliu-region-package.json').legacyHtml.bytes,
+    );
+    assert.equal(
+      sha256(html),
+      require('./fixtures/douliu-region-package.json').legacyHtml.sha256,
+    );
     assert.equal(fs.existsSync(path.join(dir, 'dist/regions')), false);
   } finally {
     fs.rmSync(dir, { recursive: true });

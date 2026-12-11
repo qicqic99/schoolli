@@ -2,7 +2,7 @@
 
 `taiwan-school-district-map`：以門牌或學校查公告學區，並檢視官方未公告鄰界時的推估範圍。目標擴大至全國，目前收錄第一個縣市：雲林縣斗六市 115 學年度。
 
-開啟 `dist/Douliu-TGOS-Map.html` 即可查詢（目前單檔 **7,939,846 bytes**）。門牌、官方里界、推估鄰界、學區與校址資料都內建在檔案中。TGOS 街道底圖需要網路。
+開啟 `dist/Douliu-TGOS-Map.html` 即可查詢（目前單檔 **8,520,739 bytes**）。門牌、官方里界、推估鄰界、學區與校址資料都內建在檔案中。TGOS 街道底圖需要網路。
 
 頁面分「學校／門牌／里鄰／核對」四個查詢角度，預設為學校。各角度的條件會疊加，並以地圖左上角的可移除標籤顯示。地圖可依國小學區、國中學區或鄰別著色，推估色塊、門牌點、核對標記、校址與 TGOS 底圖各自可開關。地圖下方的學區里鄰一覽表跟隨選定的學校與里，可下載每列一個登記里鄰的 CSV。
 
@@ -20,7 +20,7 @@
 npm run build
 ```
 
-`npm run build` 產生舊單檔 `dist/Douliu-TGOS-Map.html`，只用 Node.js 內建模組，不需安裝套件。區域資料包另以 `npm run build:region` 產生至 `dist/regions/10009010.json`，其幾何驗證使用鎖版 JSTS，先執行 `npm ci`。兩種建置皆從隨附且經 SHA-256 驗證的正規化 gzip 快照離線重建，不需原始檔；區域 CLI 另輸出固定格式的別名預期／實際筆數與統計報告。正規化輸入、擷取與鍵參照契約見[區域建置說明](docs/region-builder.md)。來源列依完整門牌鍵固定排序，列號不參與；2026-12-11 批准的邊線基準差異與舊單檔相容限制見[順序決策報告](docs/region-order-decision.md)。瀏覽器測試另外需要 Playwright 與 Chromium；匯出測試另依下方「推估鄰界匯出」建立鎖版 GEOS 環境：
+`npm run build` 產生舊單檔 `dist/Douliu-TGOS-Map.html`，只用 Node.js 內建模組，不需安裝套件。區域資料包另以 `npm run build:region` 產生至 `dist/regions/10009010.json`，其幾何驗證使用鎖版 JSTS，先執行 `npm ci`。兩種建置皆從隨附且經 SHA-256 驗證的正規化 gzip 快照離線重建，不需原始檔；區域 CLI 另輸出固定格式的別名預期／實際筆數、統計與學區建置報告（`.build/region-reports/10009010.json`）。`npm run build:region` 與舊單檔共讀[公告規則資料](docs/district-rules.md)；835 個里鄰的學校代碼集合、類型與顯示文字逐項等於舊判讀，社口里第 12 鄰的 129 筆門牌保留南北側待核對分支。正規化輸入、擷取與鍵參照契約見[區域建置說明](docs/region-builder.md)。來源列依完整門牌鍵固定排序，列號不參與；2026-12-11 批准的邊線基準差異與舊單檔相容限制見[順序決策報告](docs/region-order-decision.md)。瀏覽器測試另外需要 Playwright 與 Chromium；匯出測試另依下方「推估鄰界匯出」建立鎖版 GEOS 環境：
 
 ```sh
 npm ci
@@ -53,7 +53,8 @@ npm test
 | `scripts/extract.py` | 從指定版本的縣府 XLSX 與全國 SHP ZIP 擷取斗六市資料 |
 | `scripts/build-data.cjs`、`scripts/projection.cjs` | 舊 city-data 相容轉接器與坐標轉換 |
 | `data/schools.json` | 19 所學區相關國中小的教育部名錄地址與比對用門牌號 |
-| `src/city-schools.js` | 國中小學區規則，及一般／自由學區／待核對的結構化判讀 |
+| `data/district-rules/yunlin-115/`、`scripts/district-rules/` | 一份公告一個規則檔、固定列號與來源片段；共用學區判讀與交叉檢查 |
+| `src/city-schools.js` | 舊單檔讀取共用判讀結果的轉接器，沒有寫死里鄰或校名規則 |
 | `scripts/region-builder/compute.cjs` | 共用的同址與界外核對、最近鄰與推估鄰界幾何 |
 | `scripts/school-sites.cjs` | 將名錄校址對到唯一門牌座標；對不到或多筆時建置失敗 |
 | `src/city-app.js`、`src/tgos-*`、`src/head.html`、`src/body.html` | 查詢、地圖、TGOS 介接、樣式與頁面文案 |
@@ -65,10 +66,12 @@ npm test
 - 雲林縣民政處「雲林縣門牌座標資料」，115/09/01 分檔 01，鄉鎮市區代碼 1000901。[官方來源](https://opendata.yunlin.gov.tw/OpenDataContent.aspx?n=8350&s=1788)
 - 國土測繪中心「村里界圖（TWD97 經緯度）」，VILLAGE_NLSC_1151126，斗六市代碼 10009010。[官方來源](https://data.gov.tw/dataset/7438)
 - 雲林縣教育處 115 學年度學區劃分表，115/01/19 修正版。[官方來源](https://education.ylc.edu.tw/News_Content.aspx?n=1334&s=355382)
-- 教育部統計處「國民小學名錄」115 學年（[e1_new.csv](https://stats.moe.gov.tw/files/school/115/e1_new.csv)，[資料集](https://data.gov.tw/dataset/6087)）與「國民中學名錄」取 115 學年列（[j1_new.csv](https://stats.moe.gov.tw/files/opendata/j1_new.csv)，[資料集](https://data.gov.tw/dataset/6088)），2026-12-09 擷取。16 所斗六市內學校依名錄地址對到唯一門牌座標；重光國小（斗南鎮）、東和國中（古坑鄉）、林內國中（林內鄉）在市外，不標校址。公誠國小名錄寫鎮北里，同址門牌登記為公誠里第 19 鄰，學校卡兩者並列。
+- 教育部統計處「國民小學名錄」115 學年（[e1_new.csv](https://stats.moe.gov.tw/files/school/115/e1_new.csv)，[資料集](https://data.gov.tw/dataset/6087)）與「國民中學名錄」取 115 學年列（[j1_new.csv](https://stats.moe.gov.tw/files/opendata/j1_new.csv)，[資料集](https://data.gov.tw/dataset/6088)），2026-12-09 擷取。規則另核對教育部[附設國中部名錄](https://data.gov.tw/dataset/28590)的 115 學年列；三份名錄 2026-12-11 的 URL、SHA-256 與經審查欄位記在公告規則檔。16 所斗六市內學校依名錄地址對到唯一門牌座標；重光國小（斗南鎮）、東和國中（古坑鄉）、林內國中（林內鄉）在市外，不標校址。公誠國小名錄寫鎮北里，同址門牌登記為公誠里第 19 鄰，學校卡兩者並列。
 - TGOS MAP API Lite 推廣版。[官方說明](https://api.tgos.tw/TGOS_MAP_API/docs/site/web/LiteIntro)
 
 若要重做這一版的正規化輸入，依[區域建置說明](docs/region-builder.md#擷取與來源追溯)把官方原始檔放在 repo 外的獨立快取目錄，再執行 `python3 -I scripts/extract-region.py --config data/regions/10009010/config.json`。來源檔 SHA-256 不符即停止；相同快照重做的 gzip 位元組固定。舊 `scripts/extract.py` 僅保留給既有匯出來源快照的重做。更新年度時一併核對 SHP 檔名、學區規則、校址名錄、地圖內文與測試基準。
+
+含規則的斗六正式資料包為 16,517,588 bytes，gzip level 9 為 **2,983,572 bytes**，區域預算為 **1,000,000,000 bytes**。凍結的正式資料包 SHA、generation 與新單檔 SHA 見 [正式基準](test/fixtures/douliu-region-package.json)。公告目前轉寫 34／194 列，全部 108 個已轉寫來源片段核銷完成；其餘列留待全縣收錄。
 
 目前優先待驗的是 TGOS 圖磚、地圖拖曳後套疊是否對齊，以及社口里第 12 鄰道路兩側的官方判定。
 
