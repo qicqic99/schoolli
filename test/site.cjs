@@ -1,19 +1,11 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { spawn } = require('node:child_process');
-const { chromium } = require('playwright');
+const { launchSiteBrowser } = require('./site-browser.cjs');
 const fs = require('node:fs');
 const zlib = require('node:zlib');
 let server, browser, origin;
 before(async () => {
-  server = spawn(process.execPath, ['scripts/preview-site.cjs', '--port', '0'], { stdio: ['ignore', 'pipe', 'pipe'] });
-  origin = await new Promise((resolve, reject) => {
-    let output = '';
-    server.stdout.on('data', chunk => { output += chunk; const match = output.match(/http:\/\/127\.0\.0\.1:\d+/); if (match) resolve(match[0]); });
-    server.on('exit', code => reject(new Error(`preview exited ${code}`)));
-    server.stderr.on('data', chunk => reject(new Error(String(chunk))));
-  });
-  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, headless: true });
+  ({ server, browser, origin } = await launchSiteBrowser());
 });
 after(async () => { await browser?.close(); server?.kill(); });
 async function open(t, hash = '#/', intercept) {
@@ -120,6 +112,7 @@ test('back during a different region load discards the older response', async t 
   const region = JSON.parse(fs.readFileSync(fixture.regions[1].packagePath));
   const summary = { formatVersion: 1, announcement: fixture.fixture.rules.announcement };
   const { page } = await open(t, '#/r/10009010', async (route, url) => {
+    if (url.pathname === '/coverage.json') { const coverage = JSON.parse(fs.readFileSync('dist/coverage.json')); coverage.regions.push({ code: '99000020', countyCode: '99000', name: '合成乙', status: 'collected' }); await route.fulfill({ json: coverage }); return true; }
     if (url.pathname === '/regions/99000020.json') { requested(); await gate; await route.fulfill({ json: region }); return true; }
     if (url.pathname === `/announcements/${summary.announcement.id}.json`) { await route.fulfill({ json: summary }); return true; }
   });

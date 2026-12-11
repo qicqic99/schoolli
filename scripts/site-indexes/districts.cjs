@@ -1,3 +1,4 @@
+const { registrations } = require('../../src/site/region-keys.js');
 const { membership, addressResult } = require('../../src/site/district-results.js');
 function buildSchoolDistricts(registry, packages, rules) {
   const schools = new Map(
@@ -15,12 +16,8 @@ function buildSchoolDistricts(registry, packages, rules) {
   );
   for (const { data: p } of packages) {
     const counts = new Map();
-    for (const position of Object.values(p.positions))
-      for (const [registrationKey, registration] of Object.entries(
-        position.registrations,
-      )) {
-        const [, villageCode, number] = registrationKey.split('~'),
-          unit = villageCode + '/' + number;
+    for (const { registration, villageCode, neighborhood: number } of registrations(p)) {
+        const unit = villageCode + '/' + number;
         if (!counts.has(unit)) counts.set(unit, new Map());
         const totals = counts.get(unit);
         for (const [addressKey, records] of Object.entries(

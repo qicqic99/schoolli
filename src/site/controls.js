@@ -1,3 +1,4 @@
+import { auditFlags } from './query-state.js';
 import { defaultValue } from './route.js';
 export function element(tag, text, attrs = {}) {
   const node = document.createElement(tag);
@@ -40,7 +41,7 @@ export function regionControls(data, params, update) {
   const neighborhood = select('鄰', 'n', [['', '全部鄰'], ...(data.villages[params.get('v')]?.neighborhoods || []).map(n => [String(n.number), `${n.number} 鄰`])], params, update);
   const color = select('著色', 'color', [['primary', '國小學區'], ['junior', '國中學區'], ['nei', '鄰別']], params, update);
   const ledger = select('一覽表學級', 'ledger', [['primary', '國小'], ['junior', '國中']], params, update);
-  const audit = select('核對篩選', 'audit', [['0', '全部'], ['1', '登記里界外'], ['2', '同座標登記不同里鄰'], ['4', '最近門牌的鄰別不同'], ['8', '最近點異鄰等距']], params, update);
+  const audit = select('核對篩選', 'audit', [['0', '全部'], ...auditFlags.map(([flag, label]) => [String(flag), label])], params, update);
   const layers = element('fieldset');
   layers.append(element('legend', '圖層'));
   const active = new Set((params.get('layers') ?? defaultValue('layers')).split(','));

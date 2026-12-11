@@ -1,3 +1,4 @@
+import { registrations, parseFocus } from './region-keys.js';
 import { colors } from './colors.js';
 import { element } from './controls.js';
 import { defaultValue } from './route.js';
@@ -38,10 +39,8 @@ function paths(data) {
       cells: [],
     });
   }
-  for (const [positionKey, position] of Object.entries(data.positions)) {
+  for (const { positionKey, site, registration, villageCode, neighborhood: n } of registrations(data)) {
     const [x, y] = positionKey.split('_').map(Number);
-    for (const [site, registration] of Object.entries(position.registrations)) {
-      const [, villageCode, n] = site.split('~');
       if (!registration.cell) continue;
       const ring = [];
       for (let i = 0; i < registration.cell.length; i += 2)
@@ -52,7 +51,6 @@ function paths(data) {
       villages
         .get(villageCode)
         .cells.push({ site, n: +n, path: polygonPath([ring]), registration });
-    }
   }
   geometryCache.set(data, villages);
   return villages;
@@ -152,11 +150,11 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
     if (params.get('site'))
       return [params.get('site').split('~')[0].split('_').map(Number)];
     if (params.get('focus')) {
-      const [v, list] = params.get('focus').split(':');
+      const { villageCode: v, neighborhoods } = parseFocus(params.get('focus'));
       return positions
         .filter((p) => {
           const [, code, n] = p.site.split('~');
-          return code === v && list.split(',').includes(n);
+          return code === v && neighborhoods.includes(n);
         })
         .map((p) => p.xy);
     }
@@ -253,12 +251,10 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
           context.globalAlpha = 0.55;
           context.fill(cell.path);
           context.globalAlpha = 1;
-          const [focusVillage, focusNumbers] = (
-            params.get('focus') || ''
-          ).split(':');
+          const focus = parseFocus(params.get('focus'));
           if (
-            focusVillage === village.code &&
-            focusNumbers.split(',').includes(String(cell.n))
+            focus?.villageCode === village.code &&
+            focus.neighborhoods.includes(String(cell.n))
           ) {
             context.fillStyle = 'rgba(15,35,64,.2)';
             context.fill(cell.path);

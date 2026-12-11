@@ -1,5 +1,5 @@
+import { coverageLabels as labels } from './query-state.js';
 const NS = 'http://www.w3.org/2000/svg';
-const labels = { collected: '已收錄', partial: '部分收錄', uncollected: '尚未收錄' };
 function svgNode(tag, attrs = {}, text) {
   const node = document.createElementNS(NS, tag);
   for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);

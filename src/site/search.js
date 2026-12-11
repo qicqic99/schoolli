@@ -1,9 +1,9 @@
+import { registrations } from './region-keys.js';
+import { normalize } from './search-text.js';
 import { element } from './controls.js';
 import { routeURL } from './route.js';
 
-function normalize(value) {
-  return value.normalize('NFKC').replace(/\s/g, '').replace(/-/g, '之').replaceAll('台', '臺').replaceAll('路ㄧ段', '路一段');
-}
+
 function schoolName(value) {
   return normalize(value).replaceAll('國民小學', '國小').replaceAll('國民中學', '國中').replace(/^(?:國立|市立|縣立|私立|立)/, '');
 }
@@ -134,20 +134,17 @@ export async function searchResults(value, coverage, [registry, villages, addres
     const data = await json(`regions/${code}.json`, 2);
     if (!current()) return root;
     const local = addressQueries.get(code);
-    for (const position of Object.values(data.positions)) {
-      for (const [site, registration] of Object.entries(position.registrations)) {
-        const villageCode = site.split('~')[1];
+    for (const { site, registration, villageCode, neighborhood } of registrations(data)) {
         if (local.village && local.village.code !== villageCode) continue;
         for (const [key, records] of Object.entries(registration.addresses)) {
           const address = key.slice(site.length + 1);
           const score = rank(address, local.text);
           if (score > 2) continue;
           const card = element('article');
-          card.append(element('a', data.region.countyName + data.region.name + data.villages[villageCode].name + address + ` · 第 ${site.split('~')[2]} 鄰`,
+          card.append(element('a', data.region.countyName + data.region.name + data.villages[villageCode].name + address + ` · 第 ${neighborhood} 鄰`,
             { href: regionURL(code, { lens: 'address', site, addr: address }) }));
           results.push({ type: 'address', score, regionCode: code, records, card });
         }
-      }
     }
   }
   const order = query.includes('號') ? ['address', 'school', 'village'] : ['school', 'village', 'address'];

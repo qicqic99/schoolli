@@ -1,3 +1,6 @@
+import { regionKeys, auditFlags } from './query-state.js';
+import { registrations, parseFocus } from './region-keys.js';
+import { normalize } from './search-text.js';
 import { membership, addressResult } from './district-results.js';
 import { districtKinds, districtLegend } from './district-style.js';
 import { doorplate } from './doorplate.js';
@@ -10,14 +13,7 @@ const levels = [
 const kinds = districtKinds;
 const rowCache = new WeakMap();
 const number = (value) => value.toLocaleString('zh-TW');
-function normalize(value) {
-  return value
-    .normalize('NFKC')
-    .replace(/\s/g, '')
-    .replace(/-/g, '之')
-    .replaceAll('台', '臺')
-    .replaceAll('路ㄧ段', '路一段');
-}
+
 function button(text, action) {
   const node = element('button', text, {
     type: 'button',
@@ -29,9 +25,7 @@ function button(text, action) {
 function addressRows(data) {
   if (rowCache.has(data)) return rowCache.get(data);
   const rows = [];
-  for (const [positionKey, position] of Object.entries(data.positions)) {
-    for (const [site, registration] of Object.entries(position.registrations)) {
-      const [, villageCode, neighborhood] = site.split('~');
+  for (const { positionKey, site, registration, villageCode, neighborhood } of registrations(data)) {
       for (const [key, records] of Object.entries(registration.addresses)) {
         const address = key.slice(site.length + 1);
         rows.push({
@@ -45,7 +39,6 @@ function addressRows(data) {
           registration,
         });
       }
-    }
   }
   rowCache.set(data, rows);
   return rows;
@@ -158,21 +151,7 @@ export function regionView(
       map.fit();
       update(
         Object.fromEntries(
-          [
-            'lens',
-            'q',
-            'school',
-            'v',
-            'n',
-            'site',
-            'addr',
-            'audit',
-            'focus',
-            'color',
-            'layers',
-            'ledger',
-            'gen',
-          ].map((key) => [key, null]),
+          regionKeys.map((key) => [key, null]),
         ),
       );
     }),
@@ -403,14 +382,12 @@ export function regionView(
     head.append(element('th', label));
   ledger.append(head);
   for (const row of ledgerRows) {
-    const [focusVillage, focusNumbers = ''] = (params.get('focus') || '').split(
-      ':',
-    );
+    const focus = parseFocus(params.get('focus'));
     const tr = element('tr', '', {
       'aria-selected': String(
         row.regionCode === data.region.code &&
-          row.villageCode === focusVillage &&
-          focusNumbers.split(',').includes(String(row.neighborhood)),
+          row.villageCode === focus?.villageCode &&
+          focus.neighborhoods.includes(String(row.neighborhood)),
       ),
     });
     const result = ledgerResult(data, schoolIndex, row, ledgerLevel);
@@ -536,12 +513,7 @@ export function regionView(
       )), actions);
       card.append(row);
     }
-    const flags = [
-      [1, '登記里界外'],
-      [2, '同座標登記不同里鄰'],
-      [4, '最近門牌的鄰別不同'],
-      [8, '最近點異鄰等距'],
-    ]
+    const flags = auditFlags
       .filter(([flag]) => selected.registration.flags & flag)
       .map(([, label]) => label);
     if (flags.length)
@@ -598,19 +570,19 @@ export function regionView(
     root.append(card);
   }
   if (params.get('focus')) {
-    const [code, list] = params.get('focus').split(':');
+    const { villageCode: code, neighborhoods } = parseFocus(params.get('focus'));
     const card = element('section', '', {
       role: 'region',
       'aria-label': '選取資訊',
     });
     card.append(
       doorplate(
-        `推估鄰別：${data.villages[code].name} ${list.split(',').join('、')} 鄰`,
+        `推估鄰別：${data.villages[code].name} ${neighborhoods.join('、')} 鄰`,
         '推估鄰界，非官方界線',
         '推估鄰別',
       ),
     );
-    for (const n of list.split(','))
+    for (const n of neighborhoods)
       for (const [level, label] of levels) {
         const result = data.districts[`${code}/${n}`][level];
         card.append(
@@ -946,12 +918,7 @@ function auditView(data, rows, update) {
     'aria-label': '核對清單',
   });
   node.append(element('h3', '核對清單'));
-  for (const [flag, label] of [
-    [1, '登記里界外'],
-    [2, '同座標登記不同里鄰'],
-    [4, '最近門牌的鄰別不同'],
-    [8, '最近點異鄰等距'],
-  ]) {
+  for (const [flag, label] of auditFlags) {
     const count = new Set(
       rows
         .filter((row) => row.registration.flags & flag)
