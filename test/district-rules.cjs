@@ -144,6 +144,21 @@ test('the public build resolves announcement statements into sourced neighborhoo
   assert.deepEqual(region.schoolCodes, ['A', 'B']);
   assert.deepEqual(report.rules.pendingRecords, { primary: 0, junior: 0 });
 });
+test('full-width neighborhoods share the package address keys after alias normalization', async () => {
+  const input = copy(base);
+  input.addresses = [ { ...input.addresses[0], neighborhood: '１２', number: '12號' } ];
+  const rules = fixture();
+  rules.entries[0].statements.push(statement('twelve', neighbors(12), ['A'], {
+    condition: { kind: 'parity', field: 'number', street: '太平路', parity: 'even' },
+  }));
+  const { region, report } = await build(rules, { input });
+  const addressKeys = Object.values(region.positions).flatMap((position) =>
+    Object.values(position.registrations).flatMap((registration) => Object.keys(registration.addresses)));
+  assert.equal(addressKeys.length, 1);
+  assert.deepEqual(Object.keys(region.addressDistricts), addressKeys);
+  assert.equal(region.addressDistricts[addressKeys[0]].primary, 'twelve');
+  assert.equal(report.rules.branchRecords.find((branch) => branch.statementId === 'twelve').records, 1);
+});
 test('smaller scopes refine broad rules and mirrored common/free districts absorb member schools', async () => {
   const rules = fixture();
   rules.entries[0].statements[0].scope = {

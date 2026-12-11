@@ -4,7 +4,9 @@ const {
   registrationKey,
   addressKey,
   addressText,
+  neighborhoodNumber,
 } = require('../region-builder/keys.cjs');
+const { resolveVillageName } = require('../region-builder/aliases.cjs');
 const {
   validateInventory,
   validateMirrors,
@@ -64,12 +66,11 @@ function buildRules(input, region, rules) {
   const districts = {},
     addressDistricts = {};
   const rowsByUnit = new Map();
+  const aliases = new Map(input.config.aliases.map((alias) => [alias.from, alias]));
   for (const raw of input.addresses) {
-    const name =
-      input.config.aliases.find((a) => a.from === raw.village)?.to ||
-      raw.village;
+    const name = resolveVillageName(raw.village, aliases);
     const v = input.villages.find((v) => v.name === name),
-      n = Number(raw.neighborhood);
+      n = neighborhoodNumber(raw.neighborhood);
     const unit = v.code + '/' + n,
       k = addressKey(
         registrationKey(positionKey(raw), v.code, n),
