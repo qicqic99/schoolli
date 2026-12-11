@@ -84,8 +84,11 @@ function addressWithoutRegion(school, administration) {
 }
 function resolveSite(school, region, address, packages) {
   const source = packages.find((p) => p.data.region.code === region.code);
-  if (!source) return null;
-  const hits = [];
+  if (!source) return { site: null, siteStatus: { status: 'uncollected', label: '校址尚未收錄' } };
+  const mapping = source.input?.config.schoolAddressMappings?.find((m) =>
+    m.schoolCode === school.code && m.level === school.level);
+  if (mapping) address = normalized(mapping.address).replaceAll('-', '之').replaceAll('台', '臺');
+  let hits = [];
   for (const [positionKey, position] of Object.entries(source.data.positions))
     for (const [registrationKey, registration] of Object.entries(
       position.registrations,
@@ -93,13 +96,13 @@ function resolveSite(school, region, address, packages) {
       for (const addressKey of Object.keys(registration.addresses)) {
         const text = normalized(
           addressKey.slice(registrationKey.length + 1),
-        ).replaceAll('-', '之');
+        ).replaceAll('-', '之').replaceAll('台', '臺');
         if (!address.endsWith(text)) continue;
         const prefix = address.slice(0, address.length - text.length);
         if (
           prefix &&
-          !/^[^路街段巷弄號]+[村里](?:\d+鄰)?$/.test(prefix) &&
-          !/^\d+鄰$/.test(prefix)
+          !/^[^\d號]+[村里](?:[\d一二三四五六七八九十百]+鄰)?$/.test(prefix) &&
+          !/^[\d一二三四五六七八九十百]+鄰$/.test(prefix)
         )
           continue;
         const [, villageCode, neighborhood] = registrationKey.split('~');
@@ -116,13 +119,40 @@ function resolveSite(school, region, address, packages) {
           address: text,
         });
       }
-  if (hits.length !== 1)
-    throw new Error(
-      `school ${schoolKey(school)} in ${region.code}: school address must match exactly one address key; found ${hits.length}: ${school.address}`,
-    );
-  return hits[0];
+  if (mapping && hits.length !== mapping.expectedCount)
+    throw new Error(`schoolAddressMappings ${schoolKey(school)}: expected ${mapping.expectedCount}, actual ${hits.length}`);
+  if (new Set(hits.map((hit) => hit.positionKey)).size > 1) {
+    const named = Object.values(source.data.villages).filter((v) =>
+      address.startsWith(normalized(v.name).replaceAll('台', '臺')));
+    if (named.length === 1) hits = hits.filter((hit) => hit.villageCode === named[0].code);
+  }
+  if (new Set(hits.map((hit) => hit.positionKey)).size !== 1)
+    return { site: null, siteStatus: { status: 'unmatched', label: '校址未對應',
+      reason: hits.length ? '門牌對應多個位置' : '找不到相符門牌',
+      candidates: hits.map(({ x, y, ...hit }) => hit) } };
+  hits.sort((a, b) => a.addressKey.localeCompare(b.addressKey));
+  return { site: { ...hits[0], ...(hits.length > 1 ? { addressKeys: hits.map((hit) => hit.addressKey),
+    registrations: hits.map((hit) => ({ registrationKey: hit.registrationKey, villageCode: hit.villageCode,
+      villageName: hit.villageName, neighborhood: hit.neighborhood })) } : {}) },
+    siteStatus: { status: 'resolved', label: '校址已對應', ...(mapping ? { addressMapping: { ...mapping, actualCount: hits.length } } : {}) } };
 }
 function buildSchools(directory, administration, rules, packages) {
+  for (const p of packages) {
+    const mappings = p.input?.config.schoolAddressMappings ?? [];
+    if (!Array.isArray(mappings)) throw new Error('schoolAddressMappings must be an array');
+    const seen = new Set();
+    for (const mapping of mappings) {
+      const key = mapping.schoolCode + '/' + mapping.level;
+      const school = directory.schools.find(s => schoolKey(s) === key);
+      if (!school || seen.has(key) || school.address !== mapping.directoryAddress ||
+          addressWithoutRegion(school, administration).region.code !== p.data.region.code ||
+          typeof mapping.address !== 'string' || !mapping.address.trim() ||
+          typeof mapping.reason !== 'string' || !mapping.reason.trim() ||
+          !Number.isSafeInteger(mapping.expectedCount) || mapping.expectedCount < 1)
+        throw new Error(`schoolAddressMappings ${key}: invalid, stale or unused declaration`);
+      seen.add(key);
+    }
+  }
   const schools = directory.schools.map((school) => {
     const { region, address } = addressWithoutRegion(school, administration);
     const reviewed = rules
@@ -149,7 +179,7 @@ function buildSchools(directory, administration, rules, packages) {
       shortName:
         reviewed?.shortName ||
         school.name.replace(/^(?:國立|市立|縣立|私立)/, ''),
-      site: resolveSite(school, region, address, packages),
+      ...resolveSite(school, region, address, packages),
       completeness: completeness(school, rules, packages),
     };
   });

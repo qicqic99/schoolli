@@ -2,6 +2,8 @@ const { serialize } = require('../region-builder/package.cjs');
 const { buildAddressIndex } = require('../district-rules/address-index.cjs');
 function validatePackageInput(data, input) {
   const code = data.region.code;
+  if (!serialize(data.sourceExclusions ?? null).equals(serialize(input.sourceExclusions ?? null)))
+    throw new Error(`${code}: input source exclusions differ from package`);
   if (
     !serialize(data.region).equals(serialize(input.config.region)) ||
     !serialize(data.sources).equals(serialize(input.sources))

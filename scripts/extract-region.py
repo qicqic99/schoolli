@@ -49,7 +49,10 @@ def extract(config, files):
             parts, count = unpack_from('<ii', shp, pos+36)
             starts = list(unpack_from('<'+'i'*parts, shp, pos+44)) + [count]
             points = [unpack_from('<dd', shp, pos+44+parts*4+16*j) for j in range(count)]
-            villages.append({'code': field('VILLCODE'), 'name': field('VILLNAME'), 'regionCode': field('TOWNCODE'), 'geometry': geometry([points[a:b] for a, b in zip(starts, starts[1:])])})
+            village = {'code': field('VILLCODE'), 'name': field('VILLNAME'), 'regionCode': field('TOWNCODE'), 'geometry': geometry([points[a:b] for a, b in zip(starts, starts[1:])])}
+            if not village['name']:
+                village['note'] = field('NOTE')
+            villages.append(village)
     ns = '{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
     addresses = []
     with ZipFile(files['addresses']) as z:

@@ -76,7 +76,7 @@ async function runBuild({
       throw new Error(
         `${data.region?.code} ${packagePath}: incompatible formatVersion ${data.formatVersion}`,
       );
-    return { data, bytes, inputPath, input: loadInput(inputPath) };
+    return { data, bytes, inputPath, input: require('./region-builder/source-exceptions.cjs').applySourceExceptions(loadInput(inputPath)) };
   });
   const collected = new Map();
   for (const p of packages) {
@@ -230,7 +230,15 @@ async function runBuild({
     packages,
   );
   fs.mkdirSync(outputDir, { recursive: true });
-  const report = { formatVersion: 1, budgets, assets: [] };
+  const report = { formatVersion: 1, budgets, assets: [], schoolSites: {
+    resolved: assets['schools.json'].schools.filter((s) => s.siteStatus.status === 'resolved').length,
+    uncollected: assets['schools.json'].schools.filter((s) => s.siteStatus.status === 'uncollected').length,
+    addressMappings: assets['schools.json'].schools.filter((s) => s.siteStatus.addressMapping)
+      .map((s) => ({ regionCode: s.regionCode, ...s.siteStatus.addressMapping })),
+    unmatched: assets['schools.json'].schools.filter((s) => s.siteStatus.status === 'unmatched')
+      .map((s) => ({ schoolCode: s.code, level: s.level, regionCode: s.regionCode, name: s.name,
+        address: s.address, ...s.siteStatus })),
+  } };
   for (const [name, value] of Object.entries(assets)) {
     const bytes = serialize(value),
       file = path.join(outputDir, name);

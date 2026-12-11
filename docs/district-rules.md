@@ -1,6 +1,6 @@
 # 公告規則與區域判讀契約
 
-正式斗六入口為 `npm run build:region`，同時寫出 `dist/regions/10009010.json` 與 `.build/region-reports/10009010.json`；標準輸出也是相同報告。一般建置離線，只讀經審查的資料與正規化快照，不讀下載檔。
+全縣入口為 `npm run build:region`，寫出 20 個 `dist/regions/<code>.json` 與 `.build/region-reports/<code>.json`；標準輸出為各包大小摘要。單區 CLI 標準輸出仍是完整報告。一般建置離線，只讀經審查的資料與正規化快照，不讀下載檔。
 
 ```sh
 node scripts/build-region.cjs --input data/regions/10009010/input.json.gz --rules data/district-rules/yunlin-115/rules.json --output /tmp/douliu.json --report /tmp/douliu-report.json
@@ -23,7 +23,7 @@ python3 -I scripts/extract-district-source.py --check
 
 需要系統 `pdftotext`；缺原檔會列出下載 URL，SHA 不符即停止。去掉 `--check` 可重寫兩份清單，但不得繞過人工審查並同時更新規則檔所記的清單 SHA。
 
-目前轉寫 34 列、209 個陳述，核銷該 34 列的全部 108 個片段。範圍包含全部斗六相關列（含東和、林內、重光）、全縣學區與所有自由轉入列。其餘 160 列留給後續全縣收錄，`complete` 為 false。國中第 33 列蔦松藝術高中只有實驗教育說明，沒有全縣／自由轉入文字，因此沒有其他可選陳述，該列保留為未轉寫。
+目前轉寫 194 列、838 個陳述，351 個來源片段全部核銷，`complete` 為 true。第02票先行的34列、209陳述及108片段保留為歷史基準。國中第33列蔦松藝術高中只有實驗教育說明，沒有全縣／自由轉入文字，因此仍沒有其他可選陳述；其主要學區已轉寫。
 
 ## 規則格式
 
@@ -58,3 +58,11 @@ byAddress 保留沒有實際門牌命中的可計算分支，並逐門牌保存�
 獨立名錄可從外部原始快取再現：`python3 -I scripts/extract-school-directory.py --check`；SHA 不符、缺檔或衍生快照不同即失敗。快照 SHA `f1ec60224d98a9d2f9b4471f8f8ac6ff9d0089ea31cefac6effbbed2e97132ae`。
 
 格式審查後重凍結為 v2／`region-builder-v2`；未給規則的幾何入口為 `districts: null`。正式包 SHA `d689eb84df08c153d74bc11726ef008b99b60d0b590ac57a3d1a138bb8e78939`，JSON 16,517,588 bytes、Node gzip level 9 **2,983,581 bytes**。重凍結理由是格式契約升版；835 鄰判讀、本區陳述 SHA、舊 HTML 均未變。
+
+## 全縣轉寫與公告缺漏
+
+第 04 票已補齊 194 列（35 國中、159 國小含分校）、838 陳述，351 個來源片段全部核銷，`complete: true`。未增加或重編 PDF 列號。北港新街里依附件調整後鄰別：北辰國小為2、3及11–38鄰；僑美國小為1、4–10及39–42鄰。
+
+`announcementGaps[]` 是有證據的公告漏列宣告，不冒充來源陳述或新公告列。每筆含唯一 `id`、村里／鄰組 `scope`、`level`、`pages`、`reason`、`expectedRecords`。只有完全沒有主要陳述的登記里鄰才可用它產生 `pending`、空學校集合與「公告未載明」；缺宣告、重疊宣告、宣告未使用或實際筆數不符均停止。資料包與報告只攜帶本區的 `announcementGaps`（另含 `actualRecords` 與 `units`），結果中附該宣告的頁碼證據與原因，不捏造 rowId 或學校。沒有缺漏的斗六包不新增欄位。
+
+古坑樟湖村國小1–8鄰的172筆門牌適用此宣告：PDF第11頁國小表未列樟湖，第2頁國中表不能用來推定國小學區。所有門牌仍保留。分校只有自身陳述時顯示「本校（分校）」；本校與分校同層涵蓋時顯示「本校（含分校）」。

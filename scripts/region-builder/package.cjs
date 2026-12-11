@@ -109,6 +109,7 @@ function packageRegion(input, { groups, stats, aliases }) {
     audit,
     stats: { ...stats, registrations: registrations.size, addressKeys },
     aliases,
+    ...(input.sourceExclusions ? { sourceExclusions: input.sourceExclusions } : {}),
   };
   return { ...result, generation: sha256(serialize(result)) };
 }

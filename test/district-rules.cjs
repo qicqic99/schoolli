@@ -31,6 +31,19 @@ const neighbors = (...numbers) => ({
   kind: 'neighborhoods',
   neighborhoods: numbers,
 });
+
+test('declared announcement gaps preserve addresses with an empty pending school result', async () => {
+  const rules = fixture();
+  rules.entries[0].statements = [];
+  rules.announcementGaps = [{ id: 'missing-primary', scope: copy(village), level: 'primary',
+    pages: [11], reason: '國小表漏列此村', expectedRecords: base.addresses.length }];
+  const { region, report } = await build(rules);
+  assert.equal(region.districts['99000010001/1'].primary.kind, 'pending');
+  assert.deepEqual(region.districts['99000010001/1'].primary.schools, []);
+  assert.equal(region.districts['99000010001/1'].primary.label, '公告未載明');
+  assert.equal(region.stats.records, base.addresses.length);
+  assert.equal(report.rules.announcementGaps[0].actualRecords, base.addresses.length);
+});
 function fixture() {
   const rules = {
     formatVersion: 1,
@@ -262,7 +275,7 @@ test('a village listed only by a branch school resolves to its parent code and c
   assert.equal(result.kind, 'single');
   assert.deepEqual(result.schools, ['A']);
   assert.deepEqual(result.branchNames, ['許厝分校']);
-  assert.equal(result.label, 'A（含許厝分校）');
+  assert.equal(result.label, 'A（許厝分校）');
   assert.deepEqual(result.sources.map((source) => source.rowId), ['P']);
 });
 test('a school in region A resolves its cross-township unit when region B is built', async () => {
@@ -758,7 +771,7 @@ test('the region CLI accepts a rules file and publishes the same deterministic b
       fs.readFileSync(path.join(dir, 'report.json'), 'utf8'),
     );
     const report = JSON.parse(result.stdout);
-    assert.equal(report.rules.untranscribedRows.length, 160);
+    assert.equal(report.rules.untranscribedRows.length, 0);
   } finally {
     fs.rmSync(dir, { recursive: true });
   }
@@ -976,4 +989,15 @@ test('an announcement-unpaired flag must include a source page and explanation',
   r.entries[0].statements[0].schools = ['A', 'C'];
   r.entries[0].statements[0].unpaired = {};
   await assert.rejects(build(r), /P.*公告未對列/);
+});
+
+test('announcement gaps reject unused, mismatched and overlapping declarations', async () => {
+  for (const variant of ['unused','count','overlap']) {
+    const r = fixture();
+    if (variant !== 'unused') r.entries[0].statements = [];
+    r.announcementGaps = [{ id: 'gap', scope: copy(village), level: 'primary', pages: [11],
+      reason: '來源缺漏', expectedRecords: base.addresses.length + (variant === 'count' ? 1 : 0) }];
+    if (variant === 'overlap') r.announcementGaps.push({ ...copy(r.announcementGaps[0]), id: 'overlap' });
+    await assert.rejects(build(r), /announcementGap/);
+  }
 });
