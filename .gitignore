@@ -14,3 +14,5 @@ dist/announcements/
 dist/school-districts/
 dist/boundaries/
 dist/administration-exceptions.json
+dist/index.html
+dist/site/

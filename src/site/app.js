@@ -1,0 +1,102 @@
+import { element, overviewControls, regionControls } from './controls.js';
+import { invalidRegionSelection, routeURL, updateRoute, readRoute } from './route.js';
+import { loadJson, loadSearch } from './data.js';
+const app = document.querySelector('#app');
+function searchForm(value = '', school = false, regional = false) {
+  const sequence = navigation;
+  const current = () => sequence === navigation;
+  const form = element('form');
+  const input = element('input', '', { type: 'search', 'aria-label': school ? '搜尋學校' : regional ? '區域內搜尋' : '搜尋', value });
+  const status = element('div', '', { role: 'status' });
+  async function prepareSearch() {
+    loading(status, '搜尋載入中…');
+    try { await loadSearch(current); if (current()) status.textContent = '搜尋已就緒'; }
+    catch (error) { if (current()) showError(status, error, prepareSearch); }
+  }
+  input.onfocus = prepareSearch;
+  form.append(input, element('button', school ? '選定學校' : regional ? '搜尋區域' : '搜尋', { type: 'submit' }), status);
+  async function submit() {
+    if (regional) { updateRoute({ q: input.value }, render); return; }
+    if (!school) {
+      location.hash = '/search?q=' + encodeURIComponent(input.value);
+      return;
+    }
+    loading(status, '搜尋載入中…');
+    try {
+      const [registry] = await loadSearch(current);
+      if (!current()) return;
+      const selected = registry.schools.find(s => s.shortName === input.value || s.code === input.value);
+      if (selected) updateRoute({ school: selected.code }, render);
+      else status.textContent = '查無符合的學校';
+    } catch (error) { if (current()) showError(status, error, submit); }
+  }
+  form.onsubmit = event => { event.preventDefault(); submit(); };
+  return form;
+}
+async function renderPage(sequence) {
+  const current = () => sequence === navigation;
+  const json = (file, version) => loadJson(file, version, current);
+  const { path: pathname, params } = readRoute();
+  loading(app, '資料載入中…');
+  if (pathname.startsWith('/r/')) {
+    const data = await json(`regions/${pathname.slice(3)}.json`, 2);
+    if (!current()) return;
+    loading(app, '學區公告載入中…');
+    const summaries = await Promise.all(data.rules.map(ref => json(`announcements/${ref.announcementId}.json`)));
+    if (!current()) return;
+    const changed = params.has('gen') && params.get('gen') !== data.generation;
+    let invalid = invalidRegionSelection(data, params);
+    let selectedSchool;
+    if (params.has('school')) {
+      loading(app, '學校資料載入中…');
+      const registry = await json('schools.json');
+      if (!current()) return;
+      selectedSchool = registry.schools.find(s => s.code === params.get('school'));
+      invalid ||= !selectedSchool;
+      if (!invalid) {
+        await json(`school-districts/${selectedSchool.countyCode}.json`);
+        if (!current()) return;
+      }
+    }
+    if (invalid) for (const key of [...params.keys()]) params.delete(key);
+    history.replaceState(null, '', routeURL({ path: pathname, params }));
+    app.replaceChildren(element('h2', data.region.name));
+    if (invalid) app.append(element('p', '連結中的項目在目前資料版本找不到', { role: 'status' }));
+    if (changed) app.append(element('p', '資料已更新，結果可能不同', { role: 'status' }));
+    const now = new Date();
+    const academicYear = now.getFullYear() - 1911 - (now.getMonth() < 7 ? 1 : 0);
+    for (const { announcement: a } of summaries) {
+      app.append(element('p', `${a.academicYear} 學年度 · 學區公告 ${a.date}`));
+      if (a.academicYear < academicYear) app.append(element('p', '公告學年度已過期，請向主管機關確認最新公告', { role: 'status' }));
+    }
+    app.append(element('p', `門牌資料 ${data.sources.addresses.date}`));
+    app.append(...regionControls(data, params, patch => updateRoute(patch, render)), searchForm('', true), searchForm(params.get('q') || '', false, true));
+    if (selectedSchool && !invalid) app.append(element('p', `選定學校：${selectedSchool.shortName}`), element('p', '學校資料已載入'));
+  } else if (pathname === '/search') {
+    await loadSearch(current);
+    if (!current()) return;
+    app.replaceChildren(element('h2', '全國搜尋'), searchForm(params.get('q') || ''));
+  } else {
+    const [coverage] = await Promise.all(['coverage.json', 'boundaries/counties.json', 'boundaries/regions.json'].map(file => json(file)));
+    if (!current()) return;
+    history.replaceState(null, '', routeURL({ path: '/', params }));
+    app.replaceChildren(element('h2', '全國總覽'), searchForm(), ...overviewControls(params, patch => updateRoute(patch, render)));
+    for (const region of coverage.regions.filter(r => r.package)) app.append(element('a', region.name, { href: '#/r/' + region.code }));
+  }
+}
+function loading(parent, message) {
+  parent.replaceChildren(element('p', message, { role: 'status' }), element('progress', '', { 'aria-label': message }));
+}
+function showError(parent, error, retry) {
+  const button = element('button', '重試', { type: 'button' });
+  button.onclick = retry;
+  parent.replaceChildren(element('p', error.message, { role: 'alert' }), button);
+}
+let navigation = 0;
+async function render() {
+  const sequence = ++navigation;
+  try { await renderPage(sequence); }
+  catch (error) { if (sequence === navigation) showError(app, error, render); }
+}
+addEventListener('hashchange', render);
+render();
