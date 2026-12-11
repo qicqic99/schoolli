@@ -147,6 +147,16 @@ test('the public build resolves announcement statements into sourced neighborhoo
   assert.deepEqual(region.schoolCodes, ['A', 'B']);
   assert.deepEqual(report.rules.pendingRecords, { primary: 0, junior: 0 });
 });
+test('package version 2 distinguishes rule results from a geometry-only build', async () => {
+  const withRules = await build(fixture());
+  const geometry = await buildInput(copy(base), { allowSynthetic: true });
+  for (const { region } of [withRules, geometry]) {
+    assert.equal(region.formatVersion, 2);
+    assert.equal(region.buildVersion, 'region-builder-v2');
+  }
+  assert.equal(geometry.region.districts, null);
+  assert.equal(Object.keys(withRules.region.districts).length, 4);
+});
 test('full-width neighborhoods share the package address keys after alias normalization', async () => {
   const input = copy(base);
   input.addresses = [ { ...input.addresses[0], neighborhood: '１２', number: '12號' } ];

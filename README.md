@@ -71,7 +71,7 @@ npm test
 
 若要重做這一版的正規化輸入，依[區域建置說明](docs/region-builder.md#擷取與來源追溯)把官方原始檔放在 repo 外的獨立快取目錄，再執行 `python3 -I scripts/extract-region.py --config data/regions/10009010/config.json`。來源檔 SHA-256 不符即停止；相同快照重做的 gzip 位元組固定。舊 `scripts/extract.py` 僅保留給既有匯出來源快照的重做。更新年度時一併核對 SHP 檔名、學區規則、校址名錄、地圖內文與測試基準。
 
-含規則的斗六正式資料包為 16,517,588 bytes，gzip level 9 為 **2,983,572 bytes**，區域預算為 **1,000,000,000 bytes**。凍結的正式資料包 SHA、generation 與新單檔 SHA 見 [正式基準](test/fixtures/douliu-region-package.json)。公告目前轉寫 34／194 列，全部 108 個已轉寫來源片段核銷完成；其餘列留待全縣收錄。
+含規則的斗六正式資料包為 16,517,588 bytes，gzip level 9 為 **2,983,581 bytes**，區域預算為 **1,000,000,000 bytes**。凍結的正式資料包 SHA、generation 與新單檔 SHA 見 [正式基準](test/fixtures/douliu-region-package.json)。公告目前轉寫 34／194 列，全部 108 個已轉寫來源片段核銷完成；其餘列留待全縣收錄。
 
 目前優先待驗的是 TGOS 圖磚、地圖拖曳後套疊是否對齊，以及社口里第 12 鄰道路兩側的官方判定。
 

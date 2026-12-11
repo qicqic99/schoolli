@@ -6,6 +6,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const baseline = require('./fixtures/douliu-legacy-build.json');
 const edgeBaseline = require('./fixtures/douliu-canonical-edges.json');
+const formalBaseline = require('./fixtures/douliu-region-package.json');
 const {
   edgeHash,
   compareEdges,
@@ -60,6 +61,9 @@ test('the public region CLI builds the Douliu normalized snapshot offline', () =
     assert.equal(result.status, 0, result.stderr);
     const region = JSON.parse(fs.readFileSync(path.join(dir, 'region.json')));
     assert.equal(region.region.code, '10009010');
+    assert.equal(region.formatVersion, 2);
+    assert.equal(region.buildVersion, 'region-builder-v2');
+    assert.equal(region.districts, null);
     assert.equal(region.coordinateReferenceSystem, 'EPSG:3826');
     assert.equal(region.neighborhoodSource, 'estimated');
     assert.equal(region.stats.records, 56579);
@@ -704,11 +708,11 @@ test('npm run build produces the pinned legacy HTML without installed packages o
     const html = fs.readFileSync(path.join(dir, 'dist/Douliu-TGOS-Map.html'));
     assert.equal(
       html.length,
-      require('./fixtures/douliu-region-package.json').legacyHtml.bytes,
+      formalBaseline.legacyHtml.bytes,
     );
     assert.equal(
       sha256(html),
-      require('./fixtures/douliu-region-package.json').legacyHtml.sha256,
+      formalBaseline.legacyHtml.sha256,
     );
     assert.equal(fs.existsSync(path.join(dir, 'dist/regions')), false);
   } finally {
