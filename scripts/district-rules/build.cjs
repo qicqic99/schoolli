@@ -18,11 +18,12 @@ function loadRules(file) {
 }
 /** Add validated announcement decisions to a geometry package and hash its generation. */
 function buildRules(input, region, rules) {
-  const { districts, addressDistricts, unmappedLocalities, local, report } = buildDistricts(input, rules);
-  const { generation, ...content } = region;
+  const { districts, addressDistricts, unmappedLocalities, local, report, gaps } = buildDistricts(input, rules);
+  const { generation, announcementGaps, ...content } = region;
   const result = {
     ...content,
     districts,
+    ...(gaps.length ? { announcementGaps: gaps } : {}),
     ...(Object.keys(addressDistricts).length ? { addressDistricts } : {}),
     unmappedLocalities,
     rules: [

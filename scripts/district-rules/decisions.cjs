@@ -42,6 +42,7 @@ function buildDistricts(input, rules) {
   const districts = {},
     addressDistricts = {};
   const report = createRulesReport({ inventoryReport, unmappedLocalities, input, all, local, source });
+  const gaps = require('./announcement-gaps.cjs').localAnnouncementGaps(rules, input.config.region.code);
   for (const statement of local)
     for (const number of neighborhoodSet(statement.scope.neighborhoods || []).expand())
       if (!neighborhoodsByVillage.get(statement.scope.villageCode)?.has(number))
@@ -57,9 +58,21 @@ function buildDistricts(input, rules) {
             s.level === level &&
             matches(s, input.config.region.code, villageCode, number),
         );
-        if (!statements.length)
-          throw new Error(`${villageCode}/${number} ${level}: 公告未載明`);
         const unitKey = villageCode + '/' + number;
+        if (!statements.length) {
+          const declarations = gaps.filter((gap) => gap.level === level &&
+            matches(gap, input.config.region.code, villageCode, number));
+          if (declarations.length !== 1)
+            throw new Error(`${unitKey} ${level}: 公告未載明 (requires one announcementGap)`);
+          const gap = declarations[0];
+          const records = (rowsByUnit.get(unitKey) || []).length;
+          gap.actualRecords += records;
+          gap.units.push(unitKey);
+          unit[level] = { kind: 'pending', schools: [], label: '公告未載明', sources: [], branches: [],
+            announcementGap: { id: gap.id, announcementId: rules.announcement.id, pages: gap.pages, reason: gap.reason } };
+          report.pendingRecords[level] += records;
+          continue;
+        }
         for (const s of statements)
           for (const c of [s.condition, s.necessaryCondition]) {
             if (
@@ -171,6 +184,10 @@ function buildDistricts(input, rules) {
       )
         throw new Error(`row ${s.rowId}: 未使用的取代 ${o.statementId}`);
     }
-  return { districts, addressDistricts, unmappedLocalities, local, report };
+  for (const gap of gaps)
+    if (!gap.units.length || gap.actualRecords !== gap.expectedRecords)
+      throw new Error(`announcementGap ${gap.id}: expected ${gap.expectedRecords}, actual ${gap.actualRecords}; unused or count mismatch`);
+  if (gaps.length) report.announcementGaps = gaps;
+  return { districts, addressDistricts, unmappedLocalities, local, report, gaps };
 }
 module.exports = { buildDistricts };

@@ -31,7 +31,7 @@ function mergeStatements(statements, source) {
   ].sort();
   const label =
     branchNames.length && !branchNames.every((name) => s.label.includes(name))
-      ? s.label + '（含' + branchNames.join('、') + '）'
+      ? s.label + '（' + (chosen.some((item) => !item.branchName) ? '含' : '') + branchNames.join('、') + '）'
       : s.label;
   return {
     kind: s.schools.length > 1 ? 'free' : 'single',

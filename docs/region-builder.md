@@ -79,3 +79,15 @@ positions[位置鍵].registrations[登記點鍵] = {
 第 02 票加入學區規則後，區域資料包預算為 **1 GB（1,000,000,000 bytes）**。正式入口 `npm run build:region` 的 JSON 為 16,517,588 bytes，gzip level 9 為 2,983,581 bytes；凍結正式資料包 SHA 為 `d689eb84df08c153d74bc11726ef008b99b60d0b590ac57a3d1a138bb8e78939`，完整世代與來源參照見 [正式資料包基準](../test/fixtures/douliu-region-package.json)。上段 2,972,858 bytes 是第 01 票未含規則的歷史量測，不再作為正式包上限。`runBuild` 新增可選的 `rulesPath`／`reportPath`；原有幾何等價入口仍保留。
 
 2026-12-11 審查修正重凍結：格式從 v1 升到 v2，以辨識新增的學區結果與純幾何輸出；835 鄰的判讀、幾何與本區陳述 SHA 均未變。完整包 SHA `d689eb84df08c153d74bc11726ef008b99b60d0b590ac57a3d1a138bb8e78939`，JSON 16,517,588 bytes、Node gzip level 9 2,983,581 bytes；舊 HTML 的 8,520,739 bytes 與 SHA 不變。
+
+## 全縣來源例外與批次建置
+
+`npm run build:region` 現在建置 `data/regions/` 的全部 20 個雲林區域，各區完整報告寫至 `.build/region-reports/<code>.json`，stdout 提供包大小摘要。單區 CLI 與 `runBuild` 契約不變。`npm run test:county` 驗證來源例外、全縣公告實例、20 包、全站索引與預算；一般 `npm test` 也包含這些測試。
+
+正規化 gzip 保留全部原始門牌與圖形。區域設定可明列以下例外：
+
+- `sourceExclusions[]`：`sourceSha256`、`sourceRow`、`fields`（十一個原欄位）、`reason`、`expectedCount`。建置依完整欄位文字匹配，列號僅追溯；SHA、內容或筆數不符即停止，重複身分宣告拒絕。只在計算前移除明列紀錄，不修改原始快照。資料包及報告的 `sourceExclusions` 分列 `sourceRecords`、`collectedRecords`、`excludedRecords`，`records[]` 保留宣告、`actualCount` 與可搜尋的 `address`。`stats.records` 與里鄰統計計入有效收錄的來源紀錄；沒有排除的區域不新增欄位。
+- `omittedVillages[]`：`code`、`note`、`reason`。必須恰好對應一筆空名稱且 NOTE 為「未編定村里」的來源圖形，才可不進區域包。設定及報告明列代碼與原因；全站界線、行政例外資產仍保留圖形。
+- `schoolAddressMappings[]`：校址人工地址對照，僅由全站索引使用，不進資料包；契約見全站索引文件。
+
+本版麥寮、元長、四湖、水林共 1,989 筆異寫／缺字以既有別名表處理，預期筆數分別鎖定；界外門牌仍依登記村里歸屬並保留界外旗標。古坑唯一來源排除為荷苞村、荷苞厝58之3號、鄰0；麥寮及臺西兩個未編定村里不加入分析村里集合。斗六正規化輸入及完整資料包維持凍結位元組。
