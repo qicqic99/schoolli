@@ -1,0 +1,51 @@
+import { defaultValue } from './route.js';
+export function element(tag, text, attrs = {}) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+  return node;
+}
+function select(label, key, choices, params, update) {
+  const control = element('select', '', { 'aria-label': label });
+  for (const [value, text] of choices) control.add(new Option(text, value));
+  control.value = params.get(key) ?? defaultValue(key);
+  control.onchange = () => update({ [key]: control.value });
+  const wrapper = element('label', label + ' ');
+  wrapper.append(control);
+  return wrapper;
+}
+export function overviewControls(params, update) {
+  return [
+    select('收錄狀態', 'status', [['all', '全部'], ['collected', '已收錄'], ['partial', '部分收錄'], ['uncollected', '尚未收錄']], params, update),
+    select('排序', 'sort', [['code', '行政區代碼'], ['name', '名稱']], params, update),
+  ];
+}
+export function regionControls(data, params, update) {
+  const tabs = element('nav', '', { role: 'tablist', 'aria-label': '查詢角度' });
+  for (const [value, label] of [['school', '學校'], ['address', '門牌'], ['area', '里鄰'], ['audit', '核對']]) {
+    const tab = element('button', label, { type: 'button', role: 'tab', 'aria-selected': String((params.get('lens') || 'school') === value) });
+    tab.onclick = () => update({ lens: value });
+    tabs.append(tab);
+  }
+  const village = select('村里', 'v', [['', '全部村里'], ...Object.values(data.villages).map(v => [v.code, v.name])], params, change => update({ ...change, n: null }));
+  const neighborhood = select('鄰', 'n', [['', '全部鄰'], ...(data.villages[params.get('v')]?.neighborhoods || []).map(n => [String(n.number), `${n.number} 鄰`])], params, update);
+  const color = select('著色', 'color', [['primary', '國小學區'], ['junior', '國中學區'], ['nei', '鄰別']], params, update);
+  const ledger = select('一覽表學級', 'ledger', [['primary', '國小'], ['junior', '國中']], params, update);
+  const audit = select('核對篩選', 'audit', [['0', '全部'], ['1', '登記里界外'], ['2', '同座標登記不同里鄰'], ['4', '最近門牌的鄰別不同'], ['8', '最近點異鄰等距']], params, update);
+  const layers = element('fieldset');
+  layers.append(element('legend', '圖層'));
+  const active = new Set((params.get('layers') ?? defaultValue('layers')).split(','));
+  const choices = [['area', '推估色塊'], ['dots', '門牌點'], ['marks', '核對標記'], ['pins', '校址'], ['use', 'TGOS 底圖']];
+  for (const [key, label] of choices) {
+    const control = element('input', '', { type: 'checkbox' });
+    control.checked = active.has(key);
+    control.onchange = () => {
+      if (control.checked) active.add(key); else active.delete(key);
+      update({ layers: choices.map(([id]) => id).filter(id => active.has(id)).join(',') });
+    };
+    const wrapper = element('label', label);
+    wrapper.prepend(control);
+    layers.append(wrapper);
+  }
+  return [tabs, village, neighborhood, color, ledger, audit, layers];
+}
