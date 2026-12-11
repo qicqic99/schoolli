@@ -2,12 +2,18 @@ import { academicYearAt, regionView } from './region-view.js';
 import { element, overviewControls, regionControls } from './controls.js';
 import { invalidRegionSelection, routeURL, updateRoute, readRoute } from './route.js';
 import { loadJson, loadSearch } from './data.js';
+import { searchResults } from './search.js';
 const app = document.querySelector('#app');
 function searchForm(value = '', school = false, regional = false) {
   const sequence = navigation;
   const current = () => sequence === navigation;
   const form = element('form');
+  if (!school && !regional) { form.className = 'national-search'; form.setAttribute('role', 'search'); form.setAttribute('aria-label', '全國搜尋'); }
   const input = element('input', '', { type: 'search', 'aria-label': school ? '搜尋學校' : regional ? '區域內搜尋' : '搜尋', value });
+  if (!school && !regional) {
+    input.id = 'national-query';
+    form.append(element('label', '全國搜尋', { for: input.id }));
+  }
   const status = element('div', '', { role: 'status' });
   async function prepareSearch() {
     loading(status, '搜尋載入中…');
@@ -23,7 +29,8 @@ function searchForm(value = '', school = false, regional = false) {
   async function submit() {
     if (regional) { changeRegion({ q: input.value }); return; }
     if (!school) {
-      location.hash = '/search?q=' + encodeURIComponent(input.value);
+      history.pushState(null, '', '#/search?q=' + encodeURIComponent(input.value));
+      render();
       return;
     }
     loading(status, '搜尋載入中…');
@@ -42,6 +49,7 @@ async function renderPage(sequence) {
   const current = () => sequence === navigation;
   const json = (file, version) => loadJson(file, version, current);
   const { path: pathname, params } = readRoute();
+  document.querySelector('#national-search').replaceChildren(searchForm(pathname === '/search' ? params.get('q') || '' : ''));
   loading(app, '資料載入中…');
   if (pathname.startsWith('/r/')) {
     const data = await json(`regions/${pathname.slice(3)}.json`, 2);
@@ -80,14 +88,20 @@ async function renderPage(sequence) {
     app.append(view); disposeRegion = view.dispose;
     if (selectedSchool && !invalid) app.append(element('p', `選定學校：${selectedSchool.shortName}`), element('p', '學校資料已載入'));
   } else if (pathname === '/search') {
-    await loadSearch(current);
+    const [indexes, coverage] = await Promise.all([loadSearch(current), json('coverage.json')]);
+    const results = await searchResults(params.get('q') || '', coverage, indexes, json, current);
     if (!current()) return;
-    app.replaceChildren(element('h2', '全國搜尋'), searchForm(params.get('q') || ''));
+    app.replaceChildren(element('h2', '全國搜尋'), results);
   } else {
     const [coverage] = await Promise.all(['coverage.json', 'boundaries/counties.json', 'boundaries/regions.json'].map(file => json(file)));
     if (!current()) return;
+    const county = params.get('county'), town = params.get('town');
+    const invalid = (county && !coverage.counties.some(c => c.code === county)) ||
+      (town && !coverage.regions.some(r => r.code === town && r.countyCode === county));
+    if (invalid) { params.delete('county'); params.delete('town'); }
     history.replaceState(null, '', routeURL({ path: '/', params }));
-    app.replaceChildren(element('h2', '全國總覽'), searchForm(), ...overviewControls(params, patch => updateRoute(patch, render)));
+    app.replaceChildren(element('h2', '全國總覽'), ...overviewControls(params, patch => updateRoute(patch, render)));
+    if (invalid) app.append(element('p', '連結中的項目在目前資料版本找不到', { role: 'status' }));
     for (const region of coverage.regions.filter(r => r.package)) app.append(element('a', region.name, { href: '#/r/' + region.code }));
   }
 }

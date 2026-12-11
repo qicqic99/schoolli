@@ -2,6 +2,9 @@
 const cache = new Map();
 const pending = new Map();
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const strings = value => Array.isArray(value) && value.every(item => typeof item === 'string');
+const regionCode = value => typeof value === 'string' && /^\d{8}$/.test(value);
+const countyCode = value => typeof value === 'string' && /^\d{5}$/.test(value);
 function validate(file, data, version) {
   if (!object(data)) throw new Error(`${file}：資料內容不符`);
   if (data.formatVersion !== version) throw new Error(`${file}：資料格式版本不相容，請更新網站後重試`);
@@ -15,15 +18,27 @@ function validate(file, data, version) {
       && Object.values(data.villages).every(v => object(v) && typeof v.name === 'string' && Array.isArray(v.neighborhoods));
   } else if (file === 'coverage.json') {
     valid = Array.isArray(data.regions) && Array.isArray(data.counties)
-      && data.regions.every(r => /^\d{8}$/.test(r.code) && typeof r.name === 'string');
+      && data.counties.every(c => object(c) && countyCode(c.code) && typeof c.name === 'string' && strings(c.reasons))
+      && data.regions.every(r => object(r) && regionCode(r.code) && countyCode(r.countyCode) && typeof r.name === 'string');
   } else if (file === 'schools.json' || file.startsWith('school-districts/')) {
-    valid = Array.isArray(data.schools) && data.schools.every(s => typeof s.code === 'string' && /^\d{5}$/.test(s.countyCode));
-    if (file.startsWith('school-districts/')) valid &&= data.countyCode === file.slice(17, -5);
+    valid = Array.isArray(data.schools) && data.schools.every(s => object(s) && typeof s.code === 'string' && /^\d{5}$/.test(s.countyCode));
+    if (file.startsWith('school-districts/')) valid &&= data.countyCode === file.slice(17, -5)
+      && data.schools.every(s => Array.isArray(s.rows) && s.rows.every(row => object(row) && regionCode(row.regionCode)));
+    else valid &&= data.schools.every(s => regionCode(s.regionCode) && ['primary', 'junior'].includes(s.level)
+      && ['name', 'shortName', 'address', 'regionName'].every(key => typeof s[key] === 'string')
+      && strings(s.branchNames) && object(s.completeness) && typeof s.completeness.label === 'string' && strings(s.completeness.reasons)
+      && object(s.siteStatus) && ['resolved', 'uncollected', 'unmatched'].includes(s.siteStatus.status) && typeof s.siteStatus.label === 'string');
   } else if (file.startsWith('announcements/')) {
     valid = data.announcement?.id === file.slice(14, -5)
       && Number.isInteger(data.announcement.academicYear) && typeof data.announcement.date === 'string';
-  } else if (file === 'villages.json') valid = Array.isArray(data.villages);
-  else if (file === 'addresses.json') valid = Array.isArray(data.entries);
+  } else if (file === 'villages.json') valid = Array.isArray(data.villages) && data.villages.every(v => object(v)
+    && typeof v.code === 'string' && typeof v.name === 'string' && regionCode(v.regionCode) && countyCode(v.countyCode) && typeof v.collected === 'boolean');
+  else if (file === 'addresses.json') valid = Array.isArray(data.entries) && data.entries.every(e => object(e)
+    && regionCode(e.regionCode) && countyCode(e.countyCode) && typeof e.name === 'string' && ['street', 'locality'].includes(e.kind)
+    && Number.isInteger(e.records) && e.records >= 0)
+    && (data.excludedAddresses === undefined || (Array.isArray(data.excludedAddresses) && data.excludedAddresses.every(e => object(e)
+      && regionCode(e.regionCode) && countyCode(e.countyCode) && typeof e.address === 'string' && typeof e.reason === 'string'
+      && object(e.fields) && typeof e.fields.village === 'string' && Number.isInteger(e.actualCount) && e.actualCount > 0)));
   if (!valid) throw new Error(`${file}：資料內容不符，請更新資料後重試`);
   return data;
 }

@@ -11,7 +11,7 @@ export function readRoute() {
   return { path, params };
 }
 export function routeURL({ path, params }) {
-  const allowed = path.startsWith('/r/') ? regionKeys : path === '/search' ? ['q'] : ['status', 'sort'];
+  const allowed = path.startsWith('/r/') ? regionKeys : path === '/search' ? ['q'] : ['status', 'sort', 'county', 'town'];
   const out = new URLSearchParams();
   for (const key of allowed) {
     const value = params.get(key);

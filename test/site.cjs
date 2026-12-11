@@ -428,7 +428,7 @@ test('audit lists address-pending records and school cards preserve notes, branc
   });
   const { page } = await open(t, '#/r/99000010?lens=audit', async (route, url) => {
     if (url.pathname === '/schools.json') {
-      const registry = { formatVersion: 1, schools: [{ code: '990001', countyCode: '99000', level: 'primary', regionCode: '99000010', regionName: '甲', shortName: '合成甲國小', address: '名錄校址原文', branchNames: ['甲分校'], site: null, siteStatus: { status: 'unmatched', label: '校址未對應', reason: '名錄地址無門牌符合' }, completeness: { label: '完整', reasons: [] } }] };
+      const registry = { formatVersion: 1, schools: [{ code: '990001', countyCode: '99000', level: 'primary', regionCode: '99000010', regionName: '甲', name: '合成甲國小', shortName: '合成甲國小', address: '名錄校址原文', branchNames: ['甲分校'], site: null, siteStatus: { status: 'unmatched', label: '校址未對應', reason: '名錄地址無門牌符合' }, completeness: { label: '完整', reasons: [] } }] };
       await route.fulfill({ json: registry }); return true;
     }
     return intercept(route, url);
@@ -888,4 +888,266 @@ test('failed hosted font requests fall back to system glyphs and leave navigatio
   await page.keyboard.press('Enter');
   await page.getByRole('tabpanel', { name: '門牌', exact: true }).waitFor();
   assert.match(await page.locator('body').innerText(), /56,579 筆門牌/);
+});
+
+test('national search matches school names and villages with status and no district or region downloads', async t => {
+  const { page, requests } = await open(t, '#/search?q=雲林縣斗六市鎮東國小');
+  await page.getByRole('button', { name: '開啟鎮東國小', exact: true }).waitFor();
+  assert.match(await page.locator('main').innerText(), /校址已對應/);
+  assert.match(await page.locator('main').innerText(), /完整/);
+  assert.equal(requests.filter(url => /\/school-districts\/|\/regions\//.test(url)).length, 0);
+  await page.goto(origin + '/#/search?q=斗六市文化里');
+  await page.getByRole('link', { name: '雲林縣斗六市文化里', exact: true }).waitFor();
+  assert.equal(requests.filter(url => /\/regions\//.test(url)).length, 0);
+});
+
+test('national search explains uncollected regions and villages, and school cards stay searchable', async t => {
+  const { page, requests } = await open(t, '#/search?q=宜蘭縣宜蘭市中山路1號');
+  await page.getByText('尚未收錄', { exact: true }).first().waitFor();
+  assert.match(await page.locator('main').innerText(), /門牌資料未公開/);
+  assert.equal(await page.getByRole('link', { name: '宜蘭縣總覽', exact: true }).first().getAttribute('href'), '#/?county=10002');
+  await page.goto(origin + '/#/search?q=介壽村');
+  await page.getByText('尚未收錄', { exact: true }).first().waitFor();
+  assert.match(await page.locator('main').innerText(), /連江縣南竿鄉介壽村/);
+  assert.match(await page.locator('main').innerText(), /門牌資料未公開/);
+  await page.goto(origin + '/#/search?q=宜蘭縣宜蘭市光復國小');
+  await page.getByRole('button', { name: '開啟光復國小', exact: true }).click();
+  await page.getByRole('region', { name: '學校卡', exact: true }).waitFor();
+  assert.match(await page.locator('main').innerText(), /校址位於宜蘭市（尚未收錄）/);
+  assert.match(await page.locator('main').innerText(), /學區尚未收錄/);
+  assert.equal(new URL(page.url()).hash, '#/search?q=' + encodeURIComponent('宜蘭縣宜蘭市光復國小'));
+  assert.equal(requests.filter(url => /\/regions\//.test(url)).length, 0);
+});
+
+test('national address search resolves one region, locality and excluded source addresses without guessing', async t => {
+  const { page, requests } = await open(t, '#/search?q=斗六市保竹７０號');
+  await page.getByRole('link', { name: /雲林縣斗六市.*保竹70號/ }).waitFor();
+  assert.equal(requests.filter(url => /\/regions\//.test(url)).length, 1);
+  assert.ok(requests.some(url => url.endsWith('/regions/10009010.json')));
+  const link = page.getByRole('link', { name: /雲林縣斗六市.*保竹70號/ });
+  const target = await link.getAttribute('href');
+  assert.match(target, /^#\/r\/10009010\?/);
+  const params = new URLSearchParams(target.split('?')[1]);
+  assert.equal(params.get('addr'), '保竹70號');
+  assert.ok(params.get('site'));
+  await link.click();
+  await page.getByRole('region', { name: '門牌答案', exact: true }).waitFor();
+  await page.goto(origin + '/#/search?q=雲林縣古坑鄉荷苞村荷苞厝５８-３號');
+  await page.getByText('來源鄰別為 0，未收錄', { exact: true }).waitFor();
+  assert.match(await page.locator('main').innerText(), /荷苞厝58之3號/);
+  assert.doesNotMatch(await page.locator('main').innerText(), /查無已收錄的門牌/);
+  assert.equal(await page.locator('.national-results a[href*="addr="]').count(), 0);
+});
+
+test('national same-road candidates wait for keyboard choice, preserve counts and reload identically', async t => {
+  const intercept = await syntheticAssets(t, () => {}, (payload, path) => {
+    if (path === '/coverage.json') {
+      const real = JSON.parse(fs.readFileSync('dist/coverage.json'));
+      payload.regions = payload.regions.filter(r => r.code !== '10009010');
+      payload.regions.push(real.regions.find(r => r.code === '10009010'));
+    }
+    if (path === '/addresses.json') {
+      payload.entries = payload.entries.filter(e => e.regionCode !== '99000020');
+      payload.entries.push(...JSON.parse(fs.readFileSync('dist/addresses.json')).entries.filter(e => e.regionCode === '10009010'));
+    }
+    return payload;
+  });
+  const { page, requests } = await open(t, '#/search?q=太平路48號', intercept);
+  await page.getByRole('link', { name: '雲林縣斗六市：太平路', exact: true }).waitFor();
+  await page.getByRole('link', { name: '合成縣甲：太平路', exact: true }).waitFor();
+  assert.match(await page.locator('main').innerText(), /該路段收錄門牌 369 筆/);
+  const content = await page.locator('.national-results').innerText();
+  assert.equal(requests.filter(url => /\/regions\//.test(url)).length, 0);
+  await page.reload();
+  await page.getByRole('link', { name: '雲林縣斗六市：太平路', exact: true }).waitFor();
+  assert.equal(await page.locator('.national-results').innerText(), content);
+  const count = await page.evaluate(() => history.length);
+  const choice = page.getByRole('link', { name: '雲林縣斗六市：太平路', exact: true });
+  await choice.focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('heading', { name: '斗六市', exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => history.length), count + 1);
+  assert.equal(requests.filter(url => /\/regions\//.test(url)).length, 1);
+  assert.equal(new URLSearchParams(new URL(page.url()).hash.split('?')[1]).get('q'), '太平路48號');
+  await page.goBack();
+  await page.getByRole('link', { name: '雲林縣斗六市：太平路', exact: true }).waitFor();
+});
+
+test('national no-match search offers partial school and village suggestions without loading regions', async t => {
+  const { page, requests } = await open(t, '#/search?q=斗六市文化里鎮東國小附近999號');
+  await page.getByText('查無已收錄的門牌', { exact: true }).waitFor();
+  await page.getByRole('link', { name: '建議搜尋：鎮東國小', exact: true }).waitFor();
+  await page.getByRole('link', { name: '建議搜尋：文化里', exact: true }).waitFor();
+  assert.equal(requests.filter(url => /\/regions\//.test(url)).length, 0);
+  await page.goto(origin + '/#/search?q=斗六市保竹999999號');
+  await page.getByText('查無已收錄的門牌', { exact: true }).waitFor();
+  assert.match(await page.locator('main').innerText(), /學校.*村里/);
+  assert.equal(requests.filter(url => /\/regions\//.test(url)).length, 1);
+});
+
+test('header national search works from a region, adds history and has visible keyboard focus and AA contrast', async t => {
+  const { page } = await open(t, '#/r/10009010');
+  const search = page.locator('header').getByRole('searchbox', { name: '搜尋', exact: true });
+  await search.waitFor();
+  const before = await page.evaluate(() => history.length);
+  await search.fill('鎮東國小');
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: '開啟鎮東國小', exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => history.length), before + 1);
+  assert.equal(new URLSearchParams(new URL(page.url()).hash.split('?')[1]).get('q'), '鎮東國小');
+  await page.locator('header').getByRole('searchbox').focus();
+  await page.keyboard.press('Tab');
+  assert.equal(await page.locator(':focus').innerText(), '搜尋');
+  await page.keyboard.press('Tab');
+  assert.equal(await page.locator(':focus').innerText(), '開啟鎮東國小');
+  const styles = await page.locator(':focus').evaluate(node => {
+    const style = getComputedStyle(node);
+    return { width: style.outlineWidth, outline: style.outlineStyle, color: style.color, background: style.backgroundColor };
+  });
+  assert.ok(parseFloat(styles.width) >= 2 && styles.outline !== 'none');
+  function luminance(color) {
+    const rgb = color.match(/[\d.]+/g).slice(0, 3).map(Number).map(v => v / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+    return .2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2];
+  }
+  const values = [luminance(styles.color), luminance(styles.background)].sort((a, b) => b - a);
+  assert.ok((values[0] + .05) / (values[1] + .05) >= 4.5);
+  await page.keyboard.press('Enter');
+  await page.getByText('選定學校：鎮東國小', { exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => history.length), before + 2);
+  await page.goBack();
+  await page.getByRole('button', { name: '開啟鎮東國小', exact: true }).waitFor();
+  await page.goBack();
+  await page.getByRole('heading', { name: '斗六市', exact: true }).waitFor();
+});
+
+test('national school navigation prefers collected campus, otherwise most district neighborhoods', async t => {
+  const intercept = await syntheticAssets(t);
+  const { page, requests } = await open(t, '#/search?q=合成國中', intercept);
+  await page.getByRole('button', { name: '開啟合成國中', exact: true }).waitFor();
+  assert.equal(requests.filter(url => /\/school-districts\/|\/regions\//.test(url)).length, 0);
+  await page.getByRole('button', { name: '開啟合成國中', exact: true }).click();
+  await page.getByRole('heading', { name: '乙', exact: true }).waitFor();
+  assert.equal(requests.filter(url => /\/regions\//.test(url)).length, 1);
+  assert.ok(requests.some(url => url.endsWith('/regions/99000020.json')));
+  const fallback = await syntheticAssets(t, () => {}, (payload, path) => {
+    if (path === '/coverage.json') for (const r of payload.regions) if (r.code === '99000020') { delete r.package; r.status = 'uncollected'; }
+    if (path === '/schools.json') for (const s of payload.schools) if (s.regionCode === '99000020') { s.site = null; s.siteStatus = { status: 'uncollected', label: '校址尚未收錄' }; }
+    return payload;
+  });
+  const second = await open(t, '#/search?q=合成國中', fallback);
+  await second.page.getByRole('button', { name: '開啟合成國中', exact: true }).click();
+  await second.page.getByRole('heading', { name: '甲', exact: true }).waitFor();
+  assert.equal(second.requests.filter(url => /\/regions\//.test(url)).length, 1);
+  assert.ok(second.requests.some(url => url.endsWith('/regions/99000010.json')));
+});
+
+test('national result ordering uses exact-prefix-partial matches, address-first for house numbers and road counts', async t => {
+  const intercept = await syntheticAssets(t, f => {
+    f.schools[0].name = '甲太平路48號國小';
+    f.schools[1].name = '太平路';
+    f.schools[2].name = '太平路國中';
+  }, (payload, path) => {
+    if (path === '/villages.json') payload.villages.find(v => v.regionCode === '99000010').name = '太平路村';
+    return payload;
+  });
+  const { page } = await open(t, '#/search?q=太平路', intercept);
+  await page.getByRole('button', { name: '開啟太平路', exact: true }).waitFor();
+  const items = await page.locator('.national-results article').allTextContents();
+  assert.equal(await page.locator('.national-results article h3').first().innerText(), '太平路');
+  assert.match(items[1], /^太平路國中/);
+  assert.match(items[2], /^甲太平路48號國小/);
+  assert.match(items[3], /太平路村/);
+  assert.match(items[4], /合成縣乙：太平路/);
+  assert.match(items[5], /合成縣甲：太平路/);
+  await page.goto(origin + '/#/search?q=太平路48號');
+  await page.getByRole('button', { name: '開啟甲太平路48號國小', exact: true }).waitFor();
+  const numbered = await page.locator('.national-results article').allTextContents();
+  assert.match(numbered[0], /合成縣乙：太平路/);
+  assert.match(numbered[1], /合成縣甲：太平路/);
+  assert.match(numbered[2], /^甲太平路48號國小/);
+});
+
+test('county overview links preserve valid county and town and clear invalid combinations', async t => {
+  const { page } = await open(t, '#/?county=10009&town=10009010');
+  await page.getByRole('heading', { name: '全國總覽', exact: true }).waitFor();
+  assert.equal(new URL(page.url()).hash, '#/?county=10009&town=10009010');
+  for (const query of ['county=99999', 'county=10002&town=10009010', 'town=10009010']) {
+    await page.goto(origin + '/#/?' + query);
+    await page.getByText('連結中的項目在目前資料版本找不到', { exact: true }).waitFor();
+    assert.equal(new URL(page.url()).hash, '#/');
+  }
+});
+
+test('national search accepts full school names and normalized address input without a county prefix', async t => {
+  const { page, requests } = await open(t, '#/search?q=雲林縣立鎮東國民小學');
+  await page.getByRole('button', { name: '開啟鎮東國小', exact: true }).waitFor();
+  assert.equal(requests.filter(url => /\/regions\//.test(url)).length, 0);
+  await page.goto(origin + '/#/search?q=保竹%2070號');
+  await page.getByRole('link', { name: /雲林縣斗六市.*保竹70號/ }).waitFor();
+  assert.match(await page.locator('.national-results').innerText(), /第 \d+ 鄰/);
+  assert.equal(requests.filter(url => /\/regions\//.test(url)).length, 1);
+  await page.goto(origin + '/#/search?q=台南市');
+  await page.getByText('尚未收錄', { exact: true }).first().waitFor();
+  assert.equal(await page.getByRole('link', { name: '臺南市總覽', exact: true }).getAttribute('href'), '#/?county=67000');
+});
+
+test('national search rejects malformed address indexes and retries a corrected response', async t => {
+  let bad = true;
+  const { page, requests } = await open(t, '#/search?q=保竹70號', async (route, url) => {
+    if (url.pathname === '/addresses.json' && bad) {
+      await route.fulfill({ json: { formatVersion: 1, entries: [{ regionCode: '10009010', countyCode: '10009', kind: 'locality', records: 1 }] } }); return true;
+    }
+  });
+  await page.getByRole('alert').filter({ hasText: 'addresses.json：資料內容不符' }).waitFor();
+  bad = false;
+  await page.getByRole('button', { name: '重試', exact: true }).click();
+  await page.getByRole('link', { name: /雲林縣斗六市.*保竹70號/ }).waitFor();
+  assert.equal(requests.filter(url => url.endsWith('/addresses.json')).length, 2);
+});
+
+test('leaving a national address search discards its delayed region response', async t => {
+  let release, started;
+  const delayed = new Promise(resolve => { release = resolve; });
+  const requested = new Promise(resolve => { started = resolve; });
+  const { page } = await open(t, '#/', async (route, url) => {
+    if (url.pathname === '/regions/10009010.json') { started(); await delayed; await route.continue(); return true; }
+  });
+  await page.getByRole('heading', { name: '全國總覽', exact: true }).waitFor();
+  await page.locator('header').getByRole('searchbox').fill('保竹70號');
+  await page.locator('header').getByRole('button', { name: '搜尋', exact: true }).click();
+  await requested;
+  await page.goBack();
+  await page.getByRole('heading', { name: '全國總覽', exact: true }).waitFor();
+  const response = page.waitForResponse(r => r.url().endsWith('/regions/10009010.json'));
+  release();
+  await response;
+  await page.waitForLoadState('networkidle');
+  assert.equal(new URL(page.url()).hash, '#/');
+  assert.equal(await page.getByRole('heading', { name: '全國總覽', exact: true }).count(), 1);
+});
+
+test('normalized road candidates still match registered address spelling after entering a region', async t => {
+  const intercept = await syntheticAssets(t, f => {
+    for (const region of [f.a, f.b]) for (const row of region.addresses) row.street = row.street.replace('太平路', '台平路');
+    for (const school of f.schools) school.address = school.address.replace('太平路', '台平路');
+    f.rules = JSON.parse(JSON.stringify(f.rules).replaceAll('太平路', '台平路'));
+  });
+  const { page } = await open(t, '#/search?q=臺平路1號', intercept);
+  await page.getByRole('link', { name: '合成縣乙：台平路', exact: true }).click();
+  await page.getByLabel('門牌清單', { exact: true }).getByRole('button', { name: '村里B 台平路1號', exact: true }).waitFor();
+});
+
+test('source exclusions remain visible in prefix searches and do not hide valid same-text registrations', async t => {
+  const { page } = await open(t, '#/search?q=荷苞厝58之3');
+  await page.getByText('來源鄰別為 0，未收錄', { exact: true }).waitFor();
+  assert.doesNotMatch(await page.locator('main').innerText(), /查無已收錄的門牌/);
+  const second = await open(t, '#/search?q=保竹70號', async (route, url) => {
+    if (url.pathname === '/addresses.json') {
+      const data = JSON.parse(fs.readFileSync('dist/addresses.json'));
+      data.excludedAddresses.push({ ...data.excludedAddresses[0], regionCode: '10009010', address: '保竹70號' });
+      await route.fulfill({ json: data }); return true;
+    }
+  });
+  await second.page.getByText('來源鄰別為 0，未收錄', { exact: true }).waitFor();
+  await second.page.getByRole('link', { name: /雲林縣斗六市.*保竹70號/ }).waitFor();
 });
