@@ -1,0 +1,32 @@
+{
+  "addresses": {
+    "filename": "addresses.csv",
+    "cacheDirectory": "taipei-addresses-20261211",
+    "url": "https://data.taipei/api/dataset/b7c8e724-1e98-45ee-a0bd-f3840623ed97/resource/ce76ca0c-7f94-4935-ab47-1d2a41ca2abb/download",
+    "catalogUrl": "https://data.gov.tw/dataset/155472",
+    "downloadDate": "2026-12-11",
+    "date": "2026-12-02",
+    "version": "catalog metadata 2026-12-02; content date unspecified",
+    "sha256": "d9f15cd5e77e19bd21dea5e87876fc140a48248b68c987ce565806effce42beb"
+  },
+  "neighborhoods": {
+    "filename": "neighborhoods.zip",
+    "cacheDirectory": "taipei-neighborhoods-20261211",
+    "url": "https://data.taipei/api/dataset/6d864ede-c482-4f33-bb89-5be19dc772e1/resource/84e357c9-6157-45e7-aaa2-4fb1e3318644/download",
+    "catalogUrl": "https://data.gov.tw/dataset/121424",
+    "downloadDate": "2026-12-11",
+    "date": "2026-09-21",
+    "version": "G97_A_CALIN_P; ZIP member timestamps 2026-09-21",
+    "sha256": "016226cba08080af72bae83bc204448da54dbd9f0dcd292c908de544271ab828"
+  },
+  "villages": {
+    "filename": "村里界_TWD97經緯度.zip",
+    "cacheDirectory": "nlsc-1151126",
+    "url": "https://www.tgos.tw/tgos/VirtualDir/Product/a04697c8-64db-450a-a105-3eb471c45abd/%E6%9D%91%E9%87%8C%E7%95%8C_TWD97%E7%B6%93%E7%B7%AF%E5%BA%A6.zip",
+    "catalogUrl": "https://data.gov.tw/dataset/7438",
+    "downloadDate": "2026-12-11",
+    "date": "2026-11-26",
+    "version": "VILLAGE_NLSC_1151126",
+    "sha256": "7bc55401f57c4e942639b97bfcae4dbfa356de43437c71b30454f773d4ae98cb"
+  }
+}

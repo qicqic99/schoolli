@@ -55,5 +55,14 @@ class ComparisonTests(unittest.TestCase):
         self.assertIsNone(result['uncoveredRate'])
         self.assertIsNone(result['units'][0]['iou'])
 
+    def test_seed_inventory_counts_neighbours_and_keeps_partly_seeded_merged_units(self):
+        units = [{'id': 'a', 'members': ['v:1','v:2']},
+                 {'id': 'b', 'members': ['v:3']}, {'id': 'c', 'members': ['v:4']}]
+        result = m.seed_inventory(units, {'v:1','v:3','v:5'}, {'v:1','v:5'})
+        self.assertEqual(result, {'officialWithoutAddresses': ['v:2','v:4'],
+            'addressesWithoutSeeds': ['v:3'], 'addressesWithoutOfficial': ['v:5'],
+            'missingSeedNeighbors': ['v:2','v:3','v:4'],
+            'partiallySeededUnits': ['a'], 'eligibleUnits': ['a']})
+
 if __name__ == '__main__':
     unittest.main()

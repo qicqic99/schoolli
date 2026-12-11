@@ -91,3 +91,20 @@ def distribution(values):
         return ordered[max(0, ceil(p*len(ordered))-1)] if ordered else None
     return {'count': len(ordered), 'min': rank(0), 'q1': rank(.25),
             'median': rank(.5), 'q3': rank(.75), 'max': rank(1)}
+
+
+def seed_inventory(units, address_keys, seed_keys):
+    """Count absent seeds per neighbourhood; admit merged units with any seed."""
+    official_keys = {key for unit in units for key in unit['members']}
+    partial, eligible = [], []
+    for unit in units:
+        members = set(unit['members'])
+        if members & seed_keys:
+            eligible.append(unit['id'])
+            if members-seed_keys:
+                partial.append(unit['id'])
+    return {'officialWithoutAddresses': sorted(official_keys-address_keys),
+            'addressesWithoutSeeds': sorted(address_keys-seed_keys),
+            'addressesWithoutOfficial': sorted(address_keys-official_keys),
+            'missingSeedNeighbors': sorted(official_keys-seed_keys),
+            'partiallySeededUnits': sorted(partial), 'eligibleUnits': sorted(eligible)}
