@@ -33,10 +33,18 @@ async function open(t, hash = '#/', intercept) {
   await page.goto(origin + '/' + hash);
   return { page, requests };
 }
+async function enterOverviewRegion(page, keyboard = false) {
+  for (const node of [page.getByRole('table', { name: '各縣市收錄狀態' }).getByRole('button', { name: '雲林縣', exact: true }),
+    page.getByRole('region', { name: '雲林縣鄉鎮市區' }).getByRole('button', { name: '斗六市', exact: true }),
+    page.getByRole('link', { name: '進入斗六市', exact: true })]) {
+    if (keyboard) { await node.focus(); await page.keyboard.press('Enter'); }
+    else await node.click();
+  }
+}
 test('HTTP overview loads only overview assets within the 500 KB gzip budget', async t => {
   const { page, requests } = await open(t);
   await page.getByRole('heading', { name: '全國總覽', exact: true }).waitFor();
-  await page.getByRole('link', { name: '斗六市', exact: true }).waitFor();
+  await page.getByRole('table', { name: '各縣市收錄狀態' }).waitFor();
   await page.evaluate(() => document.fonts.ready);
   const paths = [...new Set(requests.map(url => new URL(url).pathname))].filter(path => !path.endsWith('.woff2'));
   assert.ok(paths.includes('/coverage.json'));
@@ -60,12 +68,12 @@ test('direct region URL shows its name and source versions; search URL restores 
 });
 test('search assets load on first focus only, and selecting a school loads only its county index', async t => {
   const { page, requests } = await open(t);
-  await page.getByRole('link', { name: '斗六市', exact: true }).waitFor();
+  await page.getByRole('table', { name: '各縣市收錄狀態' }).waitFor();
   await page.getByRole('searchbox').focus();
   await page.getByText('搜尋已就緒', { exact: true }).waitFor();
   for (const file of ['schools.json', 'villages.json', 'addresses.json']) assert.equal(requests.filter(url => url.endsWith('/' + file)).length, 1);
   assert.equal(requests.filter(url => url.includes('/school-districts/')).length, 0);
-  await page.getByRole('link', { name: '斗六市', exact: true }).click();
+  await enterOverviewRegion(page);
   await page.getByRole('heading', { name: '斗六市', exact: true }).waitFor();
   await page.getByLabel('搜尋學校').fill('鎮東國小');
   await page.getByRole('button', { name: '選定學校', exact: true }).click();
@@ -84,9 +92,9 @@ test('failed region load has progress, reason and retry; cached region remains u
   await page.getByRole('button', { name: '重試', exact: true }).click();
   await page.getByRole('heading', { name: '斗六市', exact: true }).waitFor();
   await page.getByRole('link', { name: '全國總覽', exact: true }).click();
-  await page.getByRole('link', { name: '斗六市', exact: true }).waitFor();
+  await page.getByRole('table', { name: '各縣市收錄狀態' }).waitFor();
   await page.context().setOffline(true);
-  await page.getByRole('link', { name: '斗六市', exact: true }).click();
+  await enterOverviewRegion(page);
   await page.getByRole('heading', { name: '斗六市', exact: true }).waitFor();
   assert.equal(requests.filter(url => url.endsWith('/regions/10009010.json')).length, 2);
 });
@@ -192,9 +200,9 @@ test('navigation adds history while view preferences replace it, and defaults st
   await page.getByRole('link', { name: '全國總覽', exact: true }).click();
   await page.getByRole('heading', { name: '全國總覽', exact: true }).waitFor();
   const overviewCount = await page.evaluate(() => history.length);
-  await page.getByLabel('收錄狀態').selectOption('collected');
+  await page.getByLabel('收錄狀態', { exact: true }).selectOption('collected');
   await page.waitForURL(/status=collected/);
-  await page.getByLabel('排序').selectOption('name');
+  await page.getByLabel('排序', { exact: true }).selectOption('name');
   await page.waitForURL(/sort=name/);
   assert.equal(await page.evaluate(() => history.length), overviewCount);
   await page.getByRole('searchbox').fill('文化里');
@@ -322,14 +330,14 @@ test('village and audit filters keep Douliu counts, conditional answers and othe
   assert.match(await card.innerText(), /重光國小/);
 });
 
-async function syntheticAssets(t, mutate = () => {}, transform = value => value) {
+async function syntheticAssets(t, mutate = () => {}, transform = value => value, selectRegions = regions => regions) {
   const path = require('node:path');
   const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'region-browser-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const f = await require('./site-indexes/fixtures.cjs').prepare(dir, mutate);
   const outputDir = path.join(dir, 'site');
   await require('../scripts/build-site-indexes.cjs').runBuild({
-    regions: f.regions, rulesPaths: [f.rulesPath], outputDir,
+    regions: selectRegions(f.regions), rulesPaths: [f.rulesPath], outputDir,
     schoolDirectoryPath: f.schoolDirectoryPath, schoolDirectorySha256: f.schoolDirectorySha256,
     allowSynthetic: true, administrationExtraPath: 'test/fixtures/administration-extra.json',
   });
@@ -836,7 +844,7 @@ test('desktop school-first view keeps its controls and school doorplate beside t
 
 test('homepage self-hosts only the font slices needed by its visible text', async t => {
   const { page, requests } = await open(t);
-  await page.getByRole('link', { name: '斗六市', exact: true }).waitFor();
+  await page.getByRole('table', { name: '各縣市收錄狀態' }).waitFor();
   await page.evaluate(() => document.fonts.ready);
   const fonts = [...new Set(requests.filter(url => /\.woff2$/.test(url)))];
   assert.ok(fonts.length > 0, 'Noto Sans TC loads from the published site even when a system copy exists');
@@ -875,7 +883,7 @@ test('failed hosted font requests fall back to system glyphs and leave navigatio
   const { page } = await open(t, '#/', async (route, url) => {
     if (url.pathname.endsWith('.woff2')) { failedFonts++; await route.abort(); return true; }
   });
-  await page.getByRole('link', { name: '斗六市', exact: true }).waitFor();
+  await page.getByRole('table', { name: '各縣市收錄狀態' }).waitFor();
   await page.evaluate(() => document.fonts.ready);
   assert.ok(failedFonts > 0);
   const fonts = await renderedHeadingFonts(page);
@@ -883,8 +891,7 @@ test('failed hosted font requests fall back to system glyphs and leave navigatio
   const title = page.getByRole('heading', { name: '臺灣學區里鄰地圖', exact: true });
   assert.equal(await title.isVisible(), true);
   assert.ok((await title.boundingBox()).width > 100);
-  await page.getByRole('link', { name: '斗六市', exact: true }).focus();
-  await page.keyboard.press('Enter');
+  await enterOverviewRegion(page, true);
   await page.getByRole('tab', { name: '門牌', exact: true }).focus();
   await page.keyboard.press('Enter');
   await page.getByRole('tabpanel', { name: '門牌', exact: true }).waitFor();
@@ -1151,4 +1158,185 @@ test('source exclusions remain visible in prefix searches and do not hide valid 
   });
   await second.page.getByText('來源鄰別為 0，未收錄', { exact: true }).waitFor();
   await second.page.getByRole('link', { name: /雲林縣斗六市.*保竹70號/ }).waitFor();
+});
+
+test('overview county table reports snapshot totals, gaps and filters without adding visits', async t => {
+  const { page } = await open(t);
+  const table = page.getByRole('table', { name: '各縣市收錄狀態' });
+  await table.waitFor();
+  assert.match(await page.locator('main').innerText(), /22 縣市.*368 鄉鎮市區.*已收錄 20 鄉鎮市區/);
+  assert.equal(await table.locator('tbody tr').count(), 22);
+  assert.match(await table.getByRole('row').filter({ hasText: '金門縣' }).innerText(), /TM2 119.*學區公告不以鄰劃分/s);
+  assert.match(await table.getByRole('row').filter({ hasText: '雲林縣' }).innerText(), /已收錄.*115/s);
+  const visits = await page.evaluate(() => history.length);
+  await page.getByLabel('收錄狀態', { exact: true }).selectOption('collected');
+  await page.waitForURL(/status=collected/);
+  assert.equal(await table.locator('tbody tr').count(), 1);
+  await page.getByLabel('排序', { exact: true }).selectOption('name');
+  await page.waitForURL(/sort=name/);
+  assert.equal(await page.evaluate(() => history.length), visits);
+  await page.reload();
+  await table.waitFor();
+  assert.equal(await table.locator('tbody tr').count(), 1);
+});
+
+test('overview table opens county and town card, restores history and enters the selected region', async t => {
+  const { page, requests } = await open(t);
+  await page.getByRole('button', { name: '雲林縣', exact: true }).click();
+  await page.waitForURL(/county=10009$/);
+  const towns = page.getByRole('region', { name: '雲林縣鄉鎮市區' });
+  await towns.getByRole('button', { name: '斗六市', exact: true }).click();
+  await page.waitForURL(/town=10009010/);
+  const card = page.getByRole('region', { name: '鄉鎮市區說明' });
+  await card.waitFor();
+  assert.match(await card.innerText(), /40 村里.*835 登記里鄰.*56,579 筆/s);
+  assert.match(await card.innerText(), /14 所國小.*5 所國中/s);
+  assert.match(await card.innerText(), /115 學年度.*2026-01-19.*2026-09-01.*VILLAGE_NLSC_1151126/s);
+  assert.equal(requests.filter(url => /\/regions\/|\/schools.json|\/villages.json|\/addresses.json/.test(url)).length, 0);
+  await page.reload(); await card.waitFor();
+  await page.goBack(); await towns.waitFor();
+  assert.equal(await card.count(), 0);
+  await page.goForward(); await card.waitFor();
+  await card.getByRole('link', { name: '進入斗六市', exact: true }).click();
+  await page.getByRole('heading', { name: '斗六市', exact: true }).waitFor();
+});
+
+test('overview map has keyboard county and town selection, uncollected reasons and no package requests', async t => {
+  const { page, requests } = await open(t);
+  const map = page.getByRole('group', { name: '收錄地圖' });
+  const county = map.getByRole('button', { name: '雲林縣，已收錄', exact: true });
+  await county.focus(); await page.keyboard.press('Enter');
+  await page.waitForURL(/county=10009$/);
+  const town = map.getByRole('button', { name: '斗六市，已收錄', exact: true });
+  await town.focus(); await page.keyboard.press('Space');
+  await page.getByRole('region', { name: '鄉鎮市區說明' }).waitFor();
+  assert.equal(await town.getAttribute('aria-pressed'), 'true');
+  const cardBox = await page.getByRole('region', { name: '鄉鎮市區說明' }).boundingBox();
+  const coastBox = await map.getByRole('button', { name: '水林鄉，已收錄', exact: true }).boundingBox();
+  assert.ok(coastBox.y + coastBox.height < cardBox.y, 'the card must not obscure selectable towns');
+  await page.goto(origin + '/#/?county=09020&town=09020010');
+  const card = page.getByRole('region', { name: '鄉鎮市區說明' });
+  await card.waitFor();
+  assert.match(await card.innerText(), /尚未收錄.*TM2 119.*學區公告不以鄰劃分/s);
+  assert.equal(await card.getByRole('link').count(), 0);
+  const islandCard = await card.boundingBox();
+  for (const button of await map.getByRole('button').all()) {
+    const box = await button.boundingBox();
+    assert.ok(box.y + box.height < islandCard.y, 'island county zoom keeps every town above the card');
+  }
+  assert.equal(requests.filter(url => /\/regions\//.test(url)).length, 0);
+});
+
+test('overview navigation prompts search until a collected town is selected, then opens each angle', async t => {
+  const { page } = await open(t);
+  const nav = page.getByRole('navigation', { name: '總覽導覽' });
+  await nav.waitFor();
+  const count = await page.evaluate(() => history.length);
+  await nav.getByRole('button', { name: '門牌', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await page.getByText('先搜尋，或在地圖、狀態表選擇已收錄的鄉鎮市區', { exact: true }).waitFor();
+  assert.equal(await page.getByRole('searchbox').evaluate(el => el === document.activeElement), true);
+  assert.equal(new URL(page.url()).hash, '#/');
+  assert.equal(await page.evaluate(() => history.length), count);
+  for (const [label, query] of [['學校', ''], ['門牌', '?lens=address'], ['村里', '?lens=area'], ['核對', '?lens=audit']]) {
+    await page.goto(origin + '/#/?county=10009&town=10009010');
+    await nav.getByRole('button', { name: label, exact: true }).click();
+    await page.waitForURL('**/#/r/10009010' + query);
+    await page.getByRole('heading', { name: '斗六市', exact: true }).waitFor();
+  }
+});
+
+test('overview desktop uses blue coverage roles, selected outlines and table-map split with synthetic partial coverage', async t => {
+  const { page } = await open(t, '#/', await syntheticAssets(t, () => {}, value => value, regions => regions.slice(0, 1)));
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  const table = page.getByRole('table', { name: '各縣市收錄狀態' });
+  const map = page.getByRole('group', { name: '收錄地圖' });
+  await table.waitFor();
+  const partial = map.getByRole('button', { name: '合成縣，部分收錄', exact: true });
+  const none = map.getByRole('button', { name: '臺北市，尚未收錄', exact: true });
+  const fills = await Promise.all([partial.locator('path').last(), partial.locator('path').first(), none.locator('path').first()].map(node => node.evaluate(el => getComputedStyle(el).fill)));
+  assert.equal(fills[0], 'rgb(28, 78, 143)');
+  assert.notEqual(fills[1], fills[0]); assert.notEqual(fills[2], fills[1]);
+  assert.ok(fills.every(fill => fill !== 'rgb(240, 179, 35)'));
+  const tbox = await table.boundingBox(), mbox = await map.boundingBox();
+  assert.ok(tbox.x + tbox.width <= mbox.x, 'table and map sit beside each other');
+  await partial.focus();
+  assert.notEqual(await partial.evaluate(el => getComputedStyle(el).outlineStyle), 'none');
+  await page.keyboard.press('Enter');
+  const town = map.getByRole('button', { name: '甲，已收錄', exact: true });
+  await town.focus(); await page.keyboard.press('Enter');
+  await page.getByRole('region', { name: '鄉鎮市區說明' }).waitFor();
+  assert.equal(await town.getAttribute('aria-pressed'), 'true');
+  assert.equal(await town.locator('path').first().evaluate(el => getComputedStyle(el).stroke), 'rgb(240, 179, 35)');
+  assert.match(await town.textContent(), /✓/);
+});
+
+test('overview column sorting is reversible, shareable and preserves keyboard focus without adding visits', async t => {
+  const { page } = await open(t);
+  const table = page.getByRole('table', { name: '各縣市收錄狀態' });
+  await table.waitFor();
+  const count = await page.evaluate(() => history.length);
+  const sort = table.getByRole('button', { name: '依公告學年度排序', exact: true });
+  await sort.focus(); await page.keyboard.press('Enter');
+  await page.waitForURL(/sort=year/);
+  assert.equal(await sort.evaluate(el => el === document.activeElement), true);
+  await page.keyboard.press('Enter');
+  await page.waitForURL(/sort=-year/);
+  assert.match(await table.locator('tbody tr').first().innerText(), /雲林縣/);
+  assert.equal(await table.getByRole('columnheader', { name: '依公告學年度排序' }).getAttribute('aria-sort'), 'descending');
+  assert.equal(await page.evaluate(() => history.length), count);
+  await page.reload(); await table.waitFor();
+  assert.match(await table.locator('tbody tr').first().innerText(), /雲林縣/);
+  await page.getByLabel('收錄狀態', { exact: true }).focus();
+  await page.getByLabel('收錄狀態', { exact: true }).selectOption('partial');
+  await page.getByText('沒有符合收錄狀態的縣市', { exact: true }).waitFor();
+  assert.equal(await page.getByLabel('收錄狀態', { exact: true }).evaluate(el => el === document.activeElement), true);
+});
+
+test('overview rejects malformed coverage statistics and boundary coordinates, then retries', async t => {
+  let bad = true;
+  const { page } = await open(t, '#/?county=10009&town=10009010', async (route, url) => {
+    if (url.pathname === '/coverage.json' && bad) {
+      const payload = JSON.parse(fs.readFileSync('dist/coverage.json'));
+      payload.regions.find(r => r.code === '10009010').statistics.records = -1;
+      await route.fulfill({ json: payload }); return true;
+    }
+  });
+  await page.getByRole('alert').filter({ hasText: 'coverage.json：資料內容不符' }).waitFor();
+  bad = false;
+  await page.getByRole('button', { name: '重試', exact: true }).click();
+  await page.getByRole('region', { name: '鄉鎮市區說明' }).waitFor();
+  const other = await open(t, '#/', async (route, url) => {
+    if (url.pathname === '/boundaries/counties.json') {
+      const payload = JSON.parse(fs.readFileSync('dist/boundaries/counties.json'));
+      payload.counties[0].geometry.coordinates[0][0][0] = ['bad', 25];
+      await route.fulfill({ json: payload }); return true;
+    }
+  });
+  await other.page.getByRole('alert').filter({ hasText: 'boundaries/counties.json：資料內容不符' }).waitFor();
+});
+
+test('overview invalid selections return to defaults and excluded source records are absent from card totals', async t => {
+  const { page, requests } = await open(t, '#/?status=collected&sort=-year&county=99999');
+  await page.getByText('連結中的項目在目前資料版本找不到', { exact: true }).waitFor();
+  assert.equal(new URL(page.url()).hash, '#/');
+  assert.equal(await page.getByRole('table', { name: '各縣市收錄狀態' }).locator('tbody tr').count(), 22);
+  for (const query of ['status=unknown', 'sort=unknown']) {
+    await page.goto(origin + '/#/?' + query);
+    await page.getByText('連結中的項目在目前資料版本找不到', { exact: true }).waitFor();
+    assert.equal(new URL(page.url()).hash, '#/');
+  }
+  await page.goto(origin + '/#/?county=10009&town=10009070');
+  const card = page.getByRole('region', { name: '鄉鎮市區說明' }); await card.waitFor();
+  assert.match(await card.innerText(), /收錄門牌 13,252 筆/);
+  assert.equal(requests.filter(url => /\/regions\//.test(url)).length, 0);
+});
+
+test('overview search focus remains visible against the blue header', async t => {
+  const { page } = await open(t);
+  await page.getByRole('table', { name: '各縣市收錄狀態' }).waitFor();
+  const search = page.getByRole('searchbox');
+  await search.focus();
+  const style = await search.evaluate(el => ({ outline: getComputedStyle(el).outlineColor, background: getComputedStyle(el.closest('header')).backgroundColor }));
+  assert.ok(contrast(style.outline, style.background) >= 3, 'focus outline contrasts with the surrounding header');
 });

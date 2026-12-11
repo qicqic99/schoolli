@@ -17,7 +17,7 @@ function select(label, key, choices, params, update) {
 export function overviewControls(params, update) {
   return [
     select('收錄狀態', 'status', [['all', '全部'], ['collected', '已收錄'], ['partial', '部分收錄'], ['uncollected', '尚未收錄']], params, update),
-    select('排序', 'sort', [['code', '行政區代碼'], ['name', '名稱']], params, update),
+    select('排序', 'sort', [['code', '行政區代碼'], ...[['name', '名稱'], ['status', '收錄狀態'], ['year', '公告學年度'], ['count', '已收錄區數'], ['reasons', '缺口原因']].flatMap(([key, label]) => [[key, label + ' ↑'], ['-' + key, label + ' ↓']])], params, update),
   ];
 }
 export function regionControls(data, params, update) {
