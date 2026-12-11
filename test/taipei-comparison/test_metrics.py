@@ -87,5 +87,14 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual([r['iou'] for r in result['units']],[.375,.25])
         self.assertEqual([r['symmetricDifferenceArea'] for r in result['units']],[10,12])
 
+    def test_different_estimated_neighbours_overlap_is_removed_inside_one_merged_unit(self):
+        unit = {'id':'a','members':['v:1','v:2'],'geometry':box(0,0,10,10)}
+        result = m.compare([unit],{'v:1':box(0,0,6,10),'v:2':box(4,0,10,10)},box(0,0,10,10))
+        self.assertEqual(result['officialMultiCoverageArea'],0)
+        self.assertEqual(result['estimatedMultiCoverageArea'],20)
+        self.assertEqual(result['domainArea'],80)
+        self.assertEqual(result['agreementRate'],1)
+        self.assertEqual(result['units'][0]['iou'],1)
+
 if __name__ == '__main__':
     unittest.main()
