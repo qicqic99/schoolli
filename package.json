@@ -5,7 +5,7 @@
   "description": "臺灣學區里鄰地圖：門牌、里鄰推估與學區查詢，目前收錄斗六市",
   "scripts": {
     "build": "node scripts/build-data.cjs && node scripts/render.cjs",
-    "test": "node --test --test-concurrency=1 test/region-builder.cjs test/district-rules.cjs test/school-directory.cjs test/estimated-neighborhoods.cjs test/citywide-neighborhoods.cjs test/neighborhood-publication.cjs test/citywide-snapshot.cjs && node test/boundary-experiment.cjs && node test/map.cjs",
+    "test": "node --test --test-concurrency=1 test/region-builder.cjs test/district-rules.cjs test/school-directory.cjs test/site-indexes.cjs test/estimated-neighborhoods.cjs test/citywide-neighborhoods.cjs test/neighborhood-publication.cjs test/citywide-snapshot.cjs && node test/boundary-experiment.cjs && node test/map.cjs",
     "experiment:boundaries": "node scripts/experiment-boundaries.cjs",
     "test:boundaries": "node test/boundary-experiment.cjs",
     "export:neighborhoods": "node scripts/build-data.cjs && node scripts/export-neighborhoods.cjs",
@@ -17,7 +17,10 @@
     "test:regions": "node --test test/region-builder.cjs",
     "test:rules": "node --test test/district-rules.cjs test/school-directory.cjs",
     "experiment:taipei": "node scripts/taipei-comparison/cli.cjs run",
-    "test:taipei": "node scripts/taipei-comparison/cli.cjs test"
+    "test:taipei": "node scripts/taipei-comparison/cli.cjs test",
+    "build:indexes": "node scripts/build-site-indexes.cjs",
+    "test:indexes": "node --test test/site-indexes.cjs",
+    "test:administration:raw": "node --test test/administration-extraction.cjs"
   },
   "devDependencies": {
     "jsts": "2.12.1",

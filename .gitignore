@@ -6,3 +6,11 @@ dist/douliu-estimated-neighborhood-artifacts/
 .impeccable/hook.cache.json
 .impeccable/review/
 dist/regions/
+dist/coverage.json
+dist/addresses.json
+dist/villages.json
+dist/schools.json
+dist/announcements/
+dist/school-districts/
+dist/boundaries/
+dist/administration-exceptions.json
