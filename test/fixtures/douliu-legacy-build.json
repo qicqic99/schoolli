@@ -1,0 +1,482 @@
+{
+  "description": "Frozen before ticket 01 from a895660; geometry and registrations only, no school rules.",
+  "cityDataSha256": "c037febf4b345c80c8bbb5e1095563f0d9dba0c6f168121601dda65bee6c9d7f",
+  "stats": {
+    "villages": 40,
+    "neiCount": 835,
+    "paintN": 829,
+    "records": 56579,
+    "coords": 45797,
+    "valid": 44769,
+    "out": 987,
+    "mis": 1546,
+    "ties": 1,
+    "conflicts": 52,
+    "alias": 1
+  },
+  "positionsHash": "e827e1b2039355bfa179b7d9aec4b01ad6e24495736aa50e56aed51ab1da2f3f",
+  "villages": {
+    "三光里": {
+      "geometry": "89c7e8d6dea6abdab0d067682bacf9d0ee463910493eb45a04b0f11f4784da70",
+      "sites": "b7d50a14fe6bf7985a5b1c922b3250a23d04466b898dc40082b46a03854e208d",
+      "cells": "d1d5df9141910bfb0bc22407ed00a570d51cb0d87087deacba1511f2249c2209",
+      "edges": "06dda253ec712e8c47e3f249e3671944a1d750e8e5cd8ca0372b1fb9cdded485",
+      "labels": "87a2b593ae46331c8278dd6451e7446739f639dc514aaa2245a7a284700ba868",
+      "neighborhoods": "e1330a9fe8a1883cb0bdc41e4fb5d25cf1c4fcd4c48b2c360d6da717513e1e4e",
+      "box": "787c67133c4b6c1c4d0b90f433def24157789cbd3b16d137b0914853a387128b",
+      "records": 244,
+      "registrations": 244
+    },
+    "三平里": {
+      "geometry": "66f6e9d66df99e71e38f81d87982ffc52f36f0b642adfebd85193cc2780c556f",
+      "sites": "010beba07e1b55d54f2fc4c68f7ea87321169f81edea214d8f6b38d090b24a24",
+      "cells": "3f41a58bc38c67cee2cbc52efc5c9e8c4c606ab436336eb23a8417458bfd523d",
+      "edges": "5fd308c8b5651b888beb675180006ed538ac213e12d53a2079fbb37c1ed0c3f5",
+      "labels": "dd772622dce5ba592cdf91c1b31f81eac3dc49a241d28c8466324d9f0ecea27b",
+      "neighborhoods": "ccc72dfbc0a1fc67cabc4a3e771bcf51fd437abb12f79bc1a79faeea76fd486a",
+      "box": "ba84c8bd3996916fce02ccd98b00a28fe4069cdaa8eb88d772376d8c8595775e",
+      "records": 3606,
+      "registrations": 2235
+    },
+    "中和里": {
+      "geometry": "e2752141ce3d6734aaeb78d485bf2a3fb38a8f050854a3e117cf76873315ec35",
+      "sites": "d937225c47b7c1f005b4ac0e0757518b4730f21414c150488a203675f349540b",
+      "cells": "b80204c4ab03f324d30c1ebbf0805784c607d871fe50955c601019eeee4fa4a4",
+      "edges": "2811a8f3ed8438aa0c7615e48f8206a4cb57f308622c80930902dc734bb0388a",
+      "labels": "c2e1f900fb937cfc8114e9ca225a7f28326fdef226f0228cd3de5cd5caacb2c9",
+      "neighborhoods": "2f4f3f6465b54e526fa88619a8d2398428887dc01421085f641419fda5509b49",
+      "box": "e3bd5f501d2670b490435b6dd7278b21e63df023813d4c2f06314aa936bd2446",
+      "records": 604,
+      "registrations": 546
+    },
+    "久安里": {
+      "geometry": "c8aebe4d946c76d3b00b3f8c229ca51b4ff405575c0204ec86e4633ea4de6fa5",
+      "sites": "b1065aaf35ea901eb9f56d14e79ba5b48d74927360b9807c6049d82f70123079",
+      "cells": "b75066735716ae3c0c975deb5bea17afd6c711e79369f48f6d0d2b35114e40bd",
+      "edges": "58fd74c721a19bd0f86492f58f34771392c9caa095bf2dc6602eb2150277eeab",
+      "labels": "7426fcbc6b36ef865885875d88282b85322fc384a108bd04cfbe04e3bb3f0779",
+      "neighborhoods": "fd827f7c830e956e37ad3fb5b166b0b6379fd439549589cf735ffa11ac6f8124",
+      "box": "933da73c0e779bfe0d3c44da21a561e1c2df05c484b9ecf213d766b51779401e",
+      "records": 1254,
+      "registrations": 1183
+    },
+    "仁愛里": {
+      "geometry": "6cba59a9f2628ceabd822c87d5f613c4ba9a8e9ec039fdc5a66e48b65f74ca2c",
+      "sites": "7a84dd7525d8ea71fcd302c10d1be9eb050bd6e6a2ac617a276a4db3652bfd97",
+      "cells": "be4544711265a58799fcd1363c6cb59bbab46bd196088a7251092ed4036e05eb",
+      "edges": "5faf809c08be2f309d9a2208d6df5f85591630cc094543c89f989312e2d3130d",
+      "labels": "17fc76296ac8817e521a4622a2a5d6ea9c73c612c0ae77976f0d830227a08aae",
+      "neighborhoods": "2f4f3f6465b54e526fa88619a8d2398428887dc01421085f641419fda5509b49",
+      "box": "3ab79c6c48698be9de3c27cef560d43fcdc7c2559ee186b129ef83bf435560ce",
+      "records": 799,
+      "registrations": 636
+    },
+    "保庄里": {
+      "geometry": "cc57185fc9fcae6c9d6cdaf4b095362076272ae9c5bf985ee378515207abc7e7",
+      "sites": "51e6138b32a609a8bea730f606d94aee6d31034858ea26e13fd4b07588792af7",
+      "cells": "8fe387f517fdb90a3cceceed7e75122ef35eb021d65d8b3712989e69a67f6d59",
+      "edges": "5326a3f235c093e185efde49466c6faf3ab41f151ef232876b20a618efac710c",
+      "labels": "7c165fc6aaee8f30eff674173e6319c14d07f31d035180e57f3a435645419aae",
+      "neighborhoods": "ab6cf16b6160344f12d9a043415b4c216d7825c1578152f2904de281e82d22bc",
+      "box": "5efc0d650d25c52254b202d0f3f720a6ea1dffea650a419064f483ee1a74970b",
+      "records": 2832,
+      "registrations": 2701
+    },
+    "信義里": {
+      "geometry": "0fe2bfd3ca3a965ce51e928c728be31da1d8322ab6d2aa297ab5bd702acea9e1",
+      "sites": "045809ee78aaa7e7de8c10183f3017857238192f04cf7198dc42501962bec3ee",
+      "cells": "ae0bdc4bc874ce610e605e1a50d5f8a571421da6074af23ac070ce219aa7168a",
+      "edges": "6a839fbef1f838eb88e998428a5c51b097dd917e4247aa7773745c8f81fc0d3c",
+      "labels": "cc248550c91969a20e5db9440b4817366e90821a32e0c538c57413e2c375d9ae",
+      "neighborhoods": "c07779b55e171bdd485a125cbbb2a2b479c9f0d11b5c8f93187ab0c5c6e5a368",
+      "box": "44dbfe1b9a2fedd4f75b98bcc9c5a087c5aea4e55c7ce46089689c1448467223",
+      "records": 1130,
+      "registrations": 539
+    },
+    "光興里": {
+      "geometry": "7f2b46acded1d4ef19defc94688a68fb0b6818ce271d11fc00514dfdf1140385",
+      "sites": "3c2c3d0081b0408708caacc8abee84350b56dbf985a2f8de7097e551c43f2e3b",
+      "cells": "fc29a90d04699c0599e54465cd49342d5dbfbba6eb47f9f75d73bbcdec9f3248",
+      "edges": "abf67d0e27cf07c5b77220650cfe3a726f32a6fb13becc0d83dd12c6ded9ca0e",
+      "labels": "6f0ad7fb967a72214ac020cf7655e9e50965fd2a4002fb80dba896631c7c39fb",
+      "neighborhoods": "eb561ff2c4561786d6dedeedcc0317e3deee57e8e6ac61806bf68d97e8f9f255",
+      "box": "9cfb01e1ab8636529e0ce529df6790844d21386e843ac6d14319aab2a0984184",
+      "records": 765,
+      "registrations": 587
+    },
+    "八德里": {
+      "geometry": "d900ad012134d2bf4fcc1eb5823d2af4fc26c441377d943d2e6bceedcc05a2a0",
+      "sites": "9ba0b41542eefc6004feb04099f9a55f1a97845e5336eca6a132cc11d4e1c9a6",
+      "cells": "360afa32da75208094dc494c3ba2a26c82bd4f8fe0837b06aeffe17619610d5d",
+      "edges": "3089628cdb98250d7b6e5e9d9818108a404e907b3665db18d0531d810f6d1083",
+      "labels": "92196b89e065008d4d6cce4074537bc8ec2e7677c934b8436e669f295c16ab10",
+      "neighborhoods": "d2592aec818c569765bfa500e771578e176f38be15ddf0a61a24fdab79b09876",
+      "box": "152d47747d373dbd663600c1ed96c436b414265fbde084f60ccccad24cad2897",
+      "records": 1788,
+      "registrations": 1548
+    },
+    "公正里": {
+      "geometry": "d6c4aef09ef61357e560a362cfe09a1d44e4350fbcd8ae896b7db2232c5108b7",
+      "sites": "b05eb89a11f33172cd2cc3562af375f89a1895c792133c75bbf2c025f9b1847c",
+      "cells": "91c1611e79fe18d804a62d57ef8133af2a28e585439831c50fd76cab1713c18d",
+      "edges": "9606dec5de4088af532df4a5ed6ae46e9aa31b320433259332ba97ca7bbe2a76",
+      "labels": "7be2671254f419356ff0007a48f4deea18b9ce7e9525e72fdd766443d156dfbb",
+      "neighborhoods": "fadcff8909f6a6d4687415048983fec12fb98e1cbd360a0d8680a91d0d3bcbf4",
+      "box": "0a2a52586e92e181d51068c3aa4f3695ec7638cfc522dfffe4673ab6e99320f5",
+      "records": 2288,
+      "registrations": 1168
+    },
+    "公誠里": {
+      "geometry": "909657b1d25e2f872b16797a0c27a0d667af09722e833dbc6fc8d3549536f2cb",
+      "sites": "d5375e857330b5f51afe7f83a28e99fa2434398bf48812e752535f8727a4f429",
+      "cells": "5aa2eacb14b4638c4e43ce43c429323a011b420923aa0ca3bc23849fddeb21fa",
+      "edges": "eeadbc63481cff349634d2b2d0cc9f32a3d8c2e5f4155c62a6742c6e7e3931ae",
+      "labels": "db7ccba29c8f2e931d2f61ac461120355941819e085d4917f26b4c1441ffa299",
+      "neighborhoods": "d2592aec818c569765bfa500e771578e176f38be15ddf0a61a24fdab79b09876",
+      "box": "460aaf891f2c5029c6c7f83eb59a0b32d41013775bc815ba97a1710f459cc5ec",
+      "records": 1509,
+      "registrations": 1058
+    },
+    "十三里": {
+      "geometry": "582c33c5c9589196d08f9b9967bdb8c91dffedf13fcb2cdde6a3ca2560fd1245",
+      "sites": "0a73311f83a46f8c68fa38a7fdead44bdfa6f5fbeb54fab8c5b24ac6d63863a4",
+      "cells": "1638ca3cb0b4556379897411e0e1bfef3eba1db676ec3aed1fdd3fdf32ca2e76",
+      "edges": "e9471dafaa0bd19b8bfa54dd97e5e08c26003bedd5071d0c9736215ff4de8238",
+      "labels": "9a25b0070a9a3edb9a917396d1885d9c81b605fdc572dea8f08b70980175abc2",
+      "neighborhoods": "e1330a9fe8a1883cb0bdc41e4fb5d25cf1c4fcd4c48b2c360d6da717513e1e4e",
+      "box": "00bf3ce9abaf602ffaeed39e583de556b9f8dfb7c8f3ea4797c4dd771adfa453",
+      "records": 526,
+      "registrations": 526
+    },
+    "嘉東里": {
+      "geometry": "1023e991ccba47797c168c13c3e22f011fcbd8974c1c8a3c8160b416e339bc3c",
+      "sites": "88a02aadc93074db44b9970d429c64cf2c29d597538068375f80509f313de758",
+      "cells": "e11deaa9f02be59f6092ebdab59a06210e5121585dfc6bc27b200a2135309f6e",
+      "edges": "281699561e03ec57be8099bce1edb769703c102b3c2105936c0c30d65464a820",
+      "labels": "5304c901c7feb0c89aa84881ac4d99f8bfd73a8090393d4c098ea3c15b88622f",
+      "neighborhoods": "ef58d7c6937c627ace93d94e1045c06ff884c23bbb9f4aa5c1bb276842be4629",
+      "box": "f56b99c7ae01b87e60dcf6e6520ef4e3a3343238917c1181687a8a3284590b2f",
+      "records": 998,
+      "registrations": 871
+    },
+    "四維里": {
+      "geometry": "5ae9a254518e8b91a523a1c55663080f385c2dbc30b4f55116d92da9b155c93a",
+      "sites": "0f5db849f55b30fbcdb3a2bec605435fd76987635003b2eaeb15f48cce6c9eee",
+      "cells": "d9deb9b17b1834b3882cf85d63af590dd52516af407f8abeed788b6f20648a89",
+      "edges": "e90fcc63bb002ab2e906dbe9ea7a0496cb957494a8eab7ce7e1d348cd85c2635",
+      "labels": "a3a0446ae61661aad488c53de76cc34529b6feaf899e50e849265895603f500d",
+      "neighborhoods": "c8aa3562cf53e860d2bff96611bbd511190e1ba0d75e502cbab10a106f04248e",
+      "box": "03b78957ea293fc711e3ed83f5e79eee0f224884463355611e258d42ef582097",
+      "records": 512,
+      "registrations": 341
+    },
+    "太平里": {
+      "geometry": "3c2e32aca05a96cb2cdc917ff570344a565fda5ec7d9baf5ad4a32bd52432435",
+      "sites": "67cb5142e4847c3c0ec45cb17ebc7e93009bf1a5d492b05de1d4b17005268aa5",
+      "cells": "0c1535eb03b90376b164433ac6716b1ade39360d6e613ec8619401662719415c",
+      "edges": "05faaee3aa3d7ae15ca37edb04f17239637022cb60dd5f0200a589f55e52574a",
+      "labels": "84dc9db020c1d48590d409957e9fc7d6034e00cad55fd9bc6f2d1c22d51c867f",
+      "neighborhoods": "397db166b17b198de79db0e6b31cf193aa4e77f9b695385b7f70e94455f8d01c",
+      "box": "8085df6880310fe6d305a851e26979482ecd703ef7de0e91a449c1fc416b8f2f",
+      "records": 531,
+      "registrations": 431
+    },
+    "崙峯里": {
+      "geometry": "205d311523dea1585535f587c473899acea5c6b24e81fd21d0e49fdfdd4bc48e",
+      "sites": "e8e878601ca9a299818898cbe7cea54d33b8e333de936f6e0f0395d50cd169b8",
+      "cells": "eb15e2a5a1ed2647cf6c7fa81aaf4e477e00c520206100740e19fb24c4040bca",
+      "edges": "7c6276ad5126c09bc906c40c377681666e47f04521c9ad1f39355dcc727913c8",
+      "labels": "654f9e63a32ee42799b4571d0ed1f4daf17c5cbd18c6791481b43200dc9cbbd2",
+      "neighborhoods": "fd827f7c830e956e37ad3fb5b166b0b6379fd439549589cf735ffa11ac6f8124",
+      "box": "5f502748dc48b11c15c4ff6853bf096f92566180ab02eb17b9f7a5ad3b624627",
+      "records": 1377,
+      "registrations": 1342
+    },
+    "忠孝里": {
+      "geometry": "f2cca2a02338a470656f1a8e40db3d58fc187158c6b35b1f248107e516af46c4",
+      "sites": "434e25dc57d849a02195f6680500fbb50257a1b0567d5e33aec4e7f1adb79983",
+      "cells": "e069b1b06b8bad853c79851231a5fcd61dfffaa383839e40c60bf0c9c6844896",
+      "edges": "90fe5952dcead63a1417256bba298a485729bdfbd68de38547cea1b8b4b7a637",
+      "labels": "dab14af66c7239f0deb8893cde3341a975c0aba1607978ffa98b9f3c9f993f63",
+      "neighborhoods": "d2592aec818c569765bfa500e771578e176f38be15ddf0a61a24fdab79b09876",
+      "box": "f7d219643aa48a764365a1290adb6515d05069dfccee41dcb957c4e51200c7c9",
+      "records": 1005,
+      "registrations": 865
+    },
+    "成功里": {
+      "geometry": "8ac9938f41931b433c62f830eb308a4deb3b7b423e42273e09b851841d879944",
+      "sites": "5002ecff7e81cfaf5f5c16ae6f782e766272fb4cf3312d9e9e8b54782a6801d0",
+      "cells": "fe5ecddcd0fae9a5653748d8c94a6433a9517441fa97345c036583ec608c3094",
+      "edges": "aa971cb2ddd36e8a9fae460058fb99f47f4d246975fe34bf1a185a58c6c95010",
+      "labels": "6eedd8596655c23b69d4145f45327ed725f12d0a985cecbcb6c05f4c7318935b",
+      "neighborhoods": "3ee54cecb3251bfc37a7fdd8f205bf91df98b827b7f92f353115d06cbaac380c",
+      "box": "e3860bf93d4aaeebf6555423b2620747e4bb143963d17673e90ca90e8ec2e4a8",
+      "records": 1502,
+      "registrations": 1211
+    },
+    "文化里": {
+      "geometry": "4cfed1badd7836bf90278f480f07ba96585f4b04e7c4927f3e64b9c66fabb122",
+      "sites": "ca60ad29494c632a009c9a54517f5b82966cb7e6e42366683cd81f4e4a7591ea",
+      "cells": "0466398249f3ea7cd74e82d6925763364a7321fe16ffe9b8987d532d2fb79a34",
+      "edges": "69fb4adf49bd287f3e3118e9849468ce44e5119e2b7f19f64547c38b921d6032",
+      "labels": "993a0bb5d0e6fa99c3d8741af0b67cb47efb3f9c918b133b242f266f6b14c1d5",
+      "neighborhoods": "d2592aec818c569765bfa500e771578e176f38be15ddf0a61a24fdab79b09876",
+      "box": "2ad255003b2dcc0314bdd3233be9eab65b2aa9fcacee691a808ead3f5d62a1df",
+      "records": 1269,
+      "registrations": 1000
+    },
+    "明德里": {
+      "geometry": "dc5bfde049693cfb5a334e79f88a39606f44adf034535fe6d42b130a135209b1",
+      "sites": "c929fe4cd3a341cb245b36822a7b55638ae627bf420f5c54db6d24b75340fc6f",
+      "cells": "4ba43435ff742bae2fc654f5a059c8e6f5f732e70f395da279094f999c1096f7",
+      "edges": "11374d2900975902b72e0555597fb21f8499dc45f776fb895c885e3ae1f231bb",
+      "labels": "eb45f779447b3e548669695dc7915fc0607f3f10140a59cf2e23e9690121e9b9",
+      "neighborhoods": "588e3e2e0a37aeab2fbf3c7e84466103ea90aa22b138a8468a4c750fd78eac57",
+      "box": "15f1d95fe21a5afb0cc7ffee83c93766aeadce49e5a5f48c90ccd3c15edf0bea",
+      "records": 2012,
+      "registrations": 1810
+    },
+    "林頭里": {
+      "geometry": "0b6f6c486851d5deafd03c412d3946466d4ccf424af7bcb79cef5220db2e7297",
+      "sites": "2008d10767e92042a4c9d83e0154a2e1c2d3ca4754ff8337ae745d8d21992e38",
+      "cells": "4b2baecd389d7f3b10251324fb72f2b06de663bc83ff52896e9d616d116c60d3",
+      "edges": "61a7ebab09eafafcacf8050d6d8f3118b2b4d15a44cfe757d57e63b974811452",
+      "labels": "d50720ec7cc32778c827848e2c96474aa2bfd7f2f4d34088c5919f06209cf4c7",
+      "neighborhoods": "803f9a69da5c27cc979dd7bfdc7a1ce4ed1f830e5137202020c6237ee8e175c2",
+      "box": "7289f75adecb3c93b4ea47d43d07c28981086cbdaf874dbc61da42ce79aa17ba",
+      "records": 2081,
+      "registrations": 1907
+    },
+    "梅林里": {
+      "geometry": "c4a065f12a2a6448f4b57a130a9ba7554502c7770f17b087904704be5805f986",
+      "sites": "9776d4fb3a209b7ecb38f7557c6f6df9202f01011bae693cbc4f06ac1b7e2ec5",
+      "cells": "dcb81d3b5f8511c933a7c6c733ba984ac684775511c70ef5372fa2ac71047ae6",
+      "edges": "6caeba4ab894f048706bd0f53758789dfcb2334736cc0d6f4c37ac521e20ac55",
+      "labels": "a62af864aed1e39d6cb68392c2358e1aff0c4ff8e3002dfdd61ed146e89c7aaa",
+      "neighborhoods": "2f4f3f6465b54e526fa88619a8d2398428887dc01421085f641419fda5509b49",
+      "box": "60d9bd0cd980bf766d94e1a23f89a6625e4d582c51b105a08ddeaee593cd66fd",
+      "records": 893,
+      "registrations": 889
+    },
+    "榴中里": {
+      "geometry": "69423440fb2387abaaa5bcc51d6743106f7789891ce4e6364e639a83fdded235",
+      "sites": "b8861e0c2ac83bd17ebb1928d949f0679393f57bc57d28818ffea18291821052",
+      "cells": "548769aa16a3475703ceb8c011446fb7af752da4582394c9acaa89ce1066da46",
+      "edges": "3c368e64a704eb6c3c1d996a9fd86e136c3c24637732ea63032b439affcb7ba7",
+      "labels": "ad29f92032da06b595aca655b023ed2b96848cf68d639562664fd565a7fa46a7",
+      "neighborhoods": "282ce608cc55dd02654d6cf277afd460172b08417143a1518e8ad991eb0265ea",
+      "box": "19f6f55cedb3e771d998dc9fb2818a9b5dae3ad0c177c4895e199b0f38e360ce",
+      "records": 2756,
+      "registrations": 2445
+    },
+    "榴北里": {
+      "geometry": "910c01ae4b312b0c2f208aa34edc777d96d080d14b8f084e03e2fdaf7f630e56",
+      "sites": "cf5afdd2718ee80348d7c2d0eeb44f15f768bf5402df0b375599274a9b50bb9e",
+      "cells": "35698016c19f6ce8ee154334c1b942a77ed1412a9317c472d5aa3c6413707323",
+      "edges": "bb4236e24315bb0e3aadb99075241b5af769d7d66dc402cbd80e4da08eda4de8",
+      "labels": "b5e78e27e90fac59a73f74f61ada2d3f78da411e13613b9394ba4bed9402b22c",
+      "neighborhoods": "ef58d7c6937c627ace93d94e1045c06ff884c23bbb9f4aa5c1bb276842be4629",
+      "box": "d3a78e24206b5c2ab035b65fbb32e95cab9907fb01fffb6cf2be3dafa1a87853",
+      "records": 512,
+      "registrations": 493
+    },
+    "榴南里": {
+      "geometry": "5ea13bb7beed7170bcae92f482d6f1edf4ca6a8c1a317ff2aeb99a176ba076ca",
+      "sites": "525e355dd825887adc3b980e035bf0bd0103ed537a86c74f49d2cb967a039f38",
+      "cells": "031d83f1857e808e04ae00593defaa6ecef02fdbc361873e2dbaaec99554d651",
+      "edges": "0b0cb16bd6b79887cec72c8ba6a54096f292f8631d6eef00164d2f5ad0ad6488",
+      "labels": "4adc0d6c6683a96b96c5bcd84741bca78ef9972e71f6dd7fbd72f291420ead80",
+      "neighborhoods": "eb561ff2c4561786d6dedeedcc0317e3deee57e8e6ac61806bf68d97e8f9f255",
+      "box": "516bcbc812d9ae2a5598ba716241506f8cb8389e528666586a005cc3b195aded",
+      "records": 1337,
+      "registrations": 1229
+    },
+    "正心里": {
+      "geometry": "d13bc82207396b9c857979fa411fa1b639dea367ddf02b56dfa82d12a5528442",
+      "sites": "4e4e4cdf88b6b4716245df9aa0f4d4ca6bccf929e105b6e6c16cdaf843ff5354",
+      "cells": "f8fe6624d7d3841878b7c1db401a58715a3ae3bd88337ce95b2a9f44d6ba1058",
+      "edges": "5fc33ba954ec4eebde6fcfee8c16ef436a66af0cc986f9a009c0dc162bf78f62",
+      "labels": "3347d98aa619dec7725d07c09db9c6d734fd7efa84ef77f4970615d4637052bc",
+      "neighborhoods": "c94747afa847f98b263eca5299b28438181251bdd86c930a56c2e16f685c4294",
+      "box": "87dc150a5868ade95d06e1380a55db4520d3e21cce185d92d87d410756e12db5",
+      "records": 1248,
+      "registrations": 1052
+    },
+    "江厝里": {
+      "geometry": "2db2af1c69dae0beb276083e77cf78c76676bddae747b7948f2cc17cc1bf5fbd",
+      "sites": "34cb8472945a6d2f4e075dea20bdd2e589304f5655bb0470b0ae20e33a4c84e3",
+      "cells": "0270d3fff03073b09b676251a1e4e70b7448bbf784379456075699f2eb08a674",
+      "edges": "404c612a8906851e32c1406998b48a8898d144df9fa7c139820c3308b312b78b",
+      "labels": "e2e55974413199de317794a2eb69939661020a0b7b03dac1d5ff197bb8ce2de9",
+      "neighborhoods": "20092e54608c69908e715df551f1792c7bd7a508b65cd62232ab42dd3389fcd6",
+      "box": "a63b187a55a2cb8be1a1e9cb0e252bcb897a22cd1498f2e152feb89040f01306",
+      "records": 1066,
+      "registrations": 767
+    },
+    "湖山里": {
+      "geometry": "0d4a356b2c3764998ccae64e48f824f7291223f0641478371a632d92ee58f92e",
+      "sites": "3b9d4411aab75a39c8e8911136089f6da41455b075c3ddca4cf1cf95bb8a835a",
+      "cells": "a1d421f563434fd86c4928ccd7b575db4d3ee7373af2a89f980ff989c3b12ec1",
+      "edges": "aa0155be7032b05f07274525cd16f0958537a8bc2e0e58733fa336957e409ed2",
+      "labels": "41f02427e9c1ac2d09b335c77961dfe0d7a4429234aa17dae8cef4c537574385",
+      "neighborhoods": "c07779b55e171bdd485a125cbbb2a2b479c9f0d11b5c8f93187ab0c5c6e5a368",
+      "box": "1a6a9a40ccb4939c8398ddd63e1c010b7065c9369404ace8ab4ed9670dfb63b0",
+      "records": 644,
+      "registrations": 592
+    },
+    "溝埧里": {
+      "geometry": "c9c198acc39f22676339e113492fa4adcc27189e116c8013a8e00d669d768ed6",
+      "sites": "427451a685a88e195035464cec6754bf0c8c94f44afa59fec519f466a75a5943",
+      "cells": "c0589344c03e137329d4dff64f416d24ac5f9bea49ec3934496c590545ca441c",
+      "edges": "2eddc598e41f81c130d8be3819376e1470c4122e603332c199871da5ed79d40b",
+      "labels": "8f34dc5cb0a39652a8309dae47f9cd4bd3e20f30e38f62b431113816a27a43f6",
+      "neighborhoods": "ef58d7c6937c627ace93d94e1045c06ff884c23bbb9f4aa5c1bb276842be4629",
+      "box": "f78c7f058eb65e0881f11c8d233f04d516e10deff7eadabd8bf5f576f30afe3f",
+      "records": 344,
+      "registrations": 344
+    },
+    "溪洲里": {
+      "geometry": "1831daee6ecdc68e0201a919e816a4c495e08f84151cc0419ac0a69941be7893",
+      "sites": "b0c0c5aee12e140af9152e7eb2855f8484861328e839e645043aeffcfd282c7e",
+      "cells": "5643ff9e37b3b5f952399f0974ed079f444c642c385b868da6e46c137d2db734",
+      "edges": "1ac0623fc0774d9fb5bd52fd76856a0a0cc99511f54992aca2fdba507a62a789",
+      "labels": "1390afc40865b931403eeb7f46d4e5ae1ca5292f201ddf19444c0785052c09e6",
+      "neighborhoods": "ebda43c0ca7bab4c6b235bede1b8d289a4181c5bbe556cf1af17979956289a7b",
+      "box": "78162bd5eb5012eb86f9e93a0dea08133c96a92dca23df30cba9caa561c77e96",
+      "records": 1513,
+      "registrations": 1506
+    },
+    "社口里": {
+      "geometry": "0a4af047c3dcd0179bcbf431c7b81e755ff2a343197736fda56a7215ab302f58",
+      "sites": "5cb052d38b1c1532e0219ef668a8fd0f41ca284910d19f1acabf77bc75278964",
+      "cells": "7c97451a0a23b2fdc94a689dd108135e17901abb2856f885b31b82f32805f5f9",
+      "edges": "bab8e8fcf0788b7287dc6319f314da44ee1cfce9a80e07ba60b338d56054aa2b",
+      "labels": "e0f70c02097fd935bf33716903eb09ec83d334d1f32dab1fdf512d8047763763",
+      "neighborhoods": "8f90d60eb2ced2ac872ae92dd2f6f1d4ee8c3c1254232268d2a2130cc546dc50",
+      "box": "3eb46cf2d416e7029868ce1d9e3294d1112d9be26ebb4fd18d83e1989ba36a47",
+      "records": 1773,
+      "registrations": 1207
+    },
+    "虎溪里": {
+      "geometry": "f540d90039ef8c18ca50ab75b752ffd11882301a5b57ebc89fba62694ae84840",
+      "sites": "8053c75d72f6372c9137b7e8679caac72e0b03d57b75b3676ff43e4fef57d03d",
+      "cells": "b5fbd2946615fb05bee9e45d6fb8d309264151ab4652044163755d519d36da3d",
+      "edges": "11d6ca8caf4a86e1ae9f5143ab747dfb329e5917d2a5fe005988284fc81b6af5",
+      "labels": "9378c17c2a4298d2fdac53b08b5e680b46a7c2f454e47221ebc9b682db8bad1c",
+      "neighborhoods": "aadc144d55ea3543726976153a903552b20741a3381d739c07f85835c1fdbca0",
+      "box": "cd7b3056ce1db4ec9469ff58bd753e5d3b1ebd7b55c883c048911cd5639a0471",
+      "records": 1643,
+      "registrations": 1632
+    },
+    "重光里": {
+      "geometry": "f9813680734ebf910c3bccad67927728f05849ed79c5a00ba4b1480e8168ecbb",
+      "sites": "c745a9a15f42b97276f04637b2c1105acd3b5566dff0ca09bb7f33157da9e9dd",
+      "cells": "6247a44ff95825f4dcf9f9fd036f004b86a4856c2df0cbb67edd58ddd2866aaa",
+      "edges": "7566ada20737ddaaa97c5de11d1a76bd4f6c4db4cc20e7e23e9596d7daf8168e",
+      "labels": "517ddf13b3e229790e5081f68525581706e5e49bf2e16dd925c3544903f4d34d",
+      "neighborhoods": "eb561ff2c4561786d6dedeedcc0317e3deee57e8e6ac61806bf68d97e8f9f255",
+      "box": "489a12dfa0416e5bcc710b9f159735119d938cc4220d77abcac192bc6ed7b53d",
+      "records": 1011,
+      "registrations": 998
+    },
+    "鎮北里": {
+      "geometry": "01ca766053c9e4a4b89beef89690d416d37c06c05530faa80cc848ea12ea25cb",
+      "sites": "36725d1686b7de652731b724e3c61f2f63f8e14a073fde354e0a03f00f278b1f",
+      "cells": "79d60d21e04b8f02d78be9d7df8e5a12e9cd54f4189ca092309112ec38710eca",
+      "edges": "00883451802d54b8973c670ea159f0bb10a13d6e841d7fa2fe17e2373380874d",
+      "labels": "ea75de81b8badf2e9ece45c249abee74c10715c8ac56275014317f7ca0b3fee9",
+      "neighborhoods": "3ee54cecb3251bfc37a7fdd8f205bf91df98b827b7f92f353115d06cbaac380c",
+      "box": "9876e063b828ee70a44bf165493d71fde5f64409ed205d39d82886d030c09196",
+      "records": 1426,
+      "registrations": 1212
+    },
+    "鎮南里": {
+      "geometry": "bf25ba306ed4a50aa85d3fd31a56471318e6e621e9f11ef500d826d14477710b",
+      "sites": "c8e1fedbdc7b4515c2df1cee7362575be42683c856ca9b31d4e3a73386972a0f",
+      "cells": "1e79dd13897abb40a93d5de6cd674d4d94158447294568ef7aef4706c6153bf8",
+      "edges": "90b0323e7dfe5826053d650b93ed48e11d36e3e5afe1e042a145341bacc4165e",
+      "labels": "155270adac0e8da5b06cfd2a9ac0bfb564173e8da8f198f35069c60aa479d6a4",
+      "neighborhoods": "bb9f811403c68d158e78f6d6e96646511dd947374a02589cce551844a6952ddc",
+      "box": "abc9c4691b51a78ece3a448e5c4c9c1b5a9edde3c99846aecaa7d1067c236c86",
+      "records": 2455,
+      "registrations": 1613
+    },
+    "鎮東里": {
+      "geometry": "035552342c42b50065c2b87166ed6069e353b08779d69a1538d1891058c72501",
+      "sites": "b075c8886e7332685b5275d67240fe11eee4f3d3e51745dd6ce5c835c6c45bb7",
+      "cells": "6bed44655bb0870595ca1a9ad1ccc7b50ca33c33d9e39ad2221f56089867d501",
+      "edges": "38350b95a2318bbb432f3d63bfbd13f72c4f48f7a8f585a3f2d709a05d6e413b",
+      "labels": "80f2dea5c46966eaf54222bae7d61fcbbff9a949c0a4e937a781c41888c20011",
+      "neighborhoods": "8f90d60eb2ced2ac872ae92dd2f6f1d4ee8c3c1254232268d2a2130cc546dc50",
+      "box": "aae467d02384196f303ccc8346162ffc722c38b8236c81b9bb92a904a9f4c346",
+      "records": 1577,
+      "registrations": 1083
+    },
+    "鎮西里": {
+      "geometry": "ec1bd22c1916ad9295ae8f00bfffcb51391f42e7029900d4b3411ed4c554f0b0",
+      "sites": "83b1e625467bdc705297680655be45905f260b3faa46158504894a22c27a36b7",
+      "cells": "2cf52cc2d513e4af3dfd72708e9f96eb37a0a5b6b9facfadcf1c89c79b12dfe2",
+      "edges": "2debc484c84865c00ad41f163b66149dbea69f9b774507a031cc2a3cb49f2c0e",
+      "labels": "fd3b274351d5611c00348397305a635dc0605249122a0034cd8df9b47c10cb6e",
+      "neighborhoods": "ebda43c0ca7bab4c6b235bede1b8d289a4181c5bbe556cf1af17979956289a7b",
+      "box": "416b184928e72d169e57361361e01a2e17f5df3ba5bfbbaf343eec11ad78f784",
+      "records": 2697,
+      "registrations": 1874
+    },
+    "長安里": {
+      "geometry": "7807b50ffc0ce011f8d11a78d6ed3d13deff3fee5abeed955e0894313ba8cf5e",
+      "sites": "7e2413a542aaf87f679add463b7301d6949839c19236a637e986c25e49aa9231",
+      "cells": "9ab125a0a79e1b921bcdcf85f06608afa5afb5bd0eda60317a128b7cd4908589",
+      "edges": "f95d22204c2ffc92e5ab142976b2d24900f62d45bb9a6b2f52a51031c96bd078",
+      "labels": "2ef4eecb5f556954480280ed3aeaae82ce29f8fb75759de1f5606659ba134b4a",
+      "neighborhoods": "ebda43c0ca7bab4c6b235bede1b8d289a4181c5bbe556cf1af17979956289a7b",
+      "box": "d86c58ec96b83e0d146d54a4ffb1c985d63b87c997871a11e6a197c7f243a326",
+      "records": 2145,
+      "registrations": 1911
+    },
+    "長平里": {
+      "geometry": "890327237cd0736457efdeb34fe2bf8e9fe0c2f93fa02eb070417b98e82390b1",
+      "sites": "2da3c17915ba66ffb1e7b596f41db721e80accfdb453ee7a4aeae70976bc239f",
+      "cells": "a20906762dbf01d897d843c7582c63e41c6ae1b66d5c5b0ab225607110092017",
+      "edges": "6bc97288bc21d26251d4bd67c577991b27d0066470bb704f97da678b02cceb6b",
+      "labels": "89d75f502ee938e8e0af3e8441de0ea9e45e179c43639e3fde1d730bc00c5f52",
+      "neighborhoods": "c94747afa847f98b263eca5299b28438181251bdd86c930a56c2e16f685c4294",
+      "box": "f9938adaf7c4bcd7fc0d0d6a5c8943f4b2598a18134bdddf5dd4dfef7623e372",
+      "records": 1012,
+      "registrations": 975
+    },
+    "龍潭里": {
+      "geometry": "b8f292f54b8373ad7a9527189ce32e9dffed29d4138da5e7b34754f02e34b94a",
+      "sites": "7b2c213049113858adefc0edbe92e714b0543b7bbd6911b2879a50cb5b54625f",
+      "cells": "969630ddcbf9e9d6d457b6ad064c1d8fcb2fd00b48c51b0a5f46dfb0160e0e79",
+      "edges": "3dd381bd87ef8489431ff24c2b19fc8bcd57f941b2ab02528d68e3f56c4563ff",
+      "labels": "0fbcdad147bd4f877e46bcb86229033c393f9342735231be51e22fb42aad4b39",
+      "neighborhoods": "c07779b55e171bdd485a125cbbb2a2b479c9f0d11b5c8f93187ab0c5c6e5a368",
+      "box": "e7a640df981d46407f3afd1efeb3d82abe363a3814ae6d21ae1341a118d84f51",
+      "records": 1895,
+      "registrations": 1279
+    }
+  },
+  "wenhua": [
+    [
+      204187,
+      2622809.13,
+      6,
+      0,
+      [
+        "中華路426號"
+      ],
+      null
+    ],
+    [
+      204203.93,
+      2622807.67,
+      6,
+      0,
+      [
+        "中華路430號"
+      ],
+      null
+    ]
+  ]
+}

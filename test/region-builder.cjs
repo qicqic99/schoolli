@@ -1,0 +1,532 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const baseline = require('./fixtures/douliu-legacy-build.json');
+const { legacyView } = require('./region-builder/legacy-view.cjs');
+
+test('the frozen pre-change Douliu build contains the full legacy geometry and registrations', () => {
+  const result = spawnSync(process.execPath, ['scripts/build-data.cjs'], {
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const city = JSON.parse(fs.readFileSync('.build/city-data.json'));
+  assert.deepEqual(city.stats, baseline.stats);
+  assert.deepEqual(legacyView(city), baseline.villages);
+});
+
+test('the public region CLI builds the Douliu normalized snapshot offline', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'region-build-'));
+  try {
+    const result = spawnSync(
+      process.execPath,
+      [
+        'scripts/build-region.cjs',
+        '--input',
+        'data/regions/10009010/input.json.gz',
+        '--output',
+        path.join(dir, 'region.json'),
+      ],
+      { encoding: 'utf8' },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    const region = JSON.parse(fs.readFileSync(path.join(dir, 'region.json')));
+    assert.equal(region.region.code, '10009010');
+    assert.equal(region.coordinateReferenceSystem, 'EPSG:3826');
+    assert.equal(region.neighborhoodSource, 'estimated');
+    assert.equal(region.stats.records, 56579);
+  } finally {
+    fs.rmSync(dir, { recursive: true });
+  }
+});
+
+test('the decoded Douliu package equals every legacy geometry, registration, link, cell and statistic', async () => {
+  const { runBuild } = require('../scripts/build-region.cjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'region-equivalence-'));
+  try {
+    const r = await runBuild({
+      inputPath: 'data/regions/10009010/input.json.gz',
+      outputPath: path.join(dir, 'region.json'),
+    });
+    const positions = r.positions;
+    r.registrations = {};
+    r.addresses = {};
+    const coordinates = {};
+    for (const [positionKey, p] of Object.entries(positions)) {
+      coordinates[positionKey] = positionKey.split('_').map(Number);
+      for (const [key, s] of Object.entries(p.registrations)) {
+        const [, village, neighborhood] = key.split('~');
+        r.registrations[key] = {
+          ...s,
+          position: positionKey,
+          village,
+          neighborhood: Number(neighborhood),
+        };
+        for (const [addressKey, recordCount] of Object.entries(s.addresses))
+          r.addresses[addressKey] = {
+            registration: key,
+            text: addressKey.slice(key.length + 1),
+            recordCount,
+          };
+      }
+    }
+    const byRegistration = new Map();
+    for (const a of Object.values(r.addresses)) {
+      if (!byRegistration.has(a.registration))
+        byRegistration.set(a.registration, []);
+      byRegistration
+        .get(a.registration)
+        .push(...Array(a.recordCount).fill(a.text));
+    }
+    const groups = Object.values(r.villages).map((v) => {
+      const keys = Object.keys(r.registrations).filter(
+        (k) => r.registrations[k].village === v.code,
+      );
+      const index = new Map(keys.map((k, i) => [k, i]));
+      const sites = keys.map((k) => {
+        const s = r.registrations[k];
+        const addresses = byRegistration.get(k);
+        return [
+          ...coordinates[s.position],
+          s.neighborhood,
+          s.flags,
+          addresses,
+          s.nearest === null ? null : index.get(s.nearest),
+        ];
+      });
+      return {
+        name: v.name,
+        ring: v.geometry.coordinates[0],
+        sites,
+        cells: keys
+          .filter((k) => r.registrations[k].cell)
+          .map((k) => [index.get(k), r.registrations[k].cell]),
+        edges: keys.flatMap((a) =>
+          (r.registrations[a].edges ?? []).map(([b, ...edge]) => [
+            r.registrations[a].neighborhood,
+            r.registrations[b].neighborhood,
+            ...edge,
+          ]),
+        ),
+        labels: Object.fromEntries(
+          Object.entries(v.labels).map(([n, key]) => [n, coordinates[key]]),
+        ),
+        neis: v.neighborhoods.map((n) => n.number),
+        box: v.box,
+      };
+    });
+    assert.deepEqual(legacyView({ groups }), baseline.villages);
+    assert.deepEqual(
+      Object.fromEntries(
+        Object.keys(baseline.stats).map((k) => [k, r.stats[k]]),
+      ),
+      baseline.stats,
+    );
+    assert.equal(Object.keys(r.positions).length, 45797);
+    assert.equal(Object.keys(r.registrations).length, 45850);
+    assert.equal(Object.keys(r.addresses).length, 56572);
+    assert.equal(
+      Object.values(r.addresses).filter((a) => a.recordCount > 1).length,
+      7,
+    );
+    assert.equal(
+      r.villages[
+        Object.keys(r.villages).find((k) => r.villages[k].name === '文化里')
+      ].neighborhoods.reduce((n, x) => n + x.records, 0),
+      1269,
+    );
+    assert.ok(
+      require('node:zlib').gzipSync(
+        fs.readFileSync(path.join(dir, 'region.json')),
+        { level: 9 },
+      ).length <= 3000000,
+    );
+  } finally {
+    fs.rmSync(dir, { recursive: true });
+  }
+});
+
+const { buildInput } = require('./region-builder/helpers.cjs');
+const regionA = require('./fixtures/region-a.json');
+test('synthetic region A has the worked MultiPolygon area and only the hole and gap points are outside', async () => {
+  const { region } = await buildInput(regionA, { allowSynthetic: true });
+  const village = region.villages['99000010001'];
+  const signedArea = (ring) =>
+    ring
+      .slice(1)
+      .reduce(
+        (area, p, i) =>
+          area +
+          (ring[i][0] - 300000) * (p[1] - 2700000) -
+          (p[0] - 300000) * (ring[i][1] - 2700000),
+        0,
+      ) / 2;
+  const area = village.geometry.coordinates.reduce(
+    (sum, p) =>
+      sum +
+      Math.abs(signedArea(p[0])) -
+      p.slice(1).reduce((a, r) => a + Math.abs(signedArea(r)), 0),
+    0,
+  );
+  assert.equal(area, 1050000);
+  assert.deepEqual(
+    region.audit.outside.registrations.map((k) => k.split('~')[0]).sort(),
+    ['300500_2700500', '301500_2700500'],
+  );
+  assert.equal(region.stats.alias, 1);
+  assert.equal(region.cellEncoding.clipped, false);
+  await assert.rejects(buildInput(regionA), /99000010.*正式建置/);
+});
+
+test('the public builder rejects invalid normalized fields with source rows and village codes', async (t) => {
+  const cases = [
+    [
+      'format',
+      (i) => {
+        i.formatVersion = 2;
+      },
+      /formatVersion.*2/,
+    ],
+    [
+      'TM2 119',
+      (i) => {
+        i.config.coordinateReferenceSystem = 'EPSG:3825';
+      },
+      /TM2 119 尚未支援/,
+    ],
+    [
+      'missing CRS',
+      (i) => {
+        delete i.config.coordinateReferenceSystem;
+      },
+      /coordinateReferenceSystem/,
+    ],
+    [
+      'unknown CRS',
+      (i) => {
+        i.config.coordinateReferenceSystem = 'EPSG:4326';
+      },
+      /EPSG:4326/,
+    ],
+    [
+      'duplicate code',
+      (i) => {
+        i.villages.push({ ...i.villages[0], name: '其他村' });
+      },
+      /99000010001.*重複/,
+    ],
+    [
+      'duplicate name',
+      (i) => {
+        i.villages.push({ ...i.villages[0], code: '99000010002' });
+      },
+      /村里A.*重複/,
+    ],
+    [
+      'wrong region',
+      (i) => {
+        i.villages[0].regionCode = '99000020';
+      },
+      /99000010001.*regionCode/,
+    ],
+    [
+      'unknown village',
+      (i) => {
+        i.addresses[1].village = '不存在';
+        i.addresses[2].village = '不存在';
+      },
+      /不存在.*2 筆/,
+    ],
+    [
+      'zero neighborhood',
+      (i) => {
+        i.addresses[1].neighborhood = '0';
+      },
+      /sourceRow 3.*neighborhood/,
+    ],
+    [
+      'negative neighborhood',
+      (i) => {
+        i.addresses[1].neighborhood = '-1';
+      },
+      /sourceRow 3.*neighborhood/,
+    ],
+    [
+      'fractional neighborhood',
+      (i) => {
+        i.addresses[1].neighborhood = '1.5';
+      },
+      /sourceRow 3.*neighborhood/,
+    ],
+    [
+      'nonfinite x',
+      (i) => {
+        i.addresses[1].x = 'Infinity';
+      },
+      /sourceRow 3.*x/,
+    ],
+    [
+      'missing x',
+      (i) => {
+        i.addresses[1].x = '';
+      },
+      /sourceRow 3.*x/,
+    ],
+    [
+      'nonfinite y',
+      (i) => {
+        i.addresses[1].y = 'NaN';
+      },
+      /sourceRow 3.*y/,
+    ],
+    [
+      'wrong address region',
+      (i) => {
+        i.addresses[1].regionCode = '9900002';
+      },
+      /sourceRow 3.*regionCode/,
+    ],
+    [
+      'alias count',
+      (i) => {
+        i.config.aliases[0].expectedCount = 2;
+      },
+      /別名A.*expected 2.*actual 1/,
+    ],
+  ];
+  for (const [name, mutate, error] of cases)
+    await t.test(name, async () => {
+      const input = structuredClone(regionA);
+      mutate(input);
+      await assert.rejects(buildInput(input, { allowSynthetic: true }), error);
+    });
+});
+
+test('the public builder rejects each invalid village geometry and locates its code', async (t) => {
+  const cases = [
+    [
+      'type',
+      (g) => {
+        g.type = 'LineString';
+      },
+      /99000010001.*geometry type/,
+    ],
+    [
+      'unclosed',
+      (g) => {
+        g.coordinates[0][0].pop();
+      },
+      /99000010001.*未閉合/,
+    ],
+    [
+      'too few points',
+      (g) => {
+        g.coordinates[0][0] = g.coordinates[0][0].slice(0, 3);
+      },
+      /99000010001.*少於 4/,
+    ],
+    [
+      'nonfinite',
+      (g) => {
+        g.coordinates[0][0][0][0] = null;
+      },
+      /99000010001.*有限/,
+    ],
+    [
+      'self intersection',
+      (g) => {
+        const r = g.coordinates[0][0];
+        g.coordinates[0][0] = [r[0], r[2], r[1], r[3], r[0]];
+      },
+      /99000010001.*自交/,
+    ],
+    [
+      'hole outside',
+      (g) => {
+        g.coordinates[0][1] = g.coordinates[1][0];
+      },
+      /99000010001.*洞在外環外/,
+    ],
+    [
+      'overlapping parts',
+      (g) => {
+        g.coordinates.push(g.coordinates[0]);
+      },
+      /99000010001.*部件重疊/,
+    ],
+  ];
+  for (const [name, mutate, error] of cases)
+    await t.test(name, async () => {
+      const input = structuredClone(regionA);
+      mutate(input.villages[0].geometry);
+      await assert.rejects(buildInput(input, { allowSynthetic: true }), error);
+    });
+});
+
+test('lossless position, registration and address keys survive reordered rows, duplicate rows and decimal text normalization', async () => {
+  const input = structuredClone(regionA);
+  input.addresses.push({
+    ...input.addresses[0],
+    sourceRow: 6,
+    village: '村里A',
+    x: '３００１００.000',
+    y: '+02700100.000',
+  });
+  input.addresses.push({
+    ...input.addresses[0],
+    sourceRow: 7,
+    village: '村里A',
+    x: '300100.00000000001',
+  });
+  const first = await buildInput(input, { allowSynthetic: true });
+  const normalized = structuredClone(input);
+  normalized.addresses[4].x = '300100';
+  normalized.addresses[4].y = '2700100';
+  assert.deepEqual(
+    first.bytes,
+    (await buildInput(normalized, { allowSynthetic: true })).bytes,
+  );
+  input.addresses.reverse();
+  input.villages.reverse();
+  const second = await buildInput(input, { allowSynthetic: true });
+  assert.deepEqual(first.bytes, second.bytes);
+  assert.equal(Object.keys(first.region.positions).length, 5);
+  const canonical =
+    first.region.positions['300100_2700100'].registrations[
+      '300100_2700100~99000010001~1'
+    ];
+  assert.equal(
+    canonical.addresses['300100_2700100~99000010001~1~太平路1號'],
+    2,
+  );
+  assert.ok(
+    first.region.positions['300100.00000000001_2700100'].registrations[
+      '300100.00000000001_2700100~99000010001~1'
+    ].addresses['300100.00000000001_2700100~99000010001~1~太平路1號'],
+  );
+});
+
+test('Douliu is byte-reproducible after reordering all input rows and villages in a different directory', async () => {
+  const zlib = require('node:zlib'),
+    crypto = require('node:crypto');
+  const input = JSON.parse(
+    zlib.gunzipSync(fs.readFileSync('data/regions/10009010/input.json.gz')),
+  );
+  const original = await buildInput(input);
+  input.addresses.reverse();
+  input.villages.reverse();
+  const reordered = await buildInput(input);
+  assert.deepEqual(reordered.bytes, original.bytes);
+  const withoutGeneration = JSON.parse(original.bytes);
+  delete withoutGeneration.generation;
+  assert.equal(
+    original.region.generation,
+    crypto
+      .createHash('sha256')
+      .update(JSON.stringify(withoutGeneration) + '\n')
+      .digest('hex'),
+  );
+  assert.equal(
+    original.region.sources.addresses.sha256,
+    '3c58d6088c21fdbf428021ce2ef88e173a546dace7189e8528b94fd9a9ff3160',
+  );
+  assert.equal(
+    original.region.sources.villages.sha256,
+    '7bc55401f57c4e942639b97bfcae4dbfa356de43437c71b30454f773d4ae98cb',
+  );
+  assert.doesNotMatch(
+    original.bytes.toString(),
+    /normalized-region-|\.cache\//,
+  );
+});
+
+test('a mismatched normalized input hash stops before touching an existing package', async () => {
+  const { runBuild } = require('../scripts/build-region.cjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'region-hash-'));
+  try {
+    fs.copyFileSync(
+      'data/regions/10009010/input.json.gz',
+      path.join(dir, 'input.json.gz'),
+    );
+    fs.copyFileSync(
+      'data/regions/10009010/input-manifest.json',
+      path.join(dir, 'input-manifest.json'),
+    );
+    fs.appendFileSync(path.join(dir, 'input.json.gz'), 'tampered');
+    const outputPath = path.join(dir, 'region.json');
+    fs.writeFileSync(outputPath, 'existing package');
+    await assert.rejects(
+      runBuild({ inputPath: path.join(dir, 'input.json.gz'), outputPath }),
+      /SHA-256/,
+    );
+    assert.equal(fs.readFileSync(outputPath, 'utf8'), 'existing package');
+  } finally {
+    fs.rmSync(dir, { recursive: true });
+  }
+});
+
+test('edges and label points reference registration and position keys', async () => {
+  const { region } = await buildInput(regionA, { allowSynthetic: true });
+  // Two close neighborhoods create a shared cell edge in a shell; the original controls are far apart.
+  const input = structuredClone(regionA);
+  input.addresses.push({
+    ...input.addresses[1],
+    sourceRow: 6,
+    neighborhood: '5',
+    x: '300120',
+    y: '2700100',
+  });
+  const { region: r } = await buildInput(input, { allowSynthetic: true });
+  const village = r.villages['99000010001'];
+  const edges = Object.entries(r.positions).flatMap(([, p]) =>
+    Object.entries(p.registrations).flatMap(([a, s]) =>
+      (s.edges ?? []).map(([b]) => [a, b]),
+    ),
+  );
+  assert.ok(edges.length > 0);
+  for (const [a, b] of edges) {
+    assert.ok(r.positions[a.split('~')[0]].registrations[a]);
+    assert.ok(r.positions[b.split('~')[0]].registrations[b]);
+  }
+  for (const key of Object.values(region.villages['99000010001'].labels))
+    assert.ok(region.positions[key]);
+});
+
+test('the legacy single-file build reads only normalized inputs and still produces the exact pre-change city bytes', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'region-legacy-offline-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'scripts'), { recursive: true });
+    fs.cpSync(
+      'scripts/region-builder',
+      path.join(dir, 'scripts/region-builder'),
+      { recursive: true },
+    );
+    for (const name of ['build-data.cjs', 'projection.cjs'])
+      fs.copyFileSync(
+        path.join('scripts', name),
+        path.join(dir, 'scripts', name),
+      );
+    fs.mkdirSync(path.join(dir, 'data/regions'), { recursive: true });
+    fs.cpSync(
+      'data/regions/10009010',
+      path.join(dir, 'data/regions/10009010'),
+      { recursive: true },
+    );
+    const result = spawnSync(process.execPath, ['scripts/build-data.cjs'], {
+      cwd: dir,
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(
+      require('node:crypto')
+        .createHash('sha256')
+        .update(fs.readFileSync(path.join(dir, '.build/city-data.json')))
+        .digest('hex'),
+      baseline.cityDataSha256,
+    );
+  } finally {
+    fs.rmSync(dir, { recursive: true });
+  }
+});

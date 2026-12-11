@@ -5,3 +5,4 @@ dist/douliu-estimated-neighborhoods.geojson
 dist/douliu-estimated-neighborhood-artifacts/
 .impeccable/hook.cache.json
 .impeccable/review/
+dist/regions/
