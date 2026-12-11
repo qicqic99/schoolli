@@ -576,3 +576,25 @@ test('the legacy single-file build reads only normalized inputs and still produc
     fs.rmSync(dir, { recursive: true });
   }
 });
+
+
+test('npm run build produces the byte-identical legacy HTML without installed packages or region output', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'region-legacy-build-'));
+  try {
+    for (const name of ['scripts', 'src', 'data'])
+      fs.cpSync(name, path.join(dir, name), { recursive: true });
+    fs.copyFileSync('package.json', path.join(dir, 'package.json'));
+    const result = spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['run', 'build'], {
+      cwd: dir, encoding: 'utf8', shell: process.platform === 'win32',
+      env: { ...process.env, npm_config_offline: 'true' },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const html = fs.readFileSync(path.join(dir, 'dist/Douliu-TGOS-Map.html'));
+    assert.equal(html.length, 7939772);
+    assert.equal(require('../scripts/region-builder/input.cjs').sha256(html),
+      'a79f5de4da7ac19d371856e4c8d12de207a74ad2291e59b1088af0731f534464');
+    assert.equal(fs.existsSync(path.join(dir, 'dist/regions')), false);
+  } finally {
+    fs.rmSync(dir, { recursive: true });
+  }
+});

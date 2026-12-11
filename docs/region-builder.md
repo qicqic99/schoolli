@@ -8,9 +8,9 @@ node scripts/build-region.cjs --input data/regions/10009010/input.json.gz --outp
 npm run test:regions
 ```
 
-建置讀取 gzip 與同目錄的 `input-manifest.json`，核對格式版本、檔名、長度及 SHA-256，驗證欄位與幾何後才寫入 UTF-8 JSON，並回傳資料包物件。不讀原始檔，不存取網路。驗證失敗會拋出可定位的錯誤；CLI 回傳非零 exit code。`allowSynthetic` 只供測試 API 使用，正式 CLI 不提供放行 `99` 代碼的旗標。輸出不含目前時間或機器路徑。
+建置讀取 gzip 與同目錄的 `input-manifest.json`，核對格式版本、檔名、長度及 SHA-256，驗證欄位與幾何後才寫入 UTF-8 JSON，並回傳資料包物件。不讀原始檔，不存取網路。驗證失敗會拋出可定位的錯誤；CLI 回傳非零 exit code。`allowSynthetic` 只供測試 API 使用，正式 CLI 不提供放行 `99` 代碼的旗標。輸出不含目前時間或機器路徑。成功時 CLI 在 stdout 輸出一個固定鍵序 JSON 報告，包含 `formatVersion`、`region`、`generation`、`aliases [{ from, to, expectedCount, actualCount }]` 與全部 `stats`。相同輸入在不同輸出路徑的報告位元組相同；API 仍回傳資料包，失敗不產生成功報告。
 
-`npm run build` 同時重建舊單檔與區域資料包。舊單檔與原 GeoJSON／邊界實驗的 `.build/city-data.json` 經相容轉接器使用同一份正規化輸入及幾何計算；原輸出格式與位元組保留。`data/addresses.json` 與 `data/villages.json` 保留為既有匯出來源追溯快照，資料換版時也要同步核對。
+`npm run build` 僅重建舊單檔，使用 Node.js 內建模組，不需安裝套件。區域資料包另以 `npm run build:region` 建置，需先執行 `npm ci` 安裝鎖版 JSTS。舊單檔與原 GeoJSON／邊界實驗的 `.build/city-data.json` 經相容轉接器使用同一份正規化輸入及幾何計算；原輸出格式與位元組保留。`data/addresses.json` 與 `data/villages.json` 保留為既有匯出來源追溯快照，資料換版時也要同步核對；區域測試逐欄核對兩份門牌快照的全部十一個原欄位與村里幾何，避免校址或匯出引用不同來源。
 
 ## 擷取與來源追溯
 
@@ -72,6 +72,6 @@ positions[位置鍵].registrations[登記點鍵] = {
 
 `test/fixtures/douliu-legacy-build.json` 在修改舊建置前，從 a895660 的公開建置凍結：完整 city-data SHA、每里幾何／登記點與旗標／最近鄰／cell／邊線／標籤／鄰清單／box 雜湊、精簡筆數與文化里範例。不含學區規則。測試會解碼新資料包逐欄核對；另在沒有舊 JSON 或原始檔的獨立目錄執行舊 CLI，核對完整 city-data 位元組 SHA。
 
-斗六基準為 40 里、835 鄰、829 鄰有色塊、56,579 筆來源門牌（56,572 個門牌鍵）、45,797 個位置、45,850 個登記點、44,769 個上色位置、987 個界外位置、52 個同址異鄰位置；7 組完全重複門牌保留筆數。文化里 1,269 筆斷言留在測試。
+斗六基準為 40 里、835 鄰、829 鄰有色塊、56,579 筆來源門牌（56,572 個門牌鍵）、45,797 個位置、45,850 個登記點、44,769 個上色位置、987 個界外位置、52 個同址異鄰位置；7 組完全重複門牌保留筆數。文化里 1,269 筆門牌的鄰、正規化文字與座標逐筆對照 `test/wenhua-baseline.json`，並核對 982 個界內登記點；等價測試解碼實際寫出的檔案。
 
 2026-12-11，Node 24.14.0：資料包 JSON 15,912,124 bytes，gzip level 9 為 **2,976,313 bytes**（小於 3,000,000）。正規化輸入 gzip 為 856,182 bytes。`npm run test:regions` 會重驗大小預算與不同輸出目錄／來源重排的可重現性。合成區域甲的實測里界面積為 1,050,000 平方公尺；洞內與部件之間的兩個控制點標為界外，別名套用 1 筆。
