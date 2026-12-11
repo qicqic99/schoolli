@@ -1552,3 +1552,15 @@ test('mobile query filters stay expanded and keep keyboard focus after a selecti
   await page.getByLabel('鄰', { exact: true }).selectOption('1');
   await page.waitForURL(url => new URLSearchParams(url.hash.split('?')[1]).get('n') === '1');
 });
+
+test('CSV missing cross-region result uses announcement-not-specified for both result and type', async t => {
+  const intercept = await syntheticAssets(t, () => {}, (payload, path) => {
+    if (path.startsWith('/school-districts/')) payload.schools = payload.schools.filter(s => s.level === 'primary');
+    return payload;
+  });
+  const { page } = await open(t, '#/r/99000010?school=990001', intercept);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: '下載 CSV', exact: true }).click()]);
+  const csv = fs.readFileSync(await download.path(), 'utf8');
+  const row = csv.split('\r\n').find(line => line.includes('村里B'));
+  assert.match(row, /公告未載明,公告未載明/);
+});

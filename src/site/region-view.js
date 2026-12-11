@@ -902,7 +902,7 @@ function downloadCSV(data, summaries, rows, index, filename) {
         refs = sources(result);
       cells.push(
         result?.label || '公告未載明',
-        kinds[result?.kind] || '待核對',
+        result?.announcementGap ? '公告未載明' : kinds[result?.kind] || '公告未載明',
         conditions(result),
         refs.map((s) => s.sourceText).join('｜'),
         refs
