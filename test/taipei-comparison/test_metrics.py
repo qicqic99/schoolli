@@ -72,5 +72,20 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual(units[0]['members'],['v:1','v:2'])
         self.assertEqual(units[0]['geometry'].area,2)
 
+    def test_iou_prediction_includes_other_official_units_but_excludes_holes(self):
+        from shapely.geometry import Polygon
+        ring = Polygon([(0,0),(4,0),(4,4),(0,4)],
+                       [[(1,1),(3,1),(3,3),(1,3)]])
+        units = [{'id':'a','members':['v:1'],'geometry':ring},
+                 {'id':'b','members':['v:2'],'geometry':box(4,0,8,4)}]
+        result = m.compare(units,{'v:1':box(0,0,6,2),'v:2':box(6,2,8,4)},box(0,0,8,4))
+        self.assertEqual(result['domainArea'],28)
+        self.assertEqual(result['agreementArea'],10)
+        self.assertEqual(result['wrongArea'],4)
+        self.assertEqual(result['uncoveredArea'],14)
+        self.assertEqual(result['estimatedOutsideDomainArea'],2)
+        self.assertEqual([r['iou'] for r in result['units']],[.375,.25])
+        self.assertEqual([r['symmetricDifferenceArea'] for r in result['units']],[10,12])
+
 if __name__ == '__main__':
     unittest.main()

@@ -21,40 +21,64 @@ def multi_coverage(geometries):
 
 
 def compare(units, estimated, shared_mask, excluded=None):
-    official = union_all([u['geometry'] for u in units])
-    official_multi = multi_coverage([u['geometry'] for u in units])
-    estimated_multi = multi_coverage(list(estimated.values()))
+    """Compare area partitions, indexing disjoint official pieces for overlays.
+
+    D is represented by its official-unit pieces after global overlap removal.
+    The pieces are disjoint in area, so sums equal the area of their union. This
+    avoids intersecting every tiny estimate with an entire city's complex D.
+    """
+    official_geometries = [u['geometry'] for u in units]
+    predicted_geometries = list(estimated.values())
+    official = union_all(official_geometries)
+    official_multi = multi_coverage(official_geometries)
+    estimated_multi = multi_coverage(predicted_geometries)
     multiple = union_all([official_multi, estimated_multi])
     if excluded is not None:
         multiple = multiple.union(excluded)
-    candidate = official.intersection(shared_mask)
-    domain = candidate.difference(multiple)
-    coverage = union_all(list(estimated.values()))
-    rows = []
-    for unit in units:
-        actual = unit['geometry'].intersection(domain)
-        predicted = union_all([estimated[k] for k in unit['members'] if k in estimated]).intersection(domain)
+    # Index components: disconnected microscopic overlaps otherwise give a
+    # city-sized bounding box and defeat the spatial index.
+    from shapely import get_parts
+    overlap_parts = list(get_parts(multiple))
+    overlap_tree = STRtree(overlap_parts)
+    def relevant_union(geometries, tree, geometry):
+        return union_all([geometries[i] for i in tree.query(geometry, predicate='intersects')])
+    domains = []
+    for geometry in official_geometries:
+        local = geometry.intersection(shared_mask)
+        overlaps = relevant_union(overlap_parts, overlap_tree, local)
+        domains.append(local.difference(overlaps))
+    domain_tree = STRtree(domains)
+    estimate_tree = STRtree(predicted_geometries)
+    coverage = union_all(predicted_geometries)
+    rows, covered = [], 0
+    for unit, actual in zip(units, domains):
+        predicted = union_all([estimated[k] for k in unit['members'] if k in estimated])
+        # Each D piece is disjoint in positive area. Sum local intersections,
+        # including pieces of other official units for the IoU union term.
+        predicted_area = sum(predicted.intersection(domains[i]).area
+                             for i in domain_tree.query(predicted, predicate='intersects'))
         intersection = actual.intersection(predicted).area
-        combined = actual.union(predicted).area
+        combined = actual.area+predicted_area-intersection
+        local_coverage = relevant_union(predicted_geometries, estimate_tree, actual)
+        covered += actual.intersection(local_coverage).area
         rows.append({'id': unit['id'], 'intersectionArea': intersection,
-                     'symmetricDifferenceArea': actual.symmetric_difference(predicted).area,
+                     'symmetricDifferenceArea': actual.area+predicted_area-2*intersection,
                      'iou': intersection/combined if combined else None})
-    area = domain.area
+    area = sum(g.area for g in domains)
     agreement = sum(r['intersectionArea'] for r in rows)
-    covered = domain.intersection(coverage).area
     wrong = covered-agreement
     uncovered = area-covered
-    return {'candidateDomainArea': candidate.area,
-            'removedMultiCoverageArea': candidate.intersection(multiple).area,
+    candidate = official.intersection(shared_mask)
+    removed = candidate.intersection(multiple).area
+    return {'candidateDomainArea': candidate.area, 'removedMultiCoverageArea': removed,
             'officialMultiCoverageArea': official_multi.area,
             'estimatedMultiCoverageArea': estimated_multi.area,
-            'multiCoverageArea': multiple.area, 'domainArea': area, 'agreementArea': agreement, 'wrongArea': wrong,
-            'uncoveredArea': uncovered,
+            'multiCoverageArea': multiple.area, 'domainArea': area,
+            'agreementArea': agreement, 'wrongArea': wrong, 'uncoveredArea': uncovered,
             'agreementRate': agreement/area if area else None,
             'wrongRate': wrong/area if area else None,
             'uncoveredRate': uncovered/area if area else None,
-            'estimatedOutsideDomainArea': coverage.difference(domain).area, 'units': rows}
-
+            'estimatedOutsideDomainArea': coverage.area-covered, 'units': rows}
 
 def merge_units(records):
     """Merge repeated keys and transitively intersecting member lists.

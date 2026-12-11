@@ -149,7 +149,7 @@ def estimates(work):
     if len(stats)!=12:
         raise ValueError('Expected exactly 12 generated Taipei districts')
     def area_summary(values):
-        return {'changedAreaCount':sum(v != 0 for v in values),
+        return {'geometryCount':len(values),'changedAreaCount':sum(v != 0 for v in values),
                 'totalAbsoluteAreaChange':sum(values),'maxAbsoluteAreaChange':max(values,default=0)}
     precision = {'policy':geometry.POLICY,'gridMeters':geometry.GRID_METERS,
         'stage':'per-cell after original village clip, before per-neighborhood union; coordinator authorized 2026-12-11',
