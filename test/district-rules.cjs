@@ -171,6 +171,22 @@ test('whole-village exclusions have neighborhood priority and reject the village
   rules.entries[0].statements[1].scope.kind = 'village';
   await assert.rejects(build(rules), /row P.*exclude.*neighborhoods/);
 });
+test('school notes require plural tags from the fixed set and validate statement noteTags', async () => {
+  for (const note of [
+    { tag: '實驗教育' }, { tags: ['自由入學'] }, { tags: '實驗教育' }, { tags: [] },
+  ]) {
+    const rules = fixture();
+    rules.entries[0].notes.push({ ...note, sourceText: '學校附註', page: 1 });
+    await assert.rejects(build(rules), /row P.*tags/);
+  }
+  const rules = fixture();
+  rules.entries[0].statements[0].noteTags = ['未知'];
+  await assert.rejects(build(copy(rules)), /row P.*noteTags/);
+  rules.entries[0].statements[0].noteTags = ['實驗教育'];
+  rules.entries[0].notes.push({ tags: ['總量管制', '實驗教育', '年級限定', '新生限定', '有效期間', '過渡規定', '歷史說明'], sourceText: '學校附註', page: 1 });
+  const result = await build(rules);
+  assert.equal(result.region.districts['99000010001/1'].primary.kind, 'single');
+});
 test('smaller scopes refine broad rules and mirrored common/free districts absorb member schools', async () => {
   const rules = fixture();
   rules.entries[0].statements[0].scope = {
@@ -499,7 +515,7 @@ test('region dependencies exclude other regions, county options and school notes
     schoolCode: 'C',
     level: 'primary',
     regionCode: '99000020',
-    notes: [{ tag: '實驗教育', sourceText: '只註記實驗教育', page: 1 }],
+    notes: [{ tags: ['實驗教育'], sourceText: '只註記實驗教育', page: 1 }],
     omitted: [],
     statements: [
       statement('other', { kind: 'region', regionCode: '99000020' }, ['C']),

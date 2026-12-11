@@ -1,3 +1,11 @@
+const NOTE_TAGS = new Set([
+  '總量管制', '實驗教育', '年級限定', '新生限定', '有效期間', '過渡規定', '歷史說明',
+]);
+function validateNoteTags(tags, field, rowId) {
+  if (!Array.isArray(tags) || !tags.length ||
+    tags.some((tag) => !NOTE_TAGS.has(tag)) || new Set(tags).size !== tags.length)
+    throw new Error(`row ${rowId}: ${field} must contain fixed school-note tags`);
+}
 function validateInventory(rules) {
   if (rules.formatVersion !== 1)
     throw new Error('Unsupported rules formatVersion');
@@ -42,6 +50,10 @@ function validateInventory(rules) {
       );
     schoolEntries.add(schoolKey);
     entries.add(entry.rowId);
+    for (const note of entry.notes) {
+      if ('tag' in note) throw new Error(`row ${entry.rowId}: use tags, not tag`);
+      validateNoteTags(note.tags, 'tags', entry.rowId);
+    }
     for (const item of [
       ...entry.statements,
       ...entry.notes,
@@ -126,6 +138,7 @@ function validateStatements(rules, all, input) {
     )
       fail('公告未對列 requires a source page and explanation');
     if (!s.id || ids.has(s.id)) fail('duplicate statement ID');
+    if (s.noteTags !== undefined) validateNoteTags(s.noteTags, 'noteTags', s.rowId);
     ids.add(s.id);
     if (
       !['primary', 'junior'].includes(s.level) ||
