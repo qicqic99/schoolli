@@ -497,7 +497,7 @@ export function regionView(
     list.append(
       element(
         'p',
-        `先顯示 100 筆，請縮小查詢範圍（共 ${number(matches.length)} 個門牌鍵）。`,
+        `先顯示 100 個門牌鍵，請縮小查詢範圍（共 ${number(matches.length)} 個門牌鍵）。`,
       ),
     );
   root.append(list);

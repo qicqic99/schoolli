@@ -383,3 +383,10 @@ test('selected school screen has no test-only loading or selection prose', async
   await page.getByRole('region', { name: '學校卡' }).waitFor();
   assert.doesNotMatch(await page.locator('#app').innerText(), /選定學校：|學校資料已載入/);
 });
+
+test('truncated address list consistently counts address keys', async t => {
+  const { page } = await open(t, '#/r/10009010');
+  const list = page.getByLabel('門牌清單', { exact: true });
+  await list.waitFor();
+  assert.match(await list.innerText(), /先顯示 100 個門牌鍵.*共 56,572 個門牌鍵/);
+});
