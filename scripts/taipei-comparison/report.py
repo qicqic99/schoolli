@@ -69,6 +69,8 @@ def official_units(files, sources, village_rows):
             'districtCode':canonical['TOWNCODE'],'districtName':district_name,'villageName':village_name,
             'checkedRecords':len(rows)})
         for index,row,rings in rows:
+            if row['SECT_CODE'] != code[:7]:
+                raise ValueError(f'SHP row {index}: SECT_CODE / LIE_CODE district mismatch')
             context = {'sourceRow':index,**row,'villageCode':target}
             if not row['SECT_NAME']:
                 exceptions['blankDistrictName'].append({**context,'resolvedDistrictName':district_name})
@@ -228,7 +230,8 @@ def run(cache,work,output):
             'geometryRepair':'only authorized set_precision valid_output, after clip before union','precisionPolicy':geometry.POLICY,'ratesDenominator':'D area'},
         'officialCounts':official_counts,'sharedVillageCount':len(shared),'builds':builds,
         'extraction':extraction,'crosswalk':crosswalk,'exceptions':exceptions,'precision':precision,
-        'overall':overall,'districts':districts,'districtPartition':district_partition,'top20SymmetricDifference':top}
+        'overall':overall,'districts':districts,'districtPartition':district_partition,
+        'districtOverlayDiagnostic':json.loads((HERE/'district-partition-diagnostic.json').read_text()),'top20SymmetricDifference':top}
     output.mkdir(parents=True,exist_ok=True)
     (output/'taipei-official-comparison.json').write_text(json.dumps(report,ensure_ascii=False,sort_keys=True,indent=2,allow_nan=False)+'\n')
     write_markdown(report,output/'taipei-official-comparison.md')
@@ -259,7 +262,7 @@ def write_markdown(report,file):
         '- D = 兩邊都有資料的村里遮罩內之官方鄰聯集，扣除被至少兩個官方比對單位或至少兩個不同推估鄰覆蓋的區域。不同推估鄰以完整村里代碼＋鄰識別；三重覆蓋只扣一份區域面積。同一官方合併單位內的重複部件不算多重覆蓋。',
         '- 一致面積為 D 內官方單位與其對應推估聯集的交集總和；錯鄰面積為 D 內有推估的面積減一致面積；未覆蓋面積為 D 減推估覆蓋。三率都除以 D 面積，因此相加為 1。全部面積在 EPSG:3826，以平方公尺計。',
         '- IoU 的官方與對應推估均先裁到 D。只有至少一個鄰有可用種子的單位進分布；部分缺種子的合併單位仍納入，缺種子逐鄰列出。四分位數採最近秩法 `ceil(p*n)`，零分母／空分布用 JSON null、表中「—」。',
-        '- 各區採「全市 D ∩ 各區 NLSC 里界」，不限制官方片段原 SECT_CODE，讓 12 區的 D 分割全市 D。界線附近的異區官方片段及推估照常計入，並另列官方 SECT_CODE 屬其他區的片段在一致、錯鄰及未覆蓋的面積。D 外推估依各區地理遮罩分列。IoU 仍先裁到全市 D，再按官方比對單位所屬行政區分組。',
+        '- 全市只計算一次一致與覆蓋幾何；分區裁切已分類的全市圖形，避免換序套疊重算分類。各區採「全市 D ∩ 各區 NLSC 里界」，不限制官方片段原 SECT_CODE，讓 12 區的 D 分割全市 D。界線附近的異區官方片段及推估照常計入，並另列官方 SECT_CODE 屬其他區的片段在一致、錯鄰及未覆蓋的面積。D 外推估依各區地理遮罩分列。IoU 仍先裁到全市 D，再按官方比對單位所屬行政區分組。',
         '- 曾考慮「該區官方單位聯集 ∩ 該區 NLSC 里界」：同來源的先前實測會少分配 832,301.652767 m²。因官方鄰界與 NLSC 里界版本的區界不同，2026-12-11 協調代理決定採全市 D 的地理分割，保留異區官方片段的差異讓讀者檢查。',
         '- D 外推估是推估聯集減 D，包含被移除的多重覆蓋區及不在官方鄰聯集內的範圍。前三類缺資料計數可重疊，例如有門牌但沒有種子的鄰，也可能沒有官方鄰。', '',
         '## 全市面積與 IoU', '',
@@ -285,6 +288,7 @@ def write_markdown(report,file):
         f=r['foreignOfficialFragments']
         lines.append(f"| {r['name']} | "+' | '.join(area(f[k]) for k in ['domainArea','agreementArea','wrongArea','uncoveredArea'])+' |')
     lines += ['', '異區官方片段表示此處官方 SECT_CODE 與 NLSC 地理分區不一致；它量測來源邊界版本的差異，並不判定哪一邊正確。正規化推估可在 NLSC 外界留下極細範圍，D 外推估未分入任何區遮罩的量測殘差為 '+area(partition['estimatedOutsideDomainUnassignedToDistrictMasksM2'])+' m²，單列而不重分配。']
+    lines += ['', '固定分區套疊順序的理由：曾將每個 D 片段先裁至各區，再與推估重算交集；GEOS 3.13.1 的兩次實測得到一致面積加總比全市少 306.227948 m²、錯鄰多 306.236283 m²，超出 0.01 m²，因此拒絕交付。現在先分類全市圖形再分區，不提高容差、不修圖；原始診斷列於 JSON 的 `districtOverlayDiagnostic`。']
     lines += ['', '| 行政區 | 官方多重覆蓋 m² | 推估多重覆蓋 m² | 聯集 m² | 實扣 m² |', '|---|---:|---:|---:|---:|']
     for r in report['districts']:
         lines.append(f"| {r['name']} | "+' | '.join(area(r[k]) for k in ['officialMultiCoverageArea','estimatedMultiCoverageArea','multiCoverageArea','removedMultiCoverageArea'])+' |')

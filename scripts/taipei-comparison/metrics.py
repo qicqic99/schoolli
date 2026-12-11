@@ -36,6 +36,12 @@ def compare(units, estimated, shared_mask, global_multi=None, district_masks=Non
     D is represented by its official-unit pieces after global overlap removal.
     The pieces are disjoint in area, so sums equal the area of their union. This
     avoids intersecting every tiny estimate with an entire city's complex D.
+
+    global_multi optionally supplies the full-city overlap union for a subset.
+    district_masks maps district codes to a partition of shared_mask. When used,
+    every unit needs districtCode; district area totals and foreign official
+    fragments are returned. Fail if district sums differ from city totals by
+    more than DISTRICT_AREA_TOLERANCE_M2. Inputs are never modified; no I/O.
     """
     official_geometries = [u['geometry'] for u in units]
     predicted_geometries = list(estimated.values())
@@ -71,17 +77,19 @@ def compare(units, estimated, shared_mask, global_multi=None, district_masks=Non
         # including pieces of other official units for the IoU union term.
         predicted_area = sum(predicted.intersection(domains[i]).area
                              for i in domain_tree.query(predicted, predicate='intersects'))
-        intersection = actual.intersection(predicted).area
+        agreement_geometry = actual.intersection(predicted)
+        intersection = agreement_geometry.area
         combined = actual.area+predicted_area-intersection
         local_coverage = relevant_union(predicted_geometries, estimate_tree, actual)
-        covered += actual.intersection(local_coverage).area
+        covered_geometry = actual.intersection(local_coverage)
+        covered += covered_geometry.area
         for code, mask in (district_masks or {}).items():
             if not actual.intersects(mask):
                 continue
             fragment = actual.intersection(mask)
             fragment_values = {'domainArea':fragment.area,
-                'agreementArea':fragment.intersection(predicted).area,
-                'coveredArea':fragment.intersection(local_coverage).area}
+                'agreementArea':agreement_geometry.intersection(mask).area,
+                'coveredArea':covered_geometry.intersection(mask).area}
             for key,value in fragment_values.items():
                 district_areas[code][key] += value
                 if unit['districtCode'] != code:
