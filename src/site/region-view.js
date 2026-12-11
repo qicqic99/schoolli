@@ -482,7 +482,17 @@ export function regionView(
     );
     list.append(candidate);
   }
-  if (!matches.length) list.append(element('p', '查無已收錄的門牌'));
+  const exclusions = query ? (data.sourceExclusions?.records || []).filter(record =>
+    normalize(record.fields.village + record.address).includes(query) &&
+    (!params.get('v') || normalize(data.villages[params.get('v')].name) === normalize(record.fields.village)),
+  ) : [];
+  for (const record of exclusions) {
+    const disclosure = element('article');
+    disclosure.append(element('h4', record.fields.village + record.address),
+      element('p', record.reason), element('p', `來源排除 ${record.actualCount} 筆；不判定學區`));
+    list.append(disclosure);
+  }
+  if (!matches.length && !exclusions.length) list.append(element('p', '查無已收錄的門牌'));
   if (matches.length > 100)
     list.append(
       element(

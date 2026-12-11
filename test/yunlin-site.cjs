@@ -352,3 +352,12 @@ test('pending single candidate keeps a neutral mobile district action', async t 
   await answer.locator('.primary-action').click();
   assert.match(await answer.getByRole('group', { name: '選擇學校學區' }).innerText(), /待核對/);
 });
+
+test('regional address search discloses source exclusions without inventing an answer', async t => {
+  const { page } = await open(t, '#/r/10009070?lens=address&q=' + encodeURIComponent('荷苞厝58之3號'));
+  const list = page.getByLabel('門牌清單', { exact: true });
+  await list.waitFor();
+  assert.match(await list.innerText(), /來源鄰別為 0，未收錄/);
+  assert.doesNotMatch(await list.innerText(), /查無已收錄的門牌/);
+  assert.equal(await page.getByRole('region', { name: '門牌答案', exact: true }).count(), 0);
+});
