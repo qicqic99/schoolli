@@ -121,6 +121,13 @@ async function runBuild({
       return {
         ...region,
         status: 'collected',
+        statistics: {
+          villages: Object.keys(p.villages).length,
+          neighborhoods: Object.values(p.villages).reduce((sum, v) => sum + v.neighborhoods.length, 0),
+          records: p.stats.records,
+          primarySchools: new Set(Object.values(p.districts).flatMap(d => d.primary.schools)).size,
+          juniorSchools: new Set(Object.values(p.districts).flatMap(d => d.junior.schools)).size,
+        },
         announcements: p.rules.map((ref) => {
           const a = rules.find(
             (r) => r.announcement.id === ref.announcementId,
