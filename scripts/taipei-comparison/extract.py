@@ -3,12 +3,11 @@ import csv
 import json
 import re
 from pathlib import Path
-import importlib.util
+import runpy
 
 HERE = Path(__file__).resolve().parent
-_spec = importlib.util.spec_from_file_location('sources', HERE/'sources.py')
-sources_module = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(sources_module)
+load_module = runpy.run_path(str(HERE.parent/'python-module.py'))['load_module']
+sources_module = load_module('sources', HERE/'sources.py')
 
 
 def select_addresses(rows, exclusions):
@@ -34,10 +33,9 @@ def select_addresses(rows, exclusions):
 
 
 def extract(cache, output):
-    import gzip
-    import hashlib
     from collections import defaultdict
     sources, files = sources_module.verified_sources(cache)
+    snapshot = load_module('normalized_snapshot', HERE.parent/'normalized-snapshot.py')
     villages = defaultdict(list)
     district_names = {}
     for _, row, rings in sources_module.shp_records(files['villages'], sources['villages']['version']):
@@ -68,20 +66,12 @@ def extract(cache, output):
             'sources': {k: {f:v for f,v in source.items() if f != 'cacheDirectory'} for k,source in sources.items() if k != 'neighborhoods'},
             'villages': sorted(villages[code], key=lambda v:v['code']), 'addresses': grouped[code]}
         content = json.dumps(data,ensure_ascii=False,separators=(',',':'),allow_nan=False).encode()
-        # Fixed gzip header: zero time, empty filename. Keep all normalized inputs outside Git.
-        import io
-        buffer = io.BytesIO()
-        with gzip.GzipFile(filename='', mode='wb', fileobj=buffer, compresslevel=9, mtime=0) as stream:
-            stream.write(content)
-        compressed = buffer.getvalue()
-        directory = output/code
-        directory.mkdir(parents=True,exist_ok=True)
-        (directory/'input.json.gz').write_bytes(compressed)
-        manifest = {'formatVersion':1,'file':'input.json.gz','bytes':len(compressed),
-                    'uncompressedBytes':len(content),'sha256':hashlib.sha256(compressed).hexdigest()}
-        (directory/'input-manifest.json').write_text(json.dumps(manifest,sort_keys=True,indent=2)+'\n')
+        # Retain the ticket 12 manifest schema and bytes; compression is fixed
+        # by the shared writer, but its metadata is not added to frozen results.
+        manifest = snapshot.write_snapshot(output/code, content,
+                    extra_manifest={'uncompressedBytes':len(content)}, include_compression=False)
         manifests.append({'districtCode':code,'name':district_names[code],**manifest})
-        print(code, district_names[code], len(grouped[code]), len(compressed), flush=True)
+        print(code, district_names[code], len(grouped[code]), manifest['bytes'], flush=True)
     summary = {'normalizedInputs':manifests,'excludedRecords':dropped}
     (output/'extraction.json').write_text(json.dumps(summary,ensure_ascii=False,sort_keys=True,indent=2)+'\n')
 

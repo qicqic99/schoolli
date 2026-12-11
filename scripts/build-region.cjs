@@ -1,11 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const { loadInput } = require('./region-builder/input.cjs');
-const {
-  validateFields,
-  validateGeometry,
-} = require('./region-builder/validate.cjs');
-const { compute } = require('./region-builder/compute.cjs');
+const { prepareRegion } = require('./region-builder/prepare.cjs');
 const { packageRegion, serialize } = require('./region-builder/package.cjs');
 
 /** Build a verified normalized snapshot into deterministic region JSON. Writes only after a successful build. */
@@ -16,10 +11,8 @@ async function buildAndWrite({
   reportPath,
   allowSynthetic = false,
 }) {
-  const input = loadInput(inputPath);
-  validateFields(input, { allowSynthetic });
-  await validateGeometry(input.villages);
-  let region = packageRegion(input, compute(input));
+  const { input, computed } = await prepareRegion(inputPath, { allowSynthetic });
+  let region = packageRegion(input, computed);
   let rulesReport;
   if (rulesPath) {
     const { loadRules, buildRules } = require('./district-rules/build.cjs');

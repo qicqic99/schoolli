@@ -7,7 +7,7 @@ const SCOPE_KINDS = {
   local: { rank: 3, local: true, village: true },
   unmapped: { rank: 3, local: true, village: false, unmapped: true },
 };
-function scopeDefinition(scope) { return SCOPE_KINDS[scope.kind]; }
+function scopeDefinition(scope) { return Object.hasOwn(SCOPE_KINDS, scope.kind) ? SCOPE_KINDS[scope.kind] : undefined; }
 function isLocalScope(scope, regionCode) {
   return scopeDefinition(scope)?.local && scope.regionCode === regionCode;
 }

@@ -62,6 +62,7 @@ class CrosswalkTests(unittest.TestCase):
         self.assertEqual([row['sourceRow'] for row in exceptions['crosswalkAmbiguous']], [3])
         self.assertEqual(exceptions['crosswalkAmbiguous'][0]['candidateVillageCodes'], ['63000010003', '63000010004'])
         self.assertEqual(counts['records'], 3)
+        self.assertEqual(counts['rawKeys'], 3)
         self.assertEqual(counts['units'], 1)
 
 
