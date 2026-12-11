@@ -12,7 +12,7 @@ npm run test:indexes
 
 CLI 可指定 `--regions-dir`、`--inputs-dir`、`--rules-dir`、`--output-dir`。正式 CLI 沒有放行合成代碼的選項。成功時 stdout 為固定鍵序的 JSON 報告，含每項資產的路徑、SHA-256、原始 bytes、gzip level 9 bytes 與效能預算。失敗回傳非零狀態並定位資料；來源與判讀驗證全部成功後才開始寫入。它不提供整組檔案的跨檔案交易，發布者應在完整建置成功後發布整個目錄。
 
-程式公開入口是 `scripts/build-site-indexes.cjs` 的 `runBuild({ regions, rulesPaths, outputDir, ...options })`。`regions` 每項為 `{ packagePath, inputPath }`，`rulesPaths` 是公告規則檔路徑。教育部名錄預設來源與 SHA 固定於 `data/site-indexes.json`。可覆寫 `administrationPath`、`countyNotesPath`、`schoolDirectoryPath` 與其固定 `schoolDirectorySha256`。成功回傳與 CLI 同形的報告；不修改呼叫端的檔案或區域包。測試 API 才接受 `allowSynthetic: true` 與 `administrationExtraPath`；附加檔只能包含 `99` 開頭代碼，不能覆寫正式代碼。
+程式公開入口是 `scripts/build-site-indexes.cjs` 的 `runBuild({ regions, rulesPaths, outputDir, ...options })`。`regions` 每項為 `{ packagePath, inputPath }`，`rulesPaths` 是公告規則檔路徑。教育部名錄預設來源與 SHA 固定於 `data/site-indexes.json`。可覆寫 `administrationPath`、`countyNotesPath`、`schoolDirectoryPath` 與其固定 `schoolDirectorySha256`。成功回傳與 CLI 同形的報告；只寫入 `outputDir` 下的衍生資產，不修改來源檔案或區域包。測試 API 才接受 `allowSynthetic: true` 與 `administrationExtraPath`；附加檔只能包含 `99` 開頭代碼，不能覆寫正式代碼。
 
 ## 資產
 
