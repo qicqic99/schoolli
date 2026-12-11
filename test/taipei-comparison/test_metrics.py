@@ -64,5 +64,13 @@ class ComparisonTests(unittest.TestCase):
             'missingSeedNeighbors': ['v:2','v:3','v:4'],
             'partiallySeededUnits': ['a'], 'eligibleUnits': ['a']})
 
+    def test_same_official_key_merges_even_when_name_member_lists_disagree(self):
+        rows = [{'id':'1','officialKey':'lie/001','members':['v:1'],'geometry':box(0,0,1,1)},
+                {'id':'2','officialKey':'lie/001','members':['v:2'],'geometry':box(1,0,2,1)}]
+        units = m.merge_units(rows)
+        self.assertEqual(len(units),1)
+        self.assertEqual(units[0]['members'],['v:1','v:2'])
+        self.assertEqual(units[0]['geometry'].area,2)
+
 if __name__ == '__main__':
     unittest.main()

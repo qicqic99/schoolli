@@ -27,7 +27,8 @@ def compare(units, estimated, shared_mask, excluded=None):
     multiple = union_all([official_multi, estimated_multi])
     if excluded is not None:
         multiple = multiple.union(excluded)
-    domain = official.intersection(shared_mask).difference(multiple)
+    candidate = official.intersection(shared_mask)
+    domain = candidate.difference(multiple)
     coverage = union_all(list(estimated.values()))
     rows = []
     for unit in units:
@@ -43,7 +44,9 @@ def compare(units, estimated, shared_mask, excluded=None):
     covered = domain.intersection(coverage).area
     wrong = covered-agreement
     uncovered = area-covered
-    return {'officialMultiCoverageArea': official_multi.area,
+    return {'candidateDomainArea': candidate.area,
+            'removedMultiCoverageArea': candidate.intersection(multiple).area,
+            'officialMultiCoverageArea': official_multi.area,
             'estimatedMultiCoverageArea': estimated_multi.area,
             'multiCoverageArea': multiple.area, 'domainArea': area, 'agreementArea': agreement, 'wrongArea': wrong,
             'uncoveredArea': uncovered,
@@ -65,8 +68,13 @@ def merge_units(records):
             parent[i] = parent[parent[i]]
             i = parent[i]
         return i
-    owner = {}
+    owner, official_owner = {}, {}
     for i, record in enumerate(records):
+        official_key = record.get("officialKey")
+        if official_key is not None:
+            if official_key in official_owner:
+                parent[root(i)] = root(official_owner[official_key])
+            official_owner[official_key] = i
         for key in record['members']:
             if key in owner:
                 parent[root(i)] = root(owner[key])
