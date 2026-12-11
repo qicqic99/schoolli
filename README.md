@@ -79,6 +79,8 @@ npm test
 
 `npm run experiment:boundaries` 使用隨附的門牌與里界快照重跑兩組五折空間留出實驗，輸出 JSON 明細及 Markdown 摘要到 `experiments/results/`。`npm run test:boundaries` 可單獨驗證實驗規則及現行 50 公尺色塊的一致性。實驗比較未知位置的鄰別推估，詳細設定、結果與限制見[留出實驗說明](docs/boundary-experiment.md)及[結果表](experiments/results/boundary-experiment.md)。
 
+臺北官方鄰界對照另用 `npm run experiment:taipei` 從外部官方快取重跑，`npm run test:taipei` 驗證其 Python 契約；兩者沿用下節的鎖版環境與 `DOULIU_GEOJSON_PYTHON`。來源、比對方法及歷史方法紀錄見[臺北報告](experiments/results/taipei-official-comparison.md)。
+
 ## 推估鄰界匯出
 
 HTML 原建置只使用 Node，維持原方式。GeoJSON 匯出另外使用鎖版 Python／GEOS，首次安裝需要套件網路；安裝完成後可離線重跑。此次測試環境為 Python 3.10.12、Shapely 2.1.2／GEOS 3.13.1、pyproj 3.7.1／PROJ 9.5.1，以及 Node 24.14.0。工作程式會拒絕不符鎖版的原生引擎。

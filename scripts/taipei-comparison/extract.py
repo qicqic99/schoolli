@@ -69,7 +69,7 @@ def extract(cache, output):
         # Retain the ticket 12 manifest schema and bytes; compression is fixed
         # by the shared writer, but its metadata is not added to frozen results.
         manifest = snapshot.write_snapshot(output/code, content,
-                    extra_manifest={'uncompressedBytes':len(content)}, include_compression=False)
+                    extra_manifest={'uncompressedBytes':len(content)}, include_compression=False, sort_manifest_keys=True)
         manifests.append({'districtCode':code,'name':district_names[code],**manifest})
         print(code, district_names[code], len(grouped[code]), manifest['bytes'], flush=True)
     summary = {'normalizedInputs':manifests,'excludedRecords':dropped}
