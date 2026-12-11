@@ -206,7 +206,7 @@ def run(cache,work,output):
         'description':'official units belonging to district intersect its NLSC masks',
         'measuredGapAreaM2':832301.652766943,
         'previousReportSha256':'a43d057b73646551da1ab06a29eaecc4e2f002213e32eacab95561610b5f75ee'}
-    district_partition['estimatedOutsideDomainUnassignedToDistrictMasksM2'] = (
+    district_partition['estimatedOutsideDomainCitywideMinusDistrictSumM2'] = (
         overall['estimatedOutsideDomainArea']-sum(d['estimatedOutsideDomainArea'] for d in districts))
     extraction = json.loads((work/'extraction.json').read_text())
     for exclusion in extraction['excludedRecords']:
@@ -287,7 +287,7 @@ def write_markdown(report,file):
     for r in report['districts']:
         f=r['foreignOfficialFragments']
         lines.append(f"| {r['name']} | "+' | '.join(area(f[k]) for k in ['domainArea','agreementArea','wrongArea','uncoveredArea'])+' |')
-    lines += ['', '異區官方片段表示此處官方 SECT_CODE 與 NLSC 地理分區不一致；它量測來源邊界版本的差異，並不判定哪一邊正確。正規化推估可在 NLSC 外界留下極細範圍，D 外推估未分入任何區遮罩的量測殘差為 '+area(partition['estimatedOutsideDomainUnassignedToDistrictMasksM2'])+' m²，單列而不重分配。']
+    lines += ['', '異區官方片段表示此處官方 SECT_CODE 與 NLSC 地理分區不一致；它量測來源邊界版本的差異，並不判定哪一邊正確。D 外推估另以全圖及各區遮罩獨立量測；「全市−各區加總」的有號浮點面積量測殘差為 '+area(partition['estimatedOutsideDomainCitywideMinusDistrictSumM2'])+' m²。這項非 D 核銷差額單列，保留原始量測值。']
     lines += ['', '固定分區套疊順序的理由：曾將每個 D 片段先裁至各區，再與推估重算交集；GEOS 3.13.1 的兩次實測得到一致面積加總比全市少 306.227948 m²、錯鄰多 306.236283 m²，超出 0.01 m²，因此拒絕交付。現在先分類全市圖形再分區，不提高容差、不修圖；原始診斷列於 JSON 的 `districtOverlayDiagnostic`。']
     lines += ['', '| 行政區 | 官方多重覆蓋 m² | 推估多重覆蓋 m² | 聯集 m² | 實扣 m² |', '|---|---:|---:|---:|---:|']
     for r in report['districts']:
