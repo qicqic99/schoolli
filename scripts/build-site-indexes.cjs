@@ -223,7 +223,7 @@ async function runBuild({
   const { summarizeAnnouncement } = require('./site-indexes/announcements.cjs');
   for (const r of rules)
     assets[`announcements/${r.announcement.id}.json`] =
-      summarizeAnnouncement(r);
+      summarizeAnnouncement(r, assets['schools.json']);
   const budgets = require('./site-indexes/budgets.cjs').measureBudgets(
     assets,
     coverage,

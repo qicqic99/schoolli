@@ -1,3 +1,4 @@
+import { academicYearAt, regionView } from './region-view.js';
 import { element, overviewControls, regionControls } from './controls.js';
 import { invalidRegionSelection, routeURL, updateRoute, readRoute } from './route.js';
 import { loadJson, loadSearch } from './data.js';
@@ -14,9 +15,13 @@ function searchForm(value = '', school = false, regional = false) {
     catch (error) { if (current()) showError(status, error, prepareSearch); }
   }
   input.onfocus = prepareSearch;
+  if (school) input.oninput = () => {
+    const query = input.value.normalize('NFKC').trim();
+    for (const choice of app.querySelectorAll('.school-choice')) choice.hidden = !choice.textContent.includes(query);
+  };
   form.append(input, element('button', school ? '選定學校' : regional ? '搜尋區域' : '搜尋', { type: 'submit' }), status);
   async function submit() {
-    if (regional) { updateRoute({ q: input.value }, render); return; }
+    if (regional) { changeRegion({ q: input.value }); return; }
     if (!school) {
       location.hash = '/search?q=' + encodeURIComponent(input.value);
       return;
@@ -26,7 +31,7 @@ function searchForm(value = '', school = false, regional = false) {
       const [registry] = await loadSearch(current);
       if (!current()) return;
       const selected = registry.schools.find(s => s.shortName === input.value || s.code === input.value);
-      if (selected) updateRoute({ school: selected.code }, render);
+      if (selected) changeRegion({ school: selected.code, color: selected.level });
       else status.textContent = '查無符合的學校';
     } catch (error) { if (current()) showError(status, error, submit); }
   }
@@ -46,7 +51,7 @@ async function renderPage(sequence) {
     if (!current()) return;
     const changed = params.has('gen') && params.get('gen') !== data.generation;
     let invalid = invalidRegionSelection(data, params);
-    let selectedSchool;
+    let selectedSchool, schoolIndex;
     if (params.has('school')) {
       loading(app, '學校資料載入中…');
       const registry = await json('schools.json');
@@ -54,7 +59,7 @@ async function renderPage(sequence) {
       selectedSchool = registry.schools.find(s => s.code === params.get('school'));
       invalid ||= !selectedSchool;
       if (!invalid) {
-        await json(`school-districts/${selectedSchool.countyCode}.json`);
+        schoolIndex = await json(`school-districts/${selectedSchool.countyCode}.json`);
         if (!current()) return;
       }
     }
@@ -63,14 +68,15 @@ async function renderPage(sequence) {
     app.replaceChildren(element('h2', data.region.name));
     if (invalid) app.append(element('p', '連結中的項目在目前資料版本找不到', { role: 'status' }));
     if (changed) app.append(element('p', '資料已更新，結果可能不同', { role: 'status' }));
-    const now = new Date();
-    const academicYear = now.getFullYear() - 1911 - (now.getMonth() < 7 ? 1 : 0);
+    const academicYear = academicYearAt(new Date());
     for (const { announcement: a } of summaries) {
       app.append(element('p', `${a.academicYear} 學年度 · 學區公告 ${a.date}`));
       if (a.academicYear < academicYear) app.append(element('p', '公告學年度已過期，請向主管機關確認最新公告', { role: 'status' }));
     }
     app.append(element('p', `門牌資料 ${data.sources.addresses.date}`));
-    app.append(...regionControls(data, params, patch => updateRoute(patch, render)), searchForm('', true), searchForm(params.get('q') || '', false, true));
+    app.append(...regionControls(data, params, changeRegion), searchForm('', true), searchForm(params.get('q') || '', false, true));
+    const view = regionView(data, summaries, params, changeRegion, invalid ? undefined : selectedSchool, invalid ? undefined : schoolIndex);
+    app.append(view); disposeRegion = view.dispose;
     if (selectedSchool && !invalid) app.append(element('p', `選定學校：${selectedSchool.shortName}`), element('p', '學校資料已載入'));
   } else if (pathname === '/search') {
     await loadSearch(current);
@@ -92,8 +98,10 @@ function showError(parent, error, retry) {
   button.onclick = retry;
   parent.replaceChildren(element('p', error.message, { role: 'alert' }), button);
 }
-let navigation = 0;
+function changeRegion(patch) { updateRoute(patch, render); }
+let navigation = 0, disposeRegion;
 async function render() {
+  disposeRegion?.(); disposeRegion = null;
   const sequence = ++navigation;
   try { await renderPage(sequence); }
   catch (error) { if (sequence === navigation) showError(app, error, render); }

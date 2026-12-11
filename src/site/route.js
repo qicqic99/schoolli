@@ -46,6 +46,9 @@ export function invalidRegionSelection(data, params) {
 // Selection changes add a visit; presentation-only changes replace the current visit.
 export function updateRoute(patch, onChange) {
   const route = readRoute();
+  if (route.path.startsWith('/r/') && ['v', 'n', 'q', 'school', 'audit'].some(key => Object.hasOwn(patch, key))) {
+    for (const key of ['site', 'addr', 'focus']) route.params.delete(key);
+  }
   for (const [key, value] of Object.entries(patch)) {
     if (value === null) route.params.delete(key); else route.params.set(key, value);
   }

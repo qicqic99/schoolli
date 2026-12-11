@@ -1,4 +1,4 @@
-function summarizeAnnouncement(rules) {
+function summarizeAnnouncement(rules, registry) {
   const optionalSchools = [],
     schoolNotes = [];
   for (const entry of rules.entries) {
@@ -26,6 +26,17 @@ function summarizeAnnouncement(rules) {
   return {
     formatVersion: 1,
     announcement: rules.announcement,
+    // Regional lists and pins must not require loading the nationwide search registry.
+    schools: registry.schools.filter((school) =>
+      rules.entries.some(
+        (entry) =>
+          entry.level === school.level &&
+          (entry.schoolCode === school.code ||
+            entry.statements.some((statement) =>
+              statement.schools.includes(school.code),
+            )),
+      ),
+    ),
     transcription: {
       complete: rules.complete,
       transcribedRows: rules.transcribedRows.length,
