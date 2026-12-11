@@ -1,0 +1,11 @@
+{
+  "absoluteToleranceM2": 0.01,
+  "engine": "GEOS 3.13.1 / Shapely 2.1.2",
+  "operationOrder": "(D_piece intersection district_mask) intersection prediction",
+  "sumMinusCitywideM2": {
+    "agreementArea": -306.22794826328754,
+    "domainArea": 4.2498111724853516e-05,
+    "uncoveredArea": -0.008292019367218018,
+    "wrongArea": 306.23628275841475
+  }
+}
