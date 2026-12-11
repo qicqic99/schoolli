@@ -1,3 +1,4 @@
+import { schoolDestination } from './school-navigation.js';
 import { registrations } from './region-keys.js';
 import { normalize } from './search-text.js';
 import { element } from './controls.js';
@@ -60,18 +61,9 @@ export async function searchResults(value, coverage, [registry, villages, addres
       const status = element('p', '學校資料載入中…', { role: 'status' });
       card.append(status);
       try {
-        let region = coverage.regions.find(r => r.code === school.regionCode && r.package);
-        if (!region) {
-          const index = await json(`school-districts/${school.countyCode}.json`);
-          if (!current()) return;
-          const district = index.schools.find(s => s.code === school.code && s.level === school.level);
-          const counts = new Map();
-          for (const row of district?.rows || []) counts.set(row.regionCode, (counts.get(row.regionCode) || 0) + 1);
-          region = coverage.regions.filter(r => r.package && counts.has(r.code))
-            .sort((a, b) => counts.get(b.code) - counts.get(a.code) || a.code.localeCompare(b.code))[0];
-        }
+        const destination = await schoolDestination(school, coverage, json);
         if (!current()) return;
-        if (region) location.hash = regionURL(region.code, { school: school.code, color: school.level });
+        if (destination) location.hash = destination;
         else {
           card.setAttribute('role', 'region'); card.setAttribute('aria-label', '學校卡');
           status.textContent = '目前沒有已收錄的學區里鄰';

@@ -2,7 +2,7 @@ import { regionKeys, auditFlags } from './query-state.js';
 import { parseFocus } from './region-keys.js';
 const defaults = {
   lens: 'school', color: 'primary', layers: 'area,dots,marks,pins,use',
-  ledger: 'primary', audit: '0', status: 'all', sort: 'code',
+  ledger: 'primary', audit: '0', status: 'all', sort: 'code', list: 'towns',
 };
 export function readRoute() {
   const raw = location.hash.slice(1) || '/';
@@ -12,7 +12,7 @@ export function readRoute() {
   return { path, params };
 }
 export function routeURL({ path, params }) {
-  const allowed = path.startsWith('/r/') ? regionKeys : path === '/search' ? ['q'] : ['status', 'sort', 'county', 'town'];
+  const allowed = path.startsWith('/r/') ? regionKeys : path === '/search' ? ['q'] : ['status', 'sort', 'county', 'town', 'list'];
   const out = new URLSearchParams();
   for (const key of allowed) {
     const value = params.get(key);
@@ -53,7 +53,7 @@ export function updateRoute(patch, onChange) {
   for (const [key, value] of Object.entries(patch)) {
     if (value === null) route.params.delete(key); else route.params.set(key, value);
   }
-  const replaceKeys = new Set(['color', 'layers', 'ledger', 'audit', 'status', 'sort']);
+  const replaceKeys = new Set(['color', 'layers', 'ledger', 'audit', 'status', 'sort', 'list']);
   const url = routeURL(route);
   if (url === location.hash) return;
   const replace = Object.keys(patch).every(key => replaceKeys.has(key));

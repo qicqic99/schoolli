@@ -58,9 +58,6 @@ body.is-overview #app { padding: 0; }
 .overview-legend .collected { background: var(--plate-blue); border-color: var(--plate-blue); }
 .overview-legend .partial { background: var(--plate-tint); border-color: var(--plate-blue); }
 .overview-legend .selected { background: white; border: 2px solid var(--selected); }
-.town-list { background: var(--panel); padding: 12px; margin: 12px 0; border-radius: 8px; }
-.town-list > div { display: inline-flex; align-items: center; margin: 3px 10px 3px 0; }
-.town-list button[aria-pressed=true] { background: var(--selected); font-weight: 700; }
 @media (max-width: 1100px) {
   .overview { grid-template-columns: 65px minmax(360px, 1fr) minmax(380px, 1fr); gap: 10px; padding-right: 10px; }
   .coverage-panel { padding: 12px; }

@@ -62,7 +62,7 @@ export function overviewMap(coverage, counties, regions, params, update) {
     const status = shape.record?.status || 'uncollected';
     const group = svgNode('g', { role: 'button', tabindex: '0', 'aria-label': `${shape.name}${inset && shape.main.length ? '離島' : ''}，${labels[status]}`,
       'aria-pressed': String(selected), 'data-region-focus': 'map-' + shape.code + (inset ? '-inset' : ''),
-      class: 'map-choice ' + status + (selected ? ' is-selected' : '') });
+      'data-region-code': shape.code, class: 'map-choice ' + status + (selected ? ' is-selected' : '') });
     const activate = () => update(county ? { town: shape.code } : { county: shape.code, town: null });
     group.onclick = activate;
     group.onkeydown = event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); activate(); } };

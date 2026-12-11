@@ -1,0 +1,96 @@
+/* Hierarchy uses existing doorplate roles and native popovers. */
+.navigation-icon { width: 20px; height: 20px; flex: 0 0 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+header, body.is-overview > header { flex-wrap: wrap; gap: 8px 16px; }
+#location-navigation { min-width: 0; }
+#national-search { flex: 1; min-width: 240px; }
+.breadcrumbs, .breadcrumb-part { display: flex; align-items: center; gap: 4px; }
+.breadcrumbs { flex-wrap: wrap; }
+.breadcrumbs button { display: inline-flex; align-items: center; gap: 4px; color: white; background: transparent; border-color: transparent; margin: 0; }
+.breadcrumbs [aria-current=page] { font-weight: 700; text-decoration: underline; text-underline-offset: 5px; }
+.breadcrumbs .breadcrumb-parent { display: none; }
+.breadcrumb-popup { box-sizing: border-box; margin: 0; width: min(360px, calc(100vw - 16px)); max-height: 65dvh; padding: 16px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--ink); box-shadow: 0 6px 18px color-mix(in srgb, var(--ink) 20%, transparent); }
+.breadcrumb-popup h2 { font-size: 18px; margin: 0 0 12px; }
+.breadcrumb-popup button, .breadcrumb-popup a { color: var(--plate-blue); }
+.breadcrumb-popup :focus-visible { outline-color: var(--plate-blue); }
+.navigation-back { display: inline-flex; align-items: center; gap: 6px; padding: 6px 0; }
+.navigation-list input { box-sizing: border-box; width: 100%; margin: 12px 0; caret-color: var(--plate-blue); }
+.navigation-list input::placeholder { color: var(--muted); opacity: 1; }
+.county-navigation [role=tablist] { display: flex; gap: 6px; }
+.county-navigation [role=tab] { flex: 1; }
+.map-choice.is-hovered .coverage-shape { stroke: var(--ink); stroke-width: 3; }
+.map-choice.is-hovered .map-label { font-weight: 700; }
+@media (max-width: 860px) {
+  #location-navigation { order: 1; width: 100%; }
+  #national-search, body.is-overview #national-search { order: 2; min-width: 0; }
+  .breadcrumb-part:not(.breadcrumb-current) { display: none; }
+  .breadcrumb-current > .navigation-icon { display: none; }
+  .breadcrumbs .breadcrumb-parent { display: inline-flex; }
+  .breadcrumbs { flex-wrap: nowrap; justify-content: space-between; }
+  .breadcrumbs button { min-height: 44px; }
+}
+.hierarchical-list input { margin-top: 0; }
+.neighborhood-choices h3 { margin: 16px 0 8px; }
+.neighborhood-choices button { min-width: 44px; min-height: 44px; }
+@media (max-width: 860px) {
+  .region-sidebar > .navigation-back { order: -4; }
+  .region-query-controls { order: -3; }
+  .region-sidebar > .active-navigation-list { order: -2; width: 100%; box-sizing: border-box; }
+  .region-map-area { order: -1; }
+}
+.county-navigation [role=tab][aria-selected=true]::before,
+.hierarchical-list button[aria-pressed=true]::before { content: none; }
+.county-navigation [role=tab] { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.navigation-list ::selection, .breadcrumb-popup ::selection { background: var(--plate-tint); color: var(--plate-deep); }
+@media (max-width: 860px) {
+  /* The breadcrumb already provides the parent; leave room for map and answer together. */
+  .region-sidebar > .navigation-back { display: none; }
+  .address-answer[role=region] { max-height: 48dvh; }
+}
+.map-choice.is-hovered .coverage-shape { fill: var(--plate-tint); stroke: var(--plate-deep); }
+.map-choice.is-hovered .map-label { fill: var(--plate-deep); stroke: var(--plate-tint); }
+/* Keep the national search visually consistent across overview and region pages. */
+header > a { order: 3; margin-left: auto; white-space: nowrap; }
+header .national-search { display: flex; align-items: center; gap: 6px; padding: 0; background: transparent; }
+header .national-search label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+header .national-search input { width: 100%; min-width: 80px; margin: 0; }
+header .national-search button { flex-shrink: 0; margin: 0; white-space: nowrap; }
+header .national-search [role=status]:empty { display: none; }
+header .national-search [role=status] { color: white; }
+header .national-search :focus-visible { outline-color: white; }
+@media (max-width: 860px) {
+  header > a { order: 0; }
+  header .national-search { flex-wrap: wrap; }
+  header .national-search input { width: 0; min-width: 0; flex: 1; }
+}
+@media (max-width: 860px) {
+  /* Long wrapped tables can round fractional coordinates down slightly. */
+  table[aria-label='學區里鄰一覽表'] summary { min-height: 45px; }
+}
+
+/* One compact row for every hierarchy level, including peer popovers. */
+.navigation-rows { max-height: calc(100dvh - 240px); overflow: auto; scrollbar-color: var(--muted) var(--panel); scrollbar-width: thin; padding: 4px; scroll-padding-top: 38px; }
+.navigation-row { margin: 0; padding: 0; border-bottom: 1px solid var(--line); }
+.navigation-row > .navigation-choice,
+.region-sidebar .navigation-row > .navigation-choice {
+  display: flex; align-items: center; gap: 6px; box-sizing: border-box; width: 100%; min-height: 45px;
+  margin: 0; padding: 8px 10px; border: 0; border-radius: 4px; background: transparent;
+  color: var(--ink); text-decoration: none; text-align: left; font-size: 15px; line-height: 1.5;
+}
+.navigation-choice .navigation-title { font-size: 15px; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.navigation-choice .navigation-meta { margin-left: auto; max-width: 65%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--muted); }
+.navigation-row > .navigation-choice:hover { background: var(--plate-tint); }
+.navigation-row > .navigation-choice[aria-current=true] { background: var(--selected); color: var(--ink); }
+.navigation-choice[aria-current=true] .navigation-meta { color: var(--ink); }
+.navigation-choice[aria-current=true]::before { content: none; }
+.navigation-row > .navigation-choice[aria-disabled=true] { color: var(--muted); cursor: default; }
+.navigation-group { margin: 0; }
+.navigation-group > h3, .overview .navigation-group > h3 {
+  position: sticky; top: 0; z-index: 1; margin: 0; padding: 8px 10px;
+  font-size: 13px; font-weight: 700; line-height: 1.5; color: var(--plate-deep); background: var(--panel);
+}
+.navigation-group + .navigation-group { margin-top: 8px; }
+.neighborhood-choices { padding: 8px; background: var(--panel); }
+.neighborhood-choices h3 { margin: 0 0 6px; color: var(--plate-deep); font-size: 13px; }
+.region-sidebar { max-height: none; overflow: visible; }
+.breadcrumb-popup { overflow: hidden; }
+.breadcrumb-popup .navigation-rows { max-height: calc(65dvh - 130px); }

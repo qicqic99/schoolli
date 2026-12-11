@@ -23,7 +23,7 @@ CLI 可指定 `--regions-dir`、`--inputs-dir`、`--rules-dir`、`--output-dir`�
 | `coverage.json` | `counties`、`regions`；狀態由實際包算出。總覽載入，無須下載區域包。區域包含公告 ID／學年度／日期、門牌日期、里界版本、資料包相對路徑／SHA／格式／generation／大小。縣市附註讀取 `data/administration/county-notes.json`。 |
 | `boundaries/counties.json`、`boundaries/regions.json` | 簡化的縣市／鄉鎮市區界線與簡化政策；總覽載入。 |
 | `boundaries/villages.json` | 完整村里來源紀錄的簡化圖形，包含無名圖形；不屬總覽首次載入或搜尋必要資產。 |
-| `announcements/<id>.json` | `announcement`、`transcription`、`optionalSchools`、`schoolNotes`；隨區域包載入。可選陳述與附註保留學級、學校代碼、分校、列號、頁碼、原文及標籤。 |
+| `announcements/<id>.json` | `announcement`、`transcription`、`optionalSchools`、`schoolNotes`；隨區域包載入，或於縣市學校分頁首次開啟時載入。可選陳述與附註保留學級、學校代碼、分校、列號、頁碼、原文及標籤。 |
 | `schools.json` | 全國教育部校級登錄，包含名錄原文、解析後的縣市／鄉鎮市、簡稱、`branchNames`、`site`、`completeness`；第一次搜尋載入。 |
 | `school-districts/<countyCode>.json` | 依學校所在縣市分檔；選定學校才載入。每校每學級包含 `rows`、完整性與 `unmappedLocalities`。 |
 | `villages.json` | 有名稱的村里代碼、名稱、所屬行政區與 `collected`；第一次搜尋載入。 |
@@ -62,7 +62,7 @@ npm run test:administration:raw
 
 ## 預算與目前範圍
 
-每個資料包 gzip level 9 預算為 1,000,000,000 bytes。總覽資產報告只量測收錄清單與縣市／鄉鎮界線，不包含網站 HTML／JS／CSS，`fullPageVerified` 固定 false。完整首頁 500,000 bytes 預算、請求數與載入時機由 `npm run test:site`／`npm run test:yunlin` 從瀏覽器請求紀錄驗證；目前為 320,755 bytes。
+每個資料包 gzip level 9 預算為 1,000,000,000 bytes。總覽資產報告只量測收錄清單與縣市／鄉鎮界線，不包含網站 HTML／JS／CSS，`fullPageVerified` 固定 false。完整首頁 500,000 bytes 預算、請求數與載入時機由 `npm run test:site`／`npm run test:yunlin` 從瀏覽器請求紀錄驗證；目前為 333,094 bytes。
 
 地址索引的全國推估固定取戶政司 113 年路名資料：全國 35,224 筆、雲林 1,981 筆，原檔 SHA `508a4b45608cc6adb85d0d104aa06b0326fefdd1ce80595558eec9f0b33397a2`；來源與衍生筆數在 `data/road-counts/`。擷取命令可重現筆數。雲林未收錄滿全部行政區時，報告為 `requires-full-yunlin`、估算值為 null；第 04 票收錄滿全縣後自動用實際雲林地址索引 gzip bytes × 35,224 ÷ 1,981 檢查 1 MB 上限。
 
@@ -72,7 +72,7 @@ TGOS 線上圖磚與真實套疊仍待既定實機查驗，本票的離線建置
 
 ## 區域畫面的學校顯示資料
 
-公告摘要另外附 `schools`，取自同次建置的學校登錄，僅包含該公告各學級引用的學校。區域畫面據此呈現學校清單與校址圖層，仍不在進入區域時下載全國搜尋索引；完整 `schools.json`、`villages.json`、`addresses.json` 保持首次搜尋焦點／搜尋才載入，學校深連結從公告摘要 schools 按代碼取得資料，不預載全國登錄。選定學校後才讀其所在縣市的學區索引，跨區列不觸發其他區域包下載。此欄為衍生顯示資料，不改區域包或公告判讀。
+公告摘要另外附 `schools`，取自同次建置的學校登錄，僅包含該公告各學級引用的學校。區域畫面據此呈現學校清單與校址圖層；縣市學校分頁也使用同一摘要，首次開啟分頁才下載、載入後才顯示學校數。區域清單只列摘要引用且本區有學區里鄰或校址的學校，不擴充到僅在名錄中出現的私校。仍不在進入區域時下載全國搜尋索引；完整 `schools.json`、`villages.json`、`addresses.json` 保持首次搜尋焦點／搜尋才載入，學校深連結從公告摘要 schools 按代碼取得資料，不預載全國登錄。選定學校後才讀其所在縣市的學區索引，跨區列不觸發其他區域包下載。此欄為衍生顯示資料，不改區域包或公告判讀。
 
 ## 全縣校址與排除門牌契約
 
