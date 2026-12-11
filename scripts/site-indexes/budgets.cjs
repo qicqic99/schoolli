@@ -31,6 +31,8 @@ function measureBudgets(assets, coverage, packages) {
       (e) => e.countyCode === '10009',
     ),
   };
+  const excludedAddresses = assets['addresses.json'].excludedAddresses?.filter(e => e.countyCode === '10009');
+  if (excludedAddresses?.length) yunlin.excludedAddresses = excludedAddresses;
   const actualBytes = gzipBytes(yunlin),
     complete = county.collectedCount === county.regionCount;
   const estimatedNationalBytes = complete

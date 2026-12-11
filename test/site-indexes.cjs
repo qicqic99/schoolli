@@ -86,9 +86,9 @@ test('announcement summaries preserve transcription progress, optional schools a
     options.outputDir,
     'announcements/yunlin-115-20260119.json',
   );
-  assert.equal(summary.transcription.transcribedRows, 34);
+  assert.equal(summary.transcription.transcribedRows, 194);
   assert.equal(summary.transcription.totalRows, 194);
-  assert.equal(summary.transcription.complete, false);
+  assert.equal(summary.transcription.complete, true);
   assert.ok(
     summary.optionalSchools.some((s) => s.sourceText.includes('自由轉入')),
   );
@@ -150,7 +150,7 @@ test('national school registry resolves school sites independently from complete
   assert.deepEqual(yunlin.completeness, {
     status: 'incomplete',
     label: '不完整',
-    reasons: ['只列已收錄地區', '公告尚未全部轉寫'],
+    reasons: ['只列已收錄地區'],
   });
   const donghe = schools.find(
     (s) => s.code === '094527' && s.level === 'junior',
@@ -158,7 +158,6 @@ test('national school registry resolves school sites independently from complete
   assert.equal(donghe.site, null);
   assert.deepEqual(donghe.completeness.reasons, [
     '只列已收錄地區',
-    '公告尚未全部轉寫',
     '有對不到村里的範圍',
   ]);
   assert.equal(
@@ -503,7 +502,7 @@ test('address search cannot use a normalized input that differs from the package
     /10009010.*input.*address/i,
   );
 });
-test('a collected school address must resolve to exactly one address key', async (t) => {
+test('unresolved school sites disclose missing or ambiguous candidates without blocking districts', async (t) => {
   const options = await setup(t),
     { prepare } = require('./site-indexes/fixtures.cjs');
   for (const scenario of ['missing', 'ambiguous']) {
@@ -517,20 +516,16 @@ test('a collected school address must resolve to exactly one address key', async
           x: '300110',
         });
     });
-    await assert.rejects(
-      require('../scripts/build-site-indexes.cjs').runBuild({
-        ...options,
-        regions: f.regions,
-        rulesPaths: [f.rulesPath],
-        schoolDirectoryPath: f.schoolDirectoryPath,
-        schoolDirectorySha256: f.schoolDirectorySha256,
-        allowSynthetic: true,
-        administrationExtraPath: 'test/fixtures/administration-extra.json',
-      }),
-      new RegExp(
-        `990001/primary.*99000010.*exactly one.*found ${scenario === 'missing' ? 0 : 2}`,
-      ),
-    );
+    await require('../scripts/build-site-indexes.cjs').runBuild({
+      ...options, regions: f.regions, rulesPaths: [f.rulesPath],
+      schoolDirectoryPath: f.schoolDirectoryPath, schoolDirectorySha256: f.schoolDirectorySha256,
+      allowSynthetic: true, administrationExtraPath: 'test/fixtures/administration-extra.json',
+    });
+    const school = read(options.outputDir, 'schools.json').schools.find(s => s.code === '990001' && s.level === 'primary');
+    assert.equal(school.site, null);
+    assert.equal(school.siteStatus.label, '校址未對應');
+    assert.equal(school.siteStatus.reason, scenario === 'missing' ? '找不到相符門牌' : '門牌對應多個位置');
+    assert.equal(school.siteStatus.candidates.length, scenario === 'missing' ? 0 : 2);
   }
 });
 test('budget report measures actual assets and defers national scaling until all Yunlin regions exist', async (t) => {
@@ -769,4 +764,84 @@ test('cross-county ownership remains a reference when a pending statement names 
     (s) => s.code === '990001',
   );
   assert.equal(school.completeness.label, '未確認');
+});
+
+test('school sites normalize both sides, accept a street character in village names, and merge same-position keys', async (t) => {
+  const options = await setup(t);
+  const { prepare } = require('./site-indexes/fixtures.cjs');
+  const f = await prepare(path.join(options.outputDir, 'site-spelling'), f => {
+    f.schools[0].address = '合成縣甲新街里臺興路1號';
+    f.a.addresses[0].street = '台興路';
+    f.a.addresses.push({ ...f.a.addresses[0], village: '村里A', neighborhood: '2', sourceRow: 100 });
+  });
+  await require('../scripts/build-site-indexes.cjs').runBuild({ ...options, regions: f.regions,
+    rulesPaths: [f.rulesPath], schoolDirectoryPath: f.schoolDirectoryPath,
+    schoolDirectorySha256: f.schoolDirectorySha256, allowSynthetic: true,
+    administrationExtraPath: 'test/fixtures/administration-extra.json' });
+  const school = read(options.outputDir, 'schools.json').schools.find(s => s.code === '990001');
+  assert.equal(school.siteStatus.status, 'resolved');
+  assert.equal(school.site.positionKey, '300100_2700100');
+  assert.equal(school.site.addressKeys.length, 2);
+});
+
+test('multiple school positions are narrowed only by the directory village', async (t) => {
+  const options = await setup(t);
+  const { prepare } = require('./site-indexes/fixtures.cjs');
+  const f = await prepare(path.join(options.outputDir, 'site-village'), f => {
+    f.schools[0].address = '合成縣甲甲村太平路1號';
+    f.a.villages[0].name = '甲村'; f.a.config.aliases[0].to = '甲村';
+    for (const a of f.a.addresses) if (a.village === '村里A') a.village = '甲村';
+    f.a.villages.push({ ...structuredClone(f.a.villages[0]), code: '99000010002', name: '乙村' });
+    f.a.addresses.push({ ...f.a.addresses[0], village: '乙村', x: '300110', sourceRow: 100 });
+  });
+  await require('../scripts/build-site-indexes.cjs').runBuild({ ...options, regions: f.regions,
+    rulesPaths: [f.rulesPath], schoolDirectoryPath: f.schoolDirectoryPath,
+    schoolDirectorySha256: f.schoolDirectorySha256, allowSynthetic: true,
+    administrationExtraPath: 'test/fixtures/administration-extra.json' });
+  const school = read(options.outputDir, 'schools.json').schools.find(s => s.code === '990001');
+  assert.equal(school.siteStatus.status, 'resolved');
+  assert.equal(school.site.positionKey, '300100_2700100');
+});
+
+test('excluded source addresses remain discoverable without increasing collected address counts', async (t) => {
+  const options = await setup(t);
+  const { prepare } = require('./site-indexes/fixtures.cjs');
+  const f = await prepare(path.join(options.outputDir, 'source-excluded'), f => {
+    const fields = { ...f.a.addresses[0], neighborhood: '0', street: '排除路', number: '58之3號' };
+    delete fields.sourceRow;
+    f.a.addresses.push({ ...fields, sourceRow: 100 });
+    f.a.config.sourceExclusions = [{ sourceSha256: f.a.sources.addresses.sha256,
+      sourceRow: 100, fields, reason: '來源鄰別為 0，未收錄', expectedCount: 1 }];
+  });
+  await require('../scripts/build-site-indexes.cjs').runBuild({ ...options, regions: f.regions,
+    rulesPaths: [f.rulesPath], schoolDirectoryPath: f.schoolDirectoryPath,
+    schoolDirectorySha256: f.schoolDirectorySha256, allowSynthetic: true,
+    administrationExtraPath: 'test/fixtures/administration-extra.json' });
+  const search = read(options.outputDir, 'addresses.json');
+  assert.equal(search.entries.find(e => e.name === '排除路').records, 0);
+  assert.equal(search.entries.find(e => e.name === '排除路').excludedRecords, 1);
+  assert.equal(search.excludedAddresses[0].address, '排除路58之3號');
+  assert.equal(search.excludedAddresses[0].reason, '來源鄰別為 0，未收錄');
+});
+
+test('reviewed school address mappings preserve directory text and verify expected matches', async (t) => {
+  const options = await setup(t);
+  const { prepare } = require('./site-indexes/fixtures.cjs');
+  for (const expectedCount of [1, 2]) {
+    const f = await prepare(path.join(options.outputDir, 'site-map-' + expectedCount), f => {
+      f.schools[0].address = '合成縣甲太平街1號';
+      f.a.config.schoolAddressMappings = [{ schoolCode: '990001', level: 'primary',
+        directoryAddress: f.schools[0].address, address: '太平路1號', reason: '來源寫法經核對', expectedCount }];
+    });
+    const build = () => require('../scripts/build-site-indexes.cjs').runBuild({ ...options, regions: f.regions,
+      rulesPaths: [f.rulesPath], schoolDirectoryPath: f.schoolDirectoryPath,
+      schoolDirectorySha256: f.schoolDirectorySha256, allowSynthetic: true,
+      administrationExtraPath: 'test/fixtures/administration-extra.json' });
+    if (expectedCount === 2) { await assert.rejects(build(), /schoolAddressMappings.*expected 2.*actual 1/); continue; }
+    await build();
+    const school = read(options.outputDir, 'schools.json').schools.find(s => s.code === '990001');
+    assert.equal(school.address, '合成縣甲太平街1號');
+    assert.equal(school.site.positionKey, '300100_2700100');
+    assert.equal(school.siteStatus.addressMapping.reason, '來源寫法經核對');
+  }
 });

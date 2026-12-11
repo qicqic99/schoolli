@@ -21,6 +21,8 @@ async function buildAndWrite({
     rulesReport = built.report;
   }
   const report = buildReport(region, rulesReport);
+  if (input.config.omittedVillages?.length)
+    report.omittedVillages = [...input.config.omittedVillages].sort((a, b) => a.code.localeCompare(b.code));
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
   fs.writeFileSync(outputPath, serialize(region));
   if (reportPath) {
@@ -41,6 +43,7 @@ function buildReport(region, rules) {
       actualCount,
     })),
     stats: region.stats,
+    ...(region.sourceExclusions ? { sourceExclusions: region.sourceExclusions } : {}),
     ...(rules ? { rules } : {}),
   };
 }
