@@ -2,7 +2,17 @@ const { sha256 } = require('../../scripts/region-builder/input.cjs');
 const hash = (value) => sha256(JSON.stringify(value));
 const order = (a, b) =>
   JSON.stringify(a).localeCompare(JSON.stringify(b), 'en');
-function legacyView(city) {
+function normalizedCell(cell) {
+  const rotations = [];
+  for (let offset = 0; offset < cell.length; offset += 2)
+    rotations.push([...cell.slice(offset), ...cell.slice(0, offset)]);
+  rotations.sort((a, b) => {
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i];
+    return 0;
+  });
+  return rotations[0] ?? [];
+}
+function legacyView(city, { normalizeCells = false } = {}) {
   return Object.fromEntries(
     city.groups
       .map((g) => {
@@ -22,7 +32,10 @@ function legacyView(city) {
             sites: hash(sites),
             cells: hash(
               g.cells
-                .map(([i, cell]) => [siteKey(g.sites[i]), cell])
+                .map(([i, cell]) => [
+                  siteKey(g.sites[i]),
+                  normalizeCells ? normalizedCell(cell) : cell,
+                ])
                 .sort(order),
             ),
             edges: hash([...g.edges].sort(order)),

@@ -2,7 +2,7 @@
 
 `taiwan-school-district-map`：以門牌或學校查公告學區，並檢視官方未公告鄰界時的推估範圍。目標擴大至全國，目前收錄第一個縣市：雲林縣斗六市 115 學年度。
 
-開啟 `dist/Douliu-TGOS-Map.html` 即可查詢。門牌、官方里界、推估鄰界、學區與校址資料都內建在檔案中。TGOS 街道底圖需要網路。
+開啟 `dist/Douliu-TGOS-Map.html` 即可查詢（目前單檔 **7,939,846 bytes**）。門牌、官方里界、推估鄰界、學區與校址資料都內建在檔案中。TGOS 街道底圖需要網路。
 
 頁面分「學校／門牌／里鄰／核對」四個查詢角度，預設為學校。各角度的條件會疊加，並以地圖左上角的可移除標籤顯示。地圖可依國小學區、國中學區或鄰別著色，推估色塊、門牌點、核對標記、校址與 TGOS 底圖各自可開關。地圖下方的學區里鄰一覽表跟隨選定的學校與里，可下載每列一個登記里鄰的 CSV。
 
@@ -20,7 +20,7 @@
 npm run build
 ```
 
-`npm run build` 產生舊單檔 `dist/Douliu-TGOS-Map.html`，只用 Node.js 內建模組，不需安裝套件。區域資料包另以 `npm run build:region` 產生至 `dist/regions/10009010.json`，其幾何驗證使用鎖版 JSTS，先執行 `npm ci`。兩種建置皆從隨附且經 SHA-256 驗證的正規化 gzip 快照離線重建，不需原始檔；區域 CLI 另輸出固定格式的別名預期／實際筆數與統計報告。正規化輸入、擷取與鍵參照契約見[區域建置說明](docs/region-builder.md)。瀏覽器測試另外需要 Playwright 與 Chromium；匯出測試另依下方「推估鄰界匯出」建立鎖版 GEOS 環境：
+`npm run build` 產生舊單檔 `dist/Douliu-TGOS-Map.html`，只用 Node.js 內建模組，不需安裝套件。區域資料包另以 `npm run build:region` 產生至 `dist/regions/10009010.json`，其幾何驗證使用鎖版 JSTS，先執行 `npm ci`。兩種建置皆從隨附且經 SHA-256 驗證的正規化 gzip 快照離線重建，不需原始檔；區域 CLI 另輸出固定格式的別名預期／實際筆數與統計報告。正規化輸入、擷取與鍵參照契約見[區域建置說明](docs/region-builder.md)。來源列依完整門牌鍵固定排序，列號不參與；2026-12-11 批准的邊線基準差異與舊單檔相容限制見[順序決策報告](docs/region-order-decision.md)。瀏覽器測試另外需要 Playwright 與 Chromium；匯出測試另依下方「推估鄰界匯出」建立鎖版 GEOS 環境：
 
 ```sh
 npm ci

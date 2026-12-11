@@ -4,6 +4,7 @@ const {
   positionKey,
   registrationKey,
   addressText,
+  addressKey,
 } = require('./keys.cjs');
 const { resolveVillageName, aliasUsage } = require('./aliases.cjs');
 const { polygonsOf } = require('./geometry.cjs');
@@ -14,18 +15,39 @@ const {
   TIED_NEAREST,
   EXCLUDED_FROM_PAINT,
 } = require('./flags.cjs');
-function compute(input) {
-  const rows = [...input.addresses].sort(
-    (a, b) =>
-      (a.sourceRow ?? 0) - (b.sourceRow ?? 0) ||
-      JSON.stringify(a).localeCompare(JSON.stringify(b), 'en'),
+const { canonicalCell } = require('./cells.cjs');
+function compute(input, { order = 'canonical' } = {}) {
+  const aliases = new Map(
+    input.config.aliases.map((alias) => [alias.from, alias]),
   );
+  const villageByName = new Map(
+    input.villages.map((village) => [village.name, village]),
+  );
+  const rows =
+    order === 'legacy'
+      ? [...input.addresses].sort(
+          (a, b) =>
+            (a.sourceRow ?? 0) - (b.sourceRow ?? 0) ||
+            JSON.stringify(a).localeCompare(JSON.stringify(b), 'en'),
+        )
+      : input.addresses
+          .map((row) => {
+            const village = villageByName.get(
+              resolveVillageName(row.village, aliases),
+            );
+            const registration = registrationKey(
+              positionKey(row),
+              village.code,
+              neighborhoodNumber(row.neighborhood),
+            );
+            return { row, key: addressKey(registration, addressText(row)) };
+          })
+          .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+          .map(({ row }) => row);
   const rings = Object.fromEntries(
     input.villages.map((v) => [v.name, polygonsOf(v.geometry)]),
   );
-  const aliases = new Map(input.config.aliases.map((a) => [a.from, a]));
   const boundaries = {};
-  const villageByName = new Map(input.villages.map((v) => [v.name, v]));
   const aliasesWithCounts = aliasUsage(input.config.aliases, rows);
   function project([lon, lat]) {
     let x = 204500,
@@ -212,7 +234,7 @@ function compute(input) {
         Math.round(a * 100),
         Math.round(b * 100),
       ]);
-      s.cell = compact;
+      s.cell = order === 'legacy' ? compact : canonicalCell(compact);
       for (let k = 0; k < poly.length; k++) {
         const a = poly[k],
           b = poly[(k + 1) % poly.length],
