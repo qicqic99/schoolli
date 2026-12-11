@@ -197,6 +197,80 @@ test('school identities are checked against the independent derived directory', 
   rules.entries[0].statements[0].schools = ['invented'];
   await assert.rejects(build(rules), /row P.*school.*invented/);
 });
+test('a same-level single district is absorbed by its mirrored free district', async () => {
+  const rules = fixture();
+  rules.entries[0].statements.push(statement('free', village, ['A', 'C'], { label: 'A、C自由學區' }));
+  rules.entries.push({ rowId: 'C', schoolCode: 'C', level: 'primary', regionCode: '99000010',
+    statements: [statement('mirror', village, ['C', 'A'], { label: 'A、C自由學區' })], notes: [], omitted: [] });
+  rules.transcribedRows.push('C');
+  const { region, report } = await build(rules);
+  for (const unit of Object.values(region.districts)) {
+    assert.equal(unit.primary.kind, 'free');
+    assert.deepEqual(unit.primary.schools, ['A', 'C']);
+    assert.equal(unit.primary.label, 'A、C自由學區');
+    assert.deepEqual(unit.primary.sources.map((source) => source.statementId), ['free', 'mirror', 'p']);
+  }
+  assert.deepEqual(report.rules.crossSchoolOverrides, []);
+});
+test('local scopes retain the Jianguo descriptions and pending school branches', async () => {
+  const rules = fixture();
+  const local = { ...village, kind: 'local' };
+  rules.entries[0].statements = [
+    statement('third-fourth', local, ['A'], {
+      condition: { kind: 'unknown', text: '建國三、四村' },
+      interpretation: { kind: 'local', reason: '公告以聚落切分，對不到鄰' },
+    }),
+    statement('first-second', local, ['A', 'C'], {
+      condition: { kind: 'unknown', text: '建國一、二村' },
+      interpretation: { kind: 'local', reason: '公告以聚落切分，對不到鄰' },
+      unpaired: { page: 1, reason: '本合成公告只在本列列出' },
+    }),
+  ];
+  const { region, report } = await build(rules);
+  const result = region.districts['99000010001/1'].primary;
+  assert.equal(result.kind, 'pending');
+  assert.deepEqual(result.branches.map((branch) => [branch.condition.text, branch.result.schools]), [
+    ['建國一、二村', ['A', 'C']], ['建國三、四村', ['A']],
+  ]);
+  assert.deepEqual(result.sources.map((source) => source.statementId), ['first-second', 'third-fourth']);
+  assert.equal(report.rules.pendingRecords.primary, 4);
+  assert.equal(report.rules.interpretations.length, 2);
+});
+test('a village listed only by a branch school resolves to its parent code and campus name', async () => {
+  const rules = fixture();
+  rules.entries[0].branchName = '許厝分校';
+  const { region } = await build(rules);
+  const result = region.districts['99000010001/1'].primary;
+  assert.equal(result.kind, 'single');
+  assert.deepEqual(result.schools, ['A']);
+  assert.deepEqual(result.branchNames, ['許厝分校']);
+  assert.equal(result.label, 'A（含許厝分校）');
+  assert.deepEqual(result.sources.map((source) => source.rowId), ['P']);
+});
+test('a school in region A resolves its cross-township unit when region B is built', async () => {
+  const rules = fixture();
+  const villageB = { ...village, regionCode: '99000020', villageCode: '99000020001', sourceName: '村里B' };
+  rules.villageNames.push({ ...villageB, name: '村里B' });
+  rules.entries[0].statements.push(statement('across', villageB, ['A']));
+  rules.entries[1].statements.push(statement('junior-b', villageB, ['B']));
+  const regionA = await build(copy(rules));
+  const inputB = copy(base);
+  inputB.config.region = { ...inputB.config.region, code: '99000020', name: '乙' };
+  inputB.config.addressRegionCode = '9900002';
+  inputB.config.aliases[0].to = '村里B';
+  inputB.villages[0] = { ...inputB.villages[0], code: '99000020001', regionCode: '99000020', name: '村里B' };
+  for (const row of inputB.addresses) {
+    row.regionCode = '9900002';
+    if (row.village === '村里A') row.village = '村里B';
+  }
+  const { region } = await build(rules, { input: inputB });
+  const result = region.districts['99000020001/1'].primary;
+  assert.deepEqual(result.schools, ['A']);
+  assert.equal(result.kind, 'single');
+  assert.deepEqual(result.sources.map((source) => [source.statementId, source.rowId]), [['across', 'P']]);
+  assert.deepEqual(Object.keys(region.districts).sort(), ['99000020001/1', '99000020001/2', '99000020001/3', '99000020001/4']);
+  assert.ok(!regionA.region.districts['99000020001/1']);
+});
 test('smaller scopes refine broad rules and mirrored common/free districts absorb member schools', async () => {
   const rules = fixture();
   rules.entries[0].statements[0].scope = {
