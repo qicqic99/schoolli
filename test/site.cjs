@@ -1,19 +1,11 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { spawn } = require('node:child_process');
-const { chromium } = require('playwright');
+const { launchSiteBrowser } = require('./site-browser.cjs');
 const fs = require('node:fs');
 const zlib = require('node:zlib');
 let server, browser, origin;
 before(async () => {
-  server = spawn(process.execPath, ['scripts/preview-site.cjs', '--port', '0'], { stdio: ['ignore', 'pipe', 'pipe'] });
-  origin = await new Promise((resolve, reject) => {
-    let output = '';
-    server.stdout.on('data', chunk => { output += chunk; const match = output.match(/http:\/\/127\.0\.0\.1:\d+/); if (match) resolve(match[0]); });
-    server.on('exit', code => reject(new Error(`preview exited ${code}`)));
-    server.stderr.on('data', chunk => reject(new Error(String(chunk))));
-  });
-  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, headless: true });
+  ({ server, browser, origin } = await launchSiteBrowser());
 });
 after(async () => { await browser?.close(); server?.kill(); });
 async function open(t, hash = '#/', intercept) {
@@ -77,7 +69,7 @@ test('search assets load on first focus only, and selecting a school loads only 
   await page.getByRole('heading', { name: '斗六市', exact: true }).waitFor();
   await page.getByLabel('搜尋學校').fill('鎮東國小');
   await page.getByRole('button', { name: '選定學校', exact: true }).click();
-  await page.getByText('學校資料已載入', { exact: true }).waitFor();
+  await page.getByRole('region', { name: '學校卡', exact: true }).waitFor();
   assert.equal(requests.filter(url => url.includes('/school-districts/')).length, 1);
   assert.ok(requests.some(url => url.endsWith('/school-districts/10009.json')));
   assert.equal(requests.filter(url => url.includes('/regions/')).length, 1);
@@ -120,6 +112,7 @@ test('back during a different region load discards the older response', async t 
   const region = JSON.parse(fs.readFileSync(fixture.regions[1].packagePath));
   const summary = { formatVersion: 1, announcement: fixture.fixture.rules.announcement };
   const { page } = await open(t, '#/r/10009010', async (route, url) => {
+    if (url.pathname === '/coverage.json') { const coverage = JSON.parse(fs.readFileSync('dist/coverage.json')); coverage.regions.push({ code: '99000020', countyCode: '99000', name: '合成乙', status: 'collected' }); await route.fulfill({ json: coverage }); return true; }
     if (url.pathname === '/regions/99000020.json') { requested(); await gate; await route.fulfill({ json: region }); return true; }
     if (url.pathname === `/announcements/${summary.announcement.id}.json`) { await route.fulfill({ json: summary }); return true; }
   });
@@ -173,7 +166,7 @@ test('navigation adds history while view preferences replace it, and defaults st
   await page.getByRole('heading', { name: '斗六市', exact: true }).waitFor();
   assert.equal(new URL(page.url()).hash, '#/r/10009010');
   const count = await page.evaluate(() => history.length);
-  await page.getByRole('tab', { name: '里鄰', exact: true }).click();
+  await page.getByRole('tab', { name: '村里', exact: true }).click();
   await page.waitForURL(/lens=area/);
   assert.equal(await page.evaluate(() => history.length), count + 1);
   await page.getByLabel('著色').selectOption('junior');
@@ -189,10 +182,10 @@ test('navigation adds history while view preferences replace it, and defaults st
   await page.getByRole('tab', { name: '學校', exact: true, selected: true }).waitFor();
   assert.equal(new URL(page.url()).hash, '#/r/10009010');
   await page.goForward();
-  await page.getByRole('tab', { name: '里鄰', exact: true, selected: true }).waitFor();
+  await page.getByRole('tab', { name: '村里', exact: true, selected: true }).waitFor();
   assert.equal(await page.getByLabel('著色').inputValue(), 'junior');
   assert.equal(await page.getByLabel('門牌點').isChecked(), false);
-  await page.getByLabel('村里').selectOption({ label: '文化里' });
+  await page.getByRole('combobox', { name: '村里', exact: true }).selectOption({ label: '文化里' });
   await page.waitForURL(/v=10009010/);
   await page.getByLabel('鄰', { exact: true }).selectOption('1');
   await page.waitForURL(/n=1/);
@@ -222,8 +215,8 @@ test('submitting a delayed school search cannot overwrite a newer query angle', 
   await page.getByRole('heading', { name: '斗六市', exact: true }).waitFor();
   await page.getByLabel('搜尋學校').fill('鎮東國小');
   await page.getByRole('button', { name: '選定學校', exact: true }).click();
-  await page.getByRole('tab', { name: '里鄰', exact: true }).click();
-  await page.getByRole('tab', { name: '里鄰', exact: true, selected: true }).waitFor();
+  await page.getByRole('tab', { name: '村里', exact: true }).click();
+  await page.getByRole('tab', { name: '村里', exact: true, selected: true }).waitFor();
   release();
   await page.waitForLoadState('networkidle');
   assert.equal(new URL(page.url()).hash, '#/r/10009010?lens=area');
@@ -292,19 +285,19 @@ test('region school list is usable before search and selected school filters sou
   const card = page.getByRole('region', { name: '學校卡' });
   assert.match(await card.innerText(), /文化路205號/);
   assert.match(await card.innerText(), /屬於 7,088.*待核對 0/s);
-  assert.match(await card.innerText(), /\n完整：/);
+  assert.match(await card.innerText(), /\n完整\n/);
   await page.getByRole('button', { name: '移除條件：鎮東國小學區', exact: true }).click();
   await page.getByText('56,579 筆門牌 · 45,797 個位置', { exact: true }).waitFor();
 });
 
 test('village and audit filters keep Douliu counts, conditional answers and other choices visible', async t => {
   const { page } = await open(t, '#/r/10009010');
-  await page.getByLabel('村里', { exact: true }).selectOption({ label: '文化里' });
+  await page.getByRole('combobox', { name: '村里', exact: true }).selectOption({ label: '文化里' });
   await page.getByText(/1,269 筆門牌/).waitFor();
-  const options = await page.getByLabel('村里', { exact: true }).locator('option').evaluateAll(nodes => nodes.map(n => n.value).filter(Boolean));
+  const options = await page.getByRole('combobox', { name: '村里', exact: true }).locator('option').evaluateAll(nodes => nodes.map(n => n.value).filter(Boolean));
   assert.equal(options.length, 40);
   for (const code of options) {
-    await page.getByLabel('村里', { exact: true }).selectOption(code);
+    await page.getByRole('combobox', { name: '村里', exact: true }).selectOption(code);
     assert.ok(await page.getByLabel('門牌清單', { exact: true }).getByRole('button').count());
   }
   await page.goto(origin + '/#/r/10009010?audit=2');
@@ -312,7 +305,7 @@ test('village and audit filters keep Douliu counts, conditional answers and othe
   await page.getByLabel('核對篩選').selectOption('1');
   await page.getByText(/筆門牌 · 987 個位置$/).waitFor();
   await page.goto(origin + '/#/r/10009010');
-  await page.getByLabel('村里', { exact: true }).selectOption({ label: '社口里' });
+  await page.getByRole('combobox', { name: '村里', exact: true }).selectOption({ label: '社口里' });
   await page.getByLabel('鄰', { exact: true }).selectOption('12');
   await page.getByLabel('門牌清單', { exact: true }).getByRole('button').first().click();
   const card = page.getByRole('region', { name: '門牌答案' });
@@ -324,7 +317,7 @@ test('village and audit filters keep Douliu counts, conditional answers and othe
   assert.equal(await optional.getAttribute('open'), null);
   await optional.locator('summary').click();
   assert.match(await optional.innerText(), /實驗教育/);
-  await page.getByLabel('村里', { exact: true }).selectOption({ label: '三光里' });
+  await page.getByRole('combobox', { name: '村里', exact: true }).selectOption({ label: '三光里' });
   await page.getByLabel('鄰', { exact: true }).selectOption('6');
   await page.getByLabel('門牌清單', { exact: true }).getByRole('button').first().click();
   assert.match(await card.innerText(), /重光國小/);
@@ -433,14 +426,15 @@ test('audit lists address-pending records and school cards preserve notes, branc
     conditionalRegion(f);
     f.rules.entries[0].branchName = '甲分校';
     f.rules.entries[0].notes.push({ tags: ['總量管制'], sourceText: '合成招生總量限制', page: 1 });
-  });
-  const { page } = await open(t, '#/r/99000010?lens=audit', async (route, url) => {
-    if (url.pathname === '/schools.json') {
-      const registry = { formatVersion: 1, schools: [{ code: '990001', countyCode: '99000', level: 'primary', regionCode: '99000010', regionName: '甲', name: '合成甲國小', shortName: '合成甲國小', address: '名錄校址原文', branchNames: ['甲分校'], site: null, siteStatus: { status: 'unmatched', label: '校址未對應', reason: '名錄地址無門牌符合' }, completeness: { label: '完整', reasons: [] } }] };
-      await route.fulfill({ json: registry }); return true;
+  }, (payload, path) => {
+    if (path.startsWith('/announcements/')) {
+      const school = payload.schools.find(s => s.code === '990001');
+      school.site = null;
+      school.siteStatus = { status: 'unmatched', label: '校址未對應', reason: '名錄地址無門牌符合' };
     }
-    return intercept(route, url);
+    return payload;
   });
+  const { page } = await open(t, '#/r/99000010?lens=audit', intercept);
   const audit = page.getByRole('region', { name: '核對清單' });
   await audit.waitFor();
   assert.match(await audit.innerText(), /依門牌判定落入待核對：國小 2 筆/);
@@ -460,7 +454,7 @@ test('regional school search narrows choices and removable shared filters recove
   await page.getByLabel('搜尋學校').fill('石榴國小');
   await page.getByLabel('搜尋學校').press('Enter');
   await page.getByRole('region', { name: '學校卡' }).waitFor();
-  await page.getByLabel('村里', { exact: true }).selectOption({ label: '文化里' });
+  await page.getByRole('combobox', { name: '村里', exact: true }).selectOption({ label: '文化里' });
   await page.getByRole('button', { name: '移除條件：石榴國小學區', exact: true }).click();
   await page.getByText(/1,269 筆門牌/).waitFor();
   await page.getByRole('button', { name: '移除條件：文化里', exact: true }).click();
@@ -507,6 +501,9 @@ test('announcement gaps show unmentioned results in address and estimated-neighb
   const selection = page.getByRole('region', { name: '選取資訊' });
   await selection.waitFor();
   assert.match(await selection.innerText(), /公告未載明/);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: '下載 CSV', exact: true }).click()]);
+  const csv = fs.readFileSync(await download.path(), 'utf8');
+  assert.match(csv.split('\r\n').find(line => line.includes('村里A,1,')), /公告未載明,公告未載明/);
 });
 
 test('same-position map selection asks for a candidate instead of presenting one registration as the answer', async t => {
@@ -698,7 +695,7 @@ test('keyboard tabs, layers, filter removal and candidates retain visible focus 
   await page.keyboard.press('Enter');
   await page.getByRole('region', { name: '門牌答案' }).waitFor();
   assert.equal(await candidate.evaluate(el => el === document.activeElement), true);
-  await page.getByLabel('村里', { exact: true }).selectOption('99000010001');
+  await page.getByRole('combobox', { name: '村里', exact: true }).selectOption('99000010001');
   const remove = page.getByRole('button', { name: '移除條件：村里A', exact: true });
   await remove.focus();
   await page.keyboard.press('Enter');
@@ -1020,7 +1017,7 @@ test('header national search works from a region, adds history and has visible k
   const values = [luminance(styles.color), luminance(styles.background)].sort((a, b) => b - a);
   assert.ok((values[0] + .05) / (values[1] + .05) >= 4.5);
   await page.keyboard.press('Enter');
-  await page.getByText('選定學校：鎮東國小', { exact: true }).waitFor();
+  await page.getByRole('region', { name: '學校卡' }).getByRole('heading', { name: '鎮東國小', exact: true }).waitFor();
   assert.equal(await page.evaluate(() => history.length), before + 2);
   await page.goBack();
   await page.getByRole('button', { name: '開啟鎮東國小', exact: true }).waitFor();
@@ -1542,7 +1539,7 @@ test('mobile query filters stay expanded and keep keyboard focus after a selecti
   const { page } = await open(t, '#/r/10009010?lens=area');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: '查詢條件', exact: true }).click();
-  const village = page.getByLabel('村里', { exact: true });
+  const village = page.getByRole('combobox', { name: '村里', exact: true });
   await village.focus();
   await village.selectOption({ label: '文化里' });
   await page.waitForURL(url => new URLSearchParams(url.hash.split('?')[1]).get('v') === '10009010039');
@@ -1551,4 +1548,40 @@ test('mobile query filters stay expanded and keep keyboard focus after a selecti
   assert.equal(await page.getByRole('button', { name: '查詢條件', exact: true }).getAttribute('aria-expanded'), 'true');
   await page.getByLabel('鄰', { exact: true }).selectOption('1');
   await page.waitForURL(url => new URLSearchParams(url.hash.split('?')[1]).get('n') === '1');
+});
+
+test('CSV missing cross-region result uses announcement-not-specified for both result and type', async t => {
+  const intercept = await syntheticAssets(t, () => {}, (payload, path) => {
+    if (path.startsWith('/school-districts/')) payload.schools = payload.schools.filter(s => s.level === 'primary');
+    return payload;
+  });
+  const { page } = await open(t, '#/r/99000010?school=990001', intercept);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: '下載 CSV', exact: true }).click()]);
+  const csv = fs.readFileSync(await download.path(), 'utf8');
+  const row = csv.split('\r\n').find(line => line.includes('村里B'));
+  assert.match(row, /公告未載明,公告未載明/);
+});
+
+test('student branches without selected-school membership do not become pending addresses', async t => {
+  const intercept = await syntheticAssets(t, () => {}, (payload, path) => {
+    if (path === '/regions/99000010.json') payload.districts['99000010001/1'].primary = {
+      kind: 'byStudent', schools: ['990001', '990002'], label: '依學生條件',
+      branches: [{ condition: { kind: 'student', gender: 'male' }, result: { kind: 'single', schools: ['990002'], label: '合成乙' } }],
+    };
+    return payload;
+  });
+  const { page } = await open(t, '#/r/99000010?school=990001&v=99000010001&n=1', intercept);
+  await page.getByRole('region', { name: '學校卡' }).waitFor();
+  assert.equal(await page.getByLabel('門牌清單', { exact: true }).getByRole('button').count(), 0);
+});
+
+test('missing address branch is reported with region and address context instead of a rendering exception', async t => {
+  const intercept = await syntheticAssets(t, conditionalRegion, (payload, path) => {
+    if (path === '/regions/99000010.json') payload.addressDistricts = {};
+    return payload;
+  });
+  const { page } = await open(t, '#/r/99000010', intercept);
+  const alert = page.getByRole('alert');
+  await alert.waitFor();
+  assert.match(await alert.innerText(), /99000010 .* primary: missing address branch/);
 });

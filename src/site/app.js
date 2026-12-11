@@ -1,17 +1,18 @@
-import { academicYearAt, regionView } from './region-view.js';
+import { regionView } from './region-view.js';
+import { academicYearAt } from './versions.js';
 import { element, regionControls } from './controls.js';
 import { invalidRegionSelection, routeURL, updateRoute, readRoute } from './route.js';
 import { loadJson, loadSearch } from './data.js';
 import { searchResults } from './search.js';
 import { overview } from './overview.js';
 const app = document.querySelector('#app');
-function searchForm(value = '', school = false, regional = false) {
+function searchForm({ value = '', mode = 'national' } = {}) {
   const sequence = navigation;
   const current = () => sequence === navigation;
   const form = element('form');
-  if (!school && !regional) { form.className = 'national-search'; form.setAttribute('role', 'search'); form.setAttribute('aria-label', '全國搜尋'); }
-  const input = element('input', '', { type: 'search', 'aria-label': school ? '搜尋學校' : regional ? '區域內搜尋' : '搜尋', value });
-  if (!school && !regional) {
+  if (mode === 'national') { form.className = 'national-search'; form.setAttribute('role', 'search'); form.setAttribute('aria-label', '全國搜尋'); }
+  const input = element('input', '', { type: 'search', 'aria-label': mode === 'school' ? '搜尋學校' : mode === 'regional' ? '區域內搜尋' : '搜尋', value });
+  if (mode === 'national') {
     input.id = 'national-query';
     input.placeholder = '搜尋全國地址、學校或村里';
     form.append(element('label', '全國搜尋', { for: input.id }));
@@ -23,14 +24,14 @@ function searchForm(value = '', school = false, regional = false) {
     catch (error) { if (current()) showError(status, error, prepareSearch); }
   }
   input.onfocus = prepareSearch;
-  if (school) input.oninput = () => {
+  if (mode === 'school') input.oninput = () => {
     const query = input.value.normalize('NFKC').trim();
     for (const choice of app.querySelectorAll('.school-choice')) choice.hidden = !choice.textContent.includes(query);
   };
-  form.append(input, element('button', school ? '選定學校' : regional ? '搜尋區域' : '搜尋', { type: 'submit' }), status);
+  form.append(input, element('button', mode === 'school' ? '選定學校' : mode === 'regional' ? '搜尋區域' : '搜尋', { type: 'submit' }), status);
   async function submit() {
-    if (regional) { changeRegion({ q: input.value }); return; }
-    if (!school) {
+    if (mode === 'regional') { changeRegion({ q: input.value }); return; }
+    if (mode === 'national') {
       history.pushState(null, '', '#/search?q=' + encodeURIComponent(input.value));
       render();
       return;
@@ -52,9 +53,26 @@ async function renderPage(sequence) {
   const json = (file, version) => loadJson(file, version, current);
   const { path: pathname, params } = readRoute();
   document.body.classList.toggle('is-overview', pathname === '/');
-  document.querySelector('#national-search').replaceChildren(searchForm(params.get('q') || ''));
+  document.querySelector('#national-search').replaceChildren(searchForm({ value: params.get('q') || '' }));
   loading(app, '資料載入中…');
   if (pathname.startsWith('/r/')) {
+    const coverage = await json('coverage.json');
+    if (!current()) return;
+    const region = coverage.regions.find(region => region.code === pathname.slice(3));
+    if (!region) {
+      history.replaceState(null, '', '#/');
+      await renderPage(sequence);
+      if (current()) app.prepend(element('p', '連結中的項目在目前資料版本找不到', { role: 'status' }));
+      return;
+    }
+    if (region.status === 'uncollected') {
+      const county = coverage.counties.find(county => county.code === region.countyCode);
+      app.replaceChildren(element('h2', county.name + region.name),
+        element('p', '尚未收錄', { role: 'status' }),
+        element('p', county.reasons.join('；') || '尚未建立區域資料包'),
+        element('a', county.name + '總覽', { href: '#/?county=' + county.code }));
+      return;
+    }
     const data = await json(`regions/${pathname.slice(3)}.json`, 2);
     if (!current()) return;
     loading(app, '學區公告載入中…');
@@ -65,9 +83,7 @@ async function renderPage(sequence) {
     let selectedSchool, schoolIndex;
     if (params.has('school')) {
       loading(app, '學校資料載入中…');
-      const registry = await json('schools.json');
-      if (!current()) return;
-      selectedSchool = registry.schools.find(s => s.code === params.get('school'));
+      selectedSchool = summaries.flatMap(summary => summary.schools || []).find(s => s.code === params.get('school'));
       invalid ||= !selectedSchool;
       if (!invalid) {
         schoolIndex = await json(`school-districts/${selectedSchool.countyCode}.json`);
@@ -85,11 +101,13 @@ async function renderPage(sequence) {
       if (a.academicYear < academicYear) app.append(element('p', '公告學年度已過期，請向主管機關確認最新公告', { role: 'status' }));
     }
     app.append(element('p', `門牌資料 ${data.sources.addresses.date}`, { class: 'region-version' }));
-    const controls = regionControls(data, params, changeRegion);
-    const forms = [searchForm('', true), searchForm(params.get('q') || '', false, true)];
-    const view = regionView(data, summaries, params, changeRegion, invalid ? undefined : selectedSchool, invalid ? undefined : schoolIndex, controls, forms);
+    const displayParams = new URLSearchParams(params);
+    if (!displayParams.has('color') && selectedSchool && !invalid) displayParams.set('color', selectedSchool.level);
+    const controls = regionControls(data, displayParams, changeRegion);
+    const forms = [searchForm({ mode: 'school' }), searchForm({ value: params.get('q') || '', mode: 'regional' })];
+    const view = regionView({ data, summaries, params: displayParams, update: changeRegion,
+      selectedSchool: invalid ? undefined : selectedSchool, schoolIndex: invalid ? undefined : schoolIndex, controls, forms });
     app.append(view); disposeRegion = view.dispose;
-    if (selectedSchool && !invalid) app.append(element('p', `選定學校：${selectedSchool.shortName}`), element('p', '學校資料已載入'));
   } else if (pathname === '/search') {
     const [indexes, coverage] = await Promise.all([loadSearch(current), json('coverage.json')]);
     const results = await searchResults(params.get('q') || '', coverage, indexes, json, current);

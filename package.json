@@ -2,7 +2,7 @@
   "name": "taiwan-school-district-map",
   "version": "0.1.0",
   "private": true,
-  "description": "臺灣學區里鄰地圖：門牌、里鄰推估與學區查詢，目前收錄斗六市",
+  "description": "臺灣學區里鄰地圖：門牌、里鄰推估與學區查詢，目前收錄雲林縣全縣 20 個鄉鎮市",
   "scripts": {
     "build": "node scripts/build-site.cjs",
     "test": "node --test --test-concurrency=1 test/region-builder.cjs test/district-rules.cjs test/school-directory.cjs test/site-indexes.cjs test/source-exceptions.cjs test/yunlin-county.cjs test/estimated-neighborhoods.cjs test/citywide-neighborhoods.cjs test/neighborhood-publication.cjs test/citywide-snapshot.cjs && node test/boundary-experiment.cjs && node test/map.cjs",

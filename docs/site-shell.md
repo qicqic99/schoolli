@@ -23,11 +23,11 @@ npm run test:site
 - `#/search?q=...`：還原搜尋文字並載入搜尋所需索引。
 - `#/r/<8碼區域>`：`lens`、`q`、`school`、`v`、`n`、`site`、`addr`、`audit`、`focus`、`color`、`layers`、`ledger`、`gen`。
 
-實作入口為 `src/site/route.js` 的 `readRoute()`、`routeURL(route)`、`updateRoute(patch, onChange)`。`patch` 值為字串，null 代表移除；操作成功後呼叫 `onChange` 重畫。只改 color／layers／ledger／audit／status／sort 時 replaceState，其餘選取與查詢 pushState。地圖範圍不在契約內。hashchange 還原上一頁／下一頁；沒有把資料物件寫入 History。
+實作入口為 `src/site/route.js` 的 `readRoute()`、`routeURL(route)`、`updateRoute(patch, onChange)`。`patch` 值為字串，null 代表移除；操作成功後呼叫 `onChange` 重畫。只改 color／layers／ledger／audit／status／sort 時 replaceState，其餘選取與查詢 pushState。未指定 color 時，選定學校依其學級著色；顯式指定的 color 優先，選定國中後仍可明確切回國小。地圖範圍不在契約內。hashchange 還原上一頁／下一頁；沒有把資料物件寫入 History。
 
-預設值不寫入網址：lens=school、color=primary、ledger=primary、audit=0、status=all、sort=code。layers 依現有單檔預設為 `area,dots,marks,pins,use`；空字串代表全部關閉。focus 以 `<村里代碼>:<鄰號>,<鄰號>` 表示。區域畫面以此格式分享與還原查詢。
+預設值不寫入網址：lens=school、未選學校時 color=primary、ledger=primary、audit=0、status=all、sort=code。layers 依現有單檔預設為 `area,dots,marks,pins,use`；空字串代表全部關閉。focus 以 `<村里代碼>:<鄰號>,<鄰號>` 表示。區域畫面以此格式分享與還原查詢。
 
-v／n／site／addr／focus 以已載入區域的實際鍵核對，學校代碼以全國登錄核對（可跨區）；找不到時清除該區域參數、replace 回預設並顯示提示。gen 不同單獨顯示資料更新提示，不拒絕仍存在的選取。
+v／n／site／addr／focus 以已載入區域的實際鍵核對，學校代碼以隨區域載入的公告摘要核對（可跨區）；找不到時清除該區域參數、replace 回預設並顯示提示。gen 不同單獨顯示資料更新提示，不拒絕仍存在的選取。
 
 ## 載入契約
 
@@ -35,7 +35,7 @@ v／n／site／addr／focus 以已載入區域的實際鍵核對，學校代碼�
 
 `current()` 綁定導覽序號。已過期的回應不更新畫面、網址或快取；搜尋焦點和送出的非同步工作同樣受序號約束。斷網後可回到已載入的區域。重整／重開後離線不在目前交付範圍。
 
-總覽載入 coverage 與兩層簡化界線；第一次搜尋框焦點或送出搜尋載入 schools／villages／addresses。直接搜尋網址視為一次搜尋；含 school 的區域深連結先依代碼查學校登錄，再只載入學校所在縣市的學區索引。區域包帶入其公告摘要，不載入其他區域的包。
+總覽載入 coverage 與兩層簡化界線；第一次搜尋框焦點或送出搜尋載入 schools／villages／addresses。直接搜尋網址視為一次搜尋；含 school 的區域深連結從公告摘要的 schools 取得學級與縣市，再只載入該縣市學區索引；不在摘要的代碼顯示找不到項目，不載入全國登錄。區域包帶入其公告摘要，不載入其他區域的包。進入區域前先查收錄清單；尚未收錄顯示原因與縣市總覽連結，不存在的代碼回到總覽並提示。
 
 裝置當地日期 8 月 1 日起換學年度；公告學年度較舊才提示過期。TGOS 介接失敗時切回離線圖層；線上圖磚與套疊仍須另外實機查驗。
 
@@ -84,4 +84,8 @@ CSV 以 UTF-8 BOM 下載，每列一個登記里鄰，含區域代碼、公告�
 
 ## 手機答案卡（10）
 
-寬度 ≤860px 時以搜尋與查詢角度優先，進階條件可收合；地址答案以底部可捲動卡片呈現。國小恰有一校時主要按鈕直接進該校；否則先展開依學級分組的學校清單。「回到地圖」只收合卡片，底部門牌摘要可重新展開，不改網址與歷史；由網址開啟指定門牌時預設展開。同址候選仍以 `site`／`addr` 還原。搜尋結果頁沒有選定區域，角度按鈕只聚焦搜尋並提示。視覺角色、資料等級與設計差異見 [DESIGN.md](../DESIGN.md) 及 [README](../README.md#設計稿與實作差異)。
+寬度 ≤860px 時以搜尋與查詢角度優先，進階條件可收合；地址答案以底部可捲動卡片呈現。國小結果為 single 且恰有一校時主要按鈕直接進該校；其他情況先展開依學級分組的學校清單，單一待核對候選也會標明待核對。「回到地圖」只收合卡片，底部門牌摘要可重新展開，不改網址與歷史；由網址開啟指定門牌時預設展開。同址候選仍以 `site`／`addr` 還原。搜尋結果頁沒有選定區域，角度按鈕只聚焦搜尋並提示。視覺角色、資料等級與設計差異見 [DESIGN.md](../DESIGN.md) 及 [README](../README.md#設計稿與實作差異)。
+
+區域內門牌搜尋也揭露 `sourceExclusions` 的門牌與排除原因，不把它當成查無，不產生學區答案。CSV 查不到結果或明列公告缺漏時，學區與類型均標「公告未載明」；其他待核對仍保留原類型。
+
+區域呈現以具名物件傳入 `regionView`；學校卡、CSV、判讀文字與版本資訊分別位於 `school-card.js`、`region-csv.js`、`district-text.js`、`versions.js`。`district-results.js` 與 `region-keys.js` 為瀏覽器及 Node 建置器共用的純模組；不改動資料包或索引格式。

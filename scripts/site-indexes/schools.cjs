@@ -1,4 +1,8 @@
+const { registrations } = require('../../src/site/region-keys.js');
 const { normalized } = require('../district-rules/address.cjs');
+function normalizedSiteAddress(value) {
+  return normalized(value).replaceAll('-', '之').replaceAll('台', '臺');
+}
 function schoolKey(school) {
   return school.code + '/' + school.level;
 }
@@ -87,16 +91,11 @@ function resolveSite(school, region, address, packages) {
   if (!source) return { site: null, siteStatus: { status: 'uncollected', label: '校址尚未收錄' } };
   const mapping = source.input?.config.schoolAddressMappings?.find((m) =>
     m.schoolCode === school.code && m.level === school.level);
-  if (mapping) address = normalized(mapping.address).replaceAll('-', '之').replaceAll('台', '臺');
+  if (mapping) address = normalizedSiteAddress(mapping.address);
   let hits = [];
-  for (const [positionKey, position] of Object.entries(source.data.positions))
-    for (const [registrationKey, registration] of Object.entries(
-      position.registrations,
-    ))
+  for (const { positionKey, site: registrationKey, registration, villageCode, neighborhood } of registrations(source.data))
       for (const addressKey of Object.keys(registration.addresses)) {
-        const text = normalized(
-          addressKey.slice(registrationKey.length + 1),
-        ).replaceAll('-', '之').replaceAll('台', '臺');
+        const text = normalizedSiteAddress(addressKey.slice(registrationKey.length + 1));
         if (!address.endsWith(text)) continue;
         const prefix = address.slice(0, address.length - text.length);
         if (
@@ -105,7 +104,6 @@ function resolveSite(school, region, address, packages) {
           !/^[\d一二三四五六七八九十百]+鄰$/.test(prefix)
         )
           continue;
-        const [, villageCode, neighborhood] = registrationKey.split('~');
         const [x, y] = positionKey.split('_').map(Number);
         hits.push({
           addressKey,

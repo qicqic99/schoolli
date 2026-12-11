@@ -1,3 +1,4 @@
+import { auditFlags } from './query-state.js';
 import { defaultValue } from './route.js';
 export function element(tag, text, attrs = {}) {
   const node = document.createElement(tag);
@@ -22,7 +23,7 @@ export function overviewControls(params, update) {
 }
 export function regionControls(data, params, update) {
   const tabs = element('nav', '', { role: 'tablist', 'aria-label': '查詢角度' });
-  for (const [value, label] of [['school', '學校'], ['address', '門牌'], ['area', '里鄰'], ['audit', '核對']]) {
+  for (const [value, label] of [['school', '學校'], ['address', '門牌'], ['area', '村里'], ['audit', '核對']]) {
     const tab = element('button', label, { type: 'button', role: 'tab', id: 'region-lens-' + value, 'aria-controls': 'region-panel', 'aria-label': label, 'data-region-focus': 'tab-' + value, tabindex: (params.get('lens') || 'school') === value ? '0' : '-1', 'aria-selected': String((params.get('lens') || 'school') === value) });
     tab.onclick = () => update({ lens: value });
     tab.onkeydown = event => {
@@ -40,7 +41,7 @@ export function regionControls(data, params, update) {
   const neighborhood = select('鄰', 'n', [['', '全部鄰'], ...(data.villages[params.get('v')]?.neighborhoods || []).map(n => [String(n.number), `${n.number} 鄰`])], params, update);
   const color = select('著色', 'color', [['primary', '國小學區'], ['junior', '國中學區'], ['nei', '鄰別']], params, update);
   const ledger = select('一覽表學級', 'ledger', [['primary', '國小'], ['junior', '國中']], params, update);
-  const audit = select('核對篩選', 'audit', [['0', '全部'], ['1', '登記里界外'], ['2', '同座標登記不同里鄰'], ['4', '最近門牌的鄰別不同'], ['8', '最近點異鄰等距']], params, update);
+  const audit = select('核對篩選', 'audit', [['0', '全部'], ...auditFlags.map(([flag, label]) => [String(flag), label])], params, update);
   const layers = element('fieldset');
   layers.append(element('legend', '圖層'));
   const active = new Set((params.get('layers') ?? defaultValue('layers')).split(','));
@@ -56,7 +57,7 @@ export function regionControls(data, params, update) {
     wrapper.prepend(control);
     layers.append(wrapper);
   }
-  return [tabs, village, neighborhood, color, ledger, audit, layers];
+  return { tabs, village, neighborhood, color, ledger, audit, layers };
 }
 
 // Keep column context when narrow screens wrap a table row into labelled values.
@@ -64,4 +65,13 @@ export function labelTableColumns(table) {
   const headings = [...table.querySelectorAll('th')].map(cell => cell.textContent.replace(/[↕↑↓]/g, '').trim());
   for (const row of table.querySelectorAll('tr'))
     [...row.querySelectorAll('td')].forEach((cell, index) => { cell.dataset.column = headings[index]; });
+}
+
+export function regionButton(text, action) {
+  const node = element('button', text, {
+    type: 'button',
+    'data-region-focus': text,
+  });
+  node.onclick = action;
+  return node;
 }

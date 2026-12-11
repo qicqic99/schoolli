@@ -1,6 +1,6 @@
+import { coverageLabels as labels } from './query-state.js';
 import { element, overviewControls, labelTableColumns } from './controls.js';
 import { overviewMap } from './overview-map.js';
-const labels = { collected: '已收錄', partial: '部分收錄', uncollected: '尚未收錄' };
 function badge(status) { return element('span', labels[status], { class: 'coverage-badge ' + status }); }
 function years(regions) { return [...new Set(regions.flatMap(r => (r.announcements || []).map(a => a.academicYear)))].sort((a, b) => a - b).join('、'); }
 /** Render coverage without fetching region packages. Selection callbacks update URL history. */

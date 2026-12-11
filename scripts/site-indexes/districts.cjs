@@ -1,16 +1,5 @@
-function membership(result, code) {
-  if (!result.schools.includes(code)) return null;
-  if (result.kind === 'pending') return 'pending';
-  if (result.kind === 'byStudent') {
-    const states = result.branches.map((b) => membership(b.result, code));
-    return states.includes('belonging')
-      ? 'belonging'
-      : states.includes('pending')
-        ? 'pending'
-        : null;
-  }
-  return 'belonging';
-}
+const { registrations } = require('../../src/site/region-keys.js');
+const { membership, addressResult } = require('../../src/site/district-results.js');
 function buildSchoolDistricts(registry, packages, rules) {
   const schools = new Map(
     registry.schools.map((s) => [
@@ -27,27 +16,15 @@ function buildSchoolDistricts(registry, packages, rules) {
   );
   for (const { data: p } of packages) {
     const counts = new Map();
-    for (const position of Object.values(p.positions))
-      for (const [registrationKey, registration] of Object.entries(
-        position.registrations,
-      )) {
-        const [, villageCode, number] = registrationKey.split('~'),
-          unit = villageCode + '/' + number;
+    for (const { registration, villageCode, neighborhood: number } of registrations(p)) {
+        const unit = villageCode + '/' + number;
         if (!counts.has(unit)) counts.set(unit, new Map());
         const totals = counts.get(unit);
         for (const [addressKey, records] of Object.entries(
           registration.addresses,
         ))
           for (const level of ['primary', 'junior']) {
-            let result = p.districts[unit][level];
-            if (result.kind === 'byAddress') {
-              const branchId = p.addressDistricts?.[addressKey]?.[level];
-              result = result.branches.find((b) => b.id === branchId)?.result;
-              if (!result)
-                throw new Error(
-                  `${p.region.code} ${addressKey} ${level}: missing address branch ${branchId}`,
-                );
-            }
+            const result = addressResult(p, { villageCode, neighborhood: number, key: addressKey }, level);
             for (const code of result.schools) {
               const key = code + '/' + level;
               if (!totals.has(key))

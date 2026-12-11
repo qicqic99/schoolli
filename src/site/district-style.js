@@ -1,3 +1,4 @@
+import { colors as themeColors } from './colors.js';
 import { element } from './controls.js';
 
 export const districtKinds = {
@@ -33,11 +34,11 @@ export function districtColors(result, selectedSchool) {
       ? result.branches.flatMap((branch) => branch.result.schools)
       : result.schools;
   const colors = codes.map((code) =>
-    code === selectedSchool ? '#f0b323' : schoolColor(code),
+    code === selectedSchool ? themeColors['selected'] : schoolColor(code),
   );
-  if (result.kind === 'pending') colors.push('#808996');
-  if (!colors.length) colors.push('#808996');
-  if (result.kind === 'pending' && colors.length === 1) colors.push('#f4f6f9');
+  if (result.kind === 'pending') colors.push(themeColors['pending']);
+  if (!colors.length) colors.push(themeColors['pending']);
+  if (result.kind === 'pending' && colors.length === 1) colors.push(themeColors['panel']);
   return colors;
 }
 export function districtSwatch(kind, colors) {
@@ -47,7 +48,7 @@ export function districtSwatch(kind, colors) {
   });
   node.style.backgroundColor = colors[0];
   if (kind === 'byAddress') {
-    node.style.backgroundColor = '#f4f6f9';
+    node.style.backgroundColor = themeColors['panel'];
     node.style.backgroundImage = `radial-gradient(circle at 5px 9px, ${colors[0]} 3px, transparent 4px), radial-gradient(circle at 14px 9px, ${colors[1]} 3px, transparent 4px), radial-gradient(circle at 23px 9px, ${colors[2]} 3px, transparent 4px)`;
   } else if (kind !== 'single') {
     const stops = colors
@@ -69,7 +70,7 @@ export function districtLegend() {
       kind === 'single'
         ? [schoolPalette[0]]
         : kind === 'pending'
-          ? [schoolPalette[0], '#808996']
+          ? [schoolPalette[0], themeColors['pending']]
           : schoolPalette.slice(0, 3);
     item.append(
       districtSwatch(kind, colors),

@@ -1,19 +1,11 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { spawn } = require('node:child_process');
-const { chromium } = require('playwright');
+const { launchSiteBrowser } = require('./site-browser.cjs');
 const fs = require('node:fs');
 const zlib = require('node:zlib');
 let server, browser, origin;
 before(async () => {
-  server = spawn(process.execPath, ['scripts/preview-site.cjs', '--port', '0'], { stdio: ['ignore', 'pipe', 'pipe'] });
-  origin = await new Promise((resolve, reject) => {
-    let output = '';
-    server.stdout.on('data', chunk => { output += chunk; const match = output.match(/http:\/\/127\.0\.0\.1:\d+/); if (match) resolve(match[0]); });
-    server.on('exit', code => reject(new Error(`preview exited ${code}`)));
-    server.stderr.on('data', chunk => reject(new Error(String(chunk))));
-  });
-  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, headless: true });
+  ({ server, browser, origin } = await launchSiteBrowser());
 });
 after(async () => { await browser?.close(); server?.kill(); });
 // Acceptance uses the built, unmodified Yunlin site over HTTP. Only external traffic is blocked.
@@ -128,7 +120,7 @@ test('Yunlin Junior school card is complete and its real cross-town ledger links
   await page.getByRole('region', { name: '區域學校' }).getByRole('button', { name: '雲林國中', exact: true }).click();
   const card = page.getByRole('region', { name: '學校卡' });
   await card.waitFor();
-  assert.match(await card.innerText(), /\n完整：/);
+  assert.match(await card.innerText(), /\n完整\n/);
   const rows = page.getByRole('table', { name: '學區里鄰一覽表' }).getByRole('row').filter({ has: page.getByRole('cell', { name: '田心村', exact: true }) });
   assert.equal(await rows.count(), 9);
   for (let n = 1; n <= 9; n++) {
@@ -185,7 +177,7 @@ test('real Zhengxing even lane, odd lane and no-lane answers retain the announce
 
 test('Zhongshan school selection counts only the 38 even-lane addresses in Zhengxing 5, 7, 14 and 16', async t => {
   const { page } = await open(t, '#/r/10009040');
-  await page.getByLabel('村里', { exact: true }).selectOption({ label: '正興里' });
+  await page.getByRole('combobox', { name: '村里', exact: true }).selectOption({ label: '正興里' });
   await page.getByRole('region', { name: '區域學校' }).getByRole('button', { name: '中山國小', exact: true }).click();
   await page.getByRole('region', { name: '學校卡' }).waitFor();
   const ledger = page.getByRole('table', { name: '學區里鄰一覽表' });
@@ -210,7 +202,7 @@ test('Daxin first neighborhood uses Raoping while the other neighborhoods use Da
   assert.match(await card.innerText(), /新宅部落/);
   // Check every remaining registered neighborhood through real address selection.
   await page.goto(origin + '/#/r/10009040');
-  await page.getByLabel('村里', { exact: true }).selectOption({ label: '大新里' });
+  await page.getByRole('combobox', { name: '村里', exact: true }).selectOption({ label: '大新里' });
   for (let n = 2; n <= 16; n++) {
     await page.getByLabel('鄰', { exact: true }).selectOption(String(n));
     await page.getByLabel('門牌清單', { exact: true }).getByRole('button').first().click();
@@ -287,7 +279,7 @@ test('real source exclusion and Zhanghu primary announcement gap remain visible 
   await page.getByRole('region', { name: '搜尋結果' }).getByText(/來源鄰別為 0/).waitFor();
   assert.match(await page.getByRole('region', { name: '搜尋結果' }).innerText(), /未收錄/);
   await page.goto(origin + '/#/r/10009070');
-  await page.getByLabel('村里', { exact: true }).selectOption({ label: '樟湖村' });
+  await page.getByRole('combobox', { name: '村里', exact: true }).selectOption({ label: '樟湖村' });
   let count = 0;
   for (let n = 1; n <= 8; n++) {
     await page.getByLabel('鄰', { exact: true }).selectOption(String(n));
@@ -322,4 +314,90 @@ test('390×844 real nationwide address query switches same-position registration
   assert.equal(await card.isVisible(), true);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   assert.deepEqual([...new Set(packages(requests))], ['/regions/10009010.json']);
+});
+
+test('junior school deep link defaults to junior coloring and highlights Tianxin without a color parameter', async t => {
+  const { page } = await open(t, '#/r/10009070?school=094516&layers=area');
+  await page.getByRole('region', { name: '學校卡' }).waitFor();
+  assert.equal(await page.getByLabel('著色', { exact: true }).inputValue(), 'junior');
+  assert.ok(!new URL(page.url()).hash.includes('color='));
+  const amber = await page.getByLabel('區域地圖', { exact: true }).evaluate(el => {
+    const { data } = el.getContext('2d').getImageData(0, 0, el.width, el.height);
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4) if (Math.abs(data[i] - 240) < 2 && Math.abs(data[i + 1] - 179) < 2 && Math.abs(data[i + 2] - 35) < 2 && data[i + 3]) count++;
+    return count;
+  });
+  assert.ok(amber > 100, 'Tianxin junior district is amber');
+});
+
+test('school deep link uses announcement school metadata without downloading search indexes', async t => {
+  const { page, requests } = await open(t, '#/r/10009070?school=094516');
+  await page.getByRole('region', { name: '學校卡' }).waitFor();
+  assert.deepEqual(requests.filter(path => /\/(schools|villages|addresses)\.json$/.test(path)), []);
+});
+
+test('pending single candidate keeps a neutral mobile district action', async t => {
+  const { page } = await open(t, '#/r/10009040', { width: 390, height: 844 });
+  await addressAnswer(page, '10009040', '正興里', '福興路103巷13號');
+  const answer = page.getByRole('region', { name: '門牌答案', exact: true });
+  assert.equal(await answer.locator('.primary-action').innerText(), '看學區地圖');
+  await answer.locator('.primary-action').click();
+  assert.match(await answer.getByRole('group', { name: '選擇學校學區' }).innerText(), /待核對/);
+});
+
+test('regional address search discloses source exclusions without inventing an answer', async t => {
+  const { page } = await open(t, '#/r/10009070?lens=address&q=' + encodeURIComponent('荷苞厝58之3號'));
+  const list = page.getByLabel('門牌清單', { exact: true });
+  await list.waitFor();
+  assert.match(await list.innerText(), /來源鄰別為 0，未收錄/);
+  assert.doesNotMatch(await list.innerText(), /查無已收錄的門牌/);
+  assert.equal(await page.getByRole('region', { name: '門牌答案', exact: true }).count(), 0);
+});
+
+test('uncollected region URL explains county gaps without fetching a missing package', async t => {
+  const { page, requests } = await open(t, '#/r/10017010');
+  await page.getByRole('heading', { name: /中正區/ }).waitFor();
+  assert.match(await page.locator('#app').innerText(), /尚未收錄.*門牌資料未公開/s);
+  assert.match(await page.getByRole('link', { name: /基隆市.*總覽/ }).getAttribute('href'), /county=10017/);
+  assert.deepEqual(packages(requests), []);
+});
+
+test('unknown region URL returns to overview with a version explanation', async t => {
+  const { page, requests } = await open(t, '#/r/12345678');
+  await page.getByRole('table', { name: '各縣市收錄狀態' }).waitFor();
+  assert.match(await page.locator('#app').innerText(), /連結中的項目在目前資料版本找不到/);
+  assert.equal(new URL(page.url()).hash, '#/');
+  assert.deepEqual(packages(requests), []);
+});
+
+test('selected school screen has no test-only loading or selection prose', async t => {
+  const { page } = await open(t, '#/r/10009010?school=094516');
+  await page.getByRole('region', { name: '學校卡' }).waitFor();
+  assert.doesNotMatch(await page.locator('#app').innerText(), /選定學校：|學校資料已載入/);
+});
+
+test('truncated address list consistently counts address keys', async t => {
+  const { page } = await open(t, '#/r/10009010');
+  const list = page.getByLabel('門牌清單', { exact: true });
+  await list.waitFor();
+  assert.match(await list.innerText(), /先顯示 100 個門牌鍵.*共 56,572 個門牌鍵/);
+});
+
+test('an explicit primary color overrides a junior school default across reload', async t => {
+  const { page } = await open(t, '#/r/10009070?school=094516');
+  await page.getByRole('region', { name: '學校卡' }).waitFor();
+  await page.getByLabel('著色', { exact: true }).selectOption('primary');
+  await page.waitForURL(/color=primary/);
+  await page.reload();
+  await page.getByRole('region', { name: '學校卡' }).waitFor();
+  assert.equal(await page.getByLabel('著色', { exact: true }).inputValue(), 'primary');
+});
+
+test('registry-only school is rejected by the region summary without loading global school metadata', async t => {
+  const { page, requests } = await open(t, '#/r/10009010?school=091308');
+  await page.getByRole('heading', { name: '斗六市', exact: true }).waitFor();
+  assert.match(await page.locator('#app').innerText(), /連結中的項目在目前資料版本找不到/);
+  assert.equal(new URL(page.url()).hash, '#/r/10009010');
+  assert.deepEqual(requests.filter(path => /\/(schools|villages|addresses)\.json$/.test(path)), []);
+  assert.equal(requests.filter(path => path.startsWith('/school-districts/')).length, 0);
 });
