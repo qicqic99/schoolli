@@ -282,7 +282,7 @@ test('region school list is usable before search and selected school filters sou
   const card = page.getByRole('region', { name: '學校卡' });
   assert.match(await card.innerText(), /文化路205號/);
   assert.match(await card.innerText(), /屬於 7,088.*待核對 0/s);
-  assert.match(await card.innerText(), /不完整.*只列已收錄地區.*公告尚未全部轉寫/s);
+  assert.match(await card.innerText(), /\n完整：/);
   await page.getByRole('button', { name: '移除條件：鎮東國小學區', exact: true }).click();
   await page.getByText('56,579 筆門牌 · 45,797 個位置', { exact: true }).waitFor();
 });
@@ -528,4 +528,60 @@ test('address answers use stored same-level and larger-scope fallbacks rather th
     assert.match(await card.innerText(), largerScope ? /較大範圍回退公告/ : /同層無條件公告/);
     assert.doesNotMatch(await card.innerText(), /來源 b-two|來源 b-three/);
   }
+});
+
+test('unmapped locality originals and all same-position school registrations stay visible', async t => {
+  const intercept = await syntheticAssets(t, f => {
+    f.a.addresses.push({ ...f.a.addresses[0], sourceRow: 20, village: '村里A', neighborhood: '2' });
+    f.rules.entries[0].statements.push({ id: 'unmapped-a', scope: { kind: 'unmapped', regionCode: '99000010', locality: '石仔坑' }, schools: ['990001'], role: 'primary', sourceText: '石仔坑公告原文', label: '合成甲國小', page: 1 });
+  });
+  const { page } = await open(t, '#/r/99000010?school=990001', intercept);
+  const card = page.getByRole('region', { name: '學校卡' });
+  await card.waitFor();
+  assert.match(await card.innerText(), /門牌登記：村里A第 1 鄰/);
+  assert.match(await card.innerText(), /門牌登記：村里A第 2 鄰/);
+  assert.match(await card.innerText(), /不完整.*有對不到村里的範圍/s);
+  assert.match(await card.innerText(), /對不到村里的範圍：石仔坑公告原文/);
+  await page.getByRole('tab', { name: '核對', exact: true }).click();
+  assert.match(await page.getByRole('region', { name: '核對清單' }).innerText(), /石仔坑公告原文/);
+});
+
+test('all nineteen Douliu school filters retain the frozen legacy page source-record and position totals', async t => {
+  const { page: legacy } = await open(t);
+  await legacy.goto(origin + '/Douliu-TGOS-Map.html');
+  await legacy.locator('#schoolList button').first().waitFor();
+  const { page } = await open(t);
+  for (const school of require('../data/schools.json').schools) {
+    const cancel = legacy.getByRole('button', { name: '取消選擇', exact: true });
+    if (await cancel.count()) await cancel.click();
+    await legacy.locator('#schoolList').getByRole('button', { name: new RegExp(school.name) }).click();
+    const expected = await legacy.locator('#total').innerText();
+    await page.goto(origin + '/#/r/10009010?school=' + school.code);
+    await page.getByText(expected, { exact: true }).waitFor();
+  }
+});
+
+test('all twenty collected Yunlin regions render their source counts and map without runtime errors', async t => {
+  const { page } = await open(t);
+  const regions = JSON.parse(fs.readFileSync('dist/coverage.json')).regions.filter(r => r.package);
+  assert.equal(regions.length, 20);
+  for (const region of regions) {
+    const data = JSON.parse(fs.readFileSync('dist/' + region.package.path));
+    await page.goto(origin + '/#/r/' + region.code);
+    await page.getByRole('heading', { name: region.name, exact: true }).waitFor();
+    await page.getByLabel('區域地圖', { exact: true }).waitFor();
+    await page.getByText(new RegExp(`^${data.stats.records.toLocaleString('zh-TW')} 筆門牌 ·`)).waitFor();
+    assert.equal(await page.getByRole('alert').count(), 0);
+  }
+});
+
+test('CSV condition text preserves parity constrained number ranges', async t => {
+  const intercept = await syntheticAssets(t, f => {
+    conditionalRegion(f);
+    for (const entry of f.rules.entries) for (const statement of entry.statements) if (statement.condition?.kind === 'range' && statement.condition.from === 1) statement.condition.parity = 'odd';
+  });
+  const { page } = await open(t, '#/r/99000010', intercept);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: '下載 CSV', exact: true }).click()]);
+  const csv = fs.readFileSync(await download.path(), 'utf8');
+  assert.match(csv, /1 至 1 號（單號）/);
 });
