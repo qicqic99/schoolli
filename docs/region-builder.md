@@ -66,12 +66,14 @@ positions[位置鍵].registrations[登記點鍵] = {
 
 旗標為位元遮罩：1 登記里界外、2 同位置異里鄰、4 最近鄰不同、8 最近點異鄰等距。`nearest` 沿用舊行為：旗標 4 時才有最近登記點連結。cell 為相對該登記點的整數公分偏移，**未裁切**；`cellEncoding` 明示此契約。邊線座標為絕對公尺，只在其中一個登記點保存一次。`villages[code].labels[鄰]` 指向位置鍵。
 
-`audit` 包含 outside／conflicting／differentNearest／tiedNearest 的登記點鍵清單與各類不重複位置數。`stats` 保留舊統計名稱，另列 `registrations` 與 `addressKeys`。`neighborhoodSource` 固定為 `estimated`。本票不含學區規則、校址或全站索引，後續票在公開格式上增加其契約。
+`audit` 包含 outside／conflicting／differentNearest／tiedNearest 的登記點鍵清單與各類不重複位置數。`stats` 保留舊統計名稱，另列 `registrations` 與 `addressKeys`。`neighborhoodSource` 固定為 `estimated`。第 01 票的幾何入口不含學區規則、校址或全站索引；第 02 票的正式建置另給 `--rules` 加入規則判讀，契約見[公告規則](district-rules.md)。
 
 ## 基準與量測
 
 `test/fixtures/douliu-legacy-build.json` 在修改舊建置前，從 a895660 的公開建置凍結：完整 city-data SHA、每里幾何／登記點與旗標／最近鄰／cell／邊線／標籤／鄰清單／box 雜湊、精簡筆數與文化里範例。不含學區規則。測試會解碼新資料包逐欄核對，cell 忽略環起點；只有邊線依使用者決定重凍結。`test/fixtures/douliu-canonical-edges.json` 固定新邊線雜湊及新 city-data SHA，也固定移除邊線後與原版相同的完整 city-data SHA；邊線差異不得超出已量測的 542 筆改變、1 筆消失、2 筆新增及 1.6387 m 位移。另在沒有舊 JSON 或原始檔的獨立目錄執行舊 CLI，核對新完整 city-data 位元組 SHA。決定、量測方法、最大例與凍結參考見[順序決策報告](region-order-decision.md)。
 
-斗六基準為 40 里、835 鄰、829 鄰有色塊、56,579 筆來源門牌（56,572 個門牌鍵）、45,797 個位置、45,850 個登記點、44,769 個上色位置、987 個界外位置、52 個同址異鄰位置；7 組完全重複門牌保留筆數。文化里 1,269 筆門牌的鄰、正規化文字與座標逐筆對照 `test/wenhua-baseline.json`，並核對 982 個界內登記點；等價測試解碼實際寫出的檔案。
+第 01 票幾何等價基準為 40 里、835 鄰、829 鄰有色塊、56,579 筆來源門牌（56,572 個門牌鍵）、45,797 個位置、45,850 個登記點、44,769 個上色位置、987 個界外位置、52 個同址異鄰位置；7 組完全重複門牌保留筆數。文化里 1,269 筆門牌的鄰、正規化文字與座標逐筆對照 `test/wenhua-baseline.json`，並核對 982 個界內登記點；等價測試解碼實際寫出的檔案。
 
 2026-12-11，Node 24.14.0：資料包 JSON 15,927,039 bytes，gzip level 9 為 **2,972,858 bytes**（小於 3,000,000）。正規化輸入 gzip 為 856,182 bytes。`npm run test:regions` 會重驗大小預算與不同輸出目錄／來源重排的可重現性。合成區域甲的實測里界面積為 1,050,000 平方公尺；洞內與部件之間的兩個控制點標為界外，別名套用 1 筆。
+
+第 02 票加入學區規則後，區域資料包預算為 **1 GB（1,000,000,000 bytes）**。正式入口 `npm run build:region` 的 JSON 為 16,517,588 bytes，gzip level 9 為 2,983,572 bytes；凍結正式資料包 SHA 為 `4c47a7620d4dfc570752de2e6eb6d5466297585195afbc7a8473afa2be722851`，完整世代與來源參照見 [正式資料包基準](../test/fixtures/douliu-region-package.json)。上段 2,972,858 bytes 是第 01 票未含規則的歷史量測，不再作為正式包上限。`runBuild` 新增可選的 `rulesPath`／`reportPath`；原有幾何等價入口仍保留。

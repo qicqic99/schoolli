@@ -1,0 +1,22 @@
+{
+  "name": "斗六正式資料包基準",
+  "regionCode": "10009010",
+  "formatVersion": 1,
+  "buildVersion": "region-builder-v1",
+  "sha256": "4c47a7620d4dfc570752de2e6eb6d5466297585195afbc7a8473afa2be722851",
+  "bytes": 16517588,
+  "gzipLevel9Bytes": 2983572,
+  "generation": "db641ff738a74e9ca14c3b7faf471d52bb481ff6f89c34b0200d48311e94c518",
+  "rules": [
+    {
+      "announcementId": "yunlin-115-20260119",
+      "sourceSha256": "2f509fed3ded76ffab91a8012a5c1c5bd04e2b5b2de917809499ff829ca1010a",
+      "statementsSha256": "aa33a3bf8c023d6522b74d19e159d1b90a692f5ac326e62b2a9b6da9830ab2a1"
+    }
+  ],
+  "registeredNeighborhoods": 835,
+  "legacyHtml": {
+    "bytes": 8520739,
+    "sha256": "91566468039fd77055046b995c8ebf7e702225aa350fbf3533afb82fcb3c8efe"
+  }
+}

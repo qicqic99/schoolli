@@ -1,0 +1,834 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const crypto = require('node:crypto');
+const { buildInput } = require('./region-builder/helpers.cjs');
+const base = require('./fixtures/region-a.json');
+const hash = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
+const copy = (value) => structuredClone(value);
+function statement(id, scope, schools, extra = {}) {
+  return {
+    id,
+    scope: copy(scope),
+    schools,
+    role: 'primary',
+    sourceText: '公告測試原文 ' + id,
+    label: schools.join('、'),
+    page: 1,
+    ...extra,
+  };
+}
+const village = {
+  kind: 'village',
+  regionCode: '99000010',
+  villageCode: '99000010001',
+  sourceName: '村里A',
+};
+const neighbors = (...numbers) => ({
+  ...village,
+  kind: 'neighborhoods',
+  neighborhoods: numbers,
+});
+function fixture() {
+  return {
+    formatVersion: 1,
+    announcement: {
+      id: 'test-115',
+      authority: '合成縣教育處',
+      countyCode: '99000',
+      academicYear: 115,
+      date: '2026-01-19',
+      name: '合成公告',
+      url: 'https://example.invalid/rules.pdf',
+      sha256: 'a'.repeat(64),
+      regions: ['99000010', '99000020'],
+      attachments: [],
+    },
+    complete: false,
+    transcribedRows: ['P', 'J'],
+    villageNames: [{ ...village, name: '村里A' }],
+    directorySources: [],
+    directory: ['A', 'B', 'C'].flatMap((code) =>
+      ['primary', 'junior'].map((level) => ({
+        code,
+        level,
+        countyCode: '99000',
+        regionCode: '99000010',
+        name: code,
+      })),
+    ),
+    entries: [
+      {
+        rowId: 'P',
+        schoolCode: 'A',
+        level: 'primary',
+        regionCode: '99000010',
+        statements: [statement('p', village, ['A'])],
+        notes: [],
+        omitted: [],
+      },
+      {
+        rowId: 'J',
+        schoolCode: 'B',
+        level: 'junior',
+        regionCode: '99000010',
+        statements: [statement('j', village, ['B'])],
+        notes: [],
+        omitted: [],
+      },
+    ],
+  };
+}
+async function build(
+  rules,
+  { input = copy(base), inventoryRows, extraFragments = [], ...options } = {},
+) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'district-rules-'));
+  try {
+    const rows = inventoryRows || rules.entries.map((e) => e.rowId);
+    const fragments = rules.entries
+      .flatMap((e) =>
+        [...e.statements, ...e.notes, ...e.omitted].map((s, i) => {
+          const id = e.rowId + ':' + i;
+          s.fragmentIds = [id];
+          return {
+            id,
+            rowId: e.rowId,
+            page: s.page || 1,
+            column: 'district',
+            sourceText: s.sourceText || s.reason,
+          };
+        }),
+      )
+      .concat(extraFragments);
+    for (const [key, value] of [
+      ['rowInventory', rows],
+      ['fragmentInventory', fragments],
+    ]) {
+      const bytes = Buffer.from(JSON.stringify(value));
+      const file = key + '.json';
+      fs.writeFileSync(path.join(dir, file), bytes);
+      rules[key] = { file, sha256: hash(bytes) };
+    }
+    const rulesPath = path.join(dir, 'rules.json'),
+      reportPath = path.join(dir, 'report.json');
+    fs.writeFileSync(rulesPath, JSON.stringify(rules));
+    const result = await buildInput(input, {
+      allowSynthetic: true,
+      rulesPath,
+      reportPath,
+      ...options,
+    });
+    return { ...result, report: JSON.parse(fs.readFileSync(reportPath)) };
+  } finally {
+    fs.rmSync(dir, { recursive: true });
+  }
+}
+test('the public build resolves announcement statements into sourced neighborhood decisions', async () => {
+  const { region, report } = await build(fixture());
+  const result = region.districts['99000010001/1'].primary;
+  assert.equal(result.kind, 'single');
+  assert.deepEqual(result.schools, ['A']);
+  assert.equal(result.label, 'A');
+  assert.deepEqual(result.sources, [
+    {
+      announcementId: 'test-115',
+      statementId: 'p',
+      rowId: 'P',
+      page: 1,
+      sourceText: '公告測試原文 p',
+    },
+  ]);
+  assert.deepEqual(region.schoolCodes, ['A', 'B']);
+  assert.deepEqual(report.rules.pendingRecords, { primary: 0, junior: 0 });
+});
+test('smaller scopes refine broad rules and mirrored common/free districts absorb member schools', async () => {
+  const rules = fixture();
+  rules.entries[0].statements[0].scope = {
+    kind: 'region',
+    regionCode: '99000010',
+  };
+  rules.entries[0].statements.push(
+    statement('common', neighbors(1, 2), ['A', 'C'], { label: 'A、C共同學區' }),
+  );
+  rules.entries.push({
+    rowId: 'C',
+    schoolCode: 'C',
+    level: 'primary',
+    regionCode: '99000010',
+    statements: [
+      statement('mirror', neighbors(1, 2), ['C', 'A'], {
+        label: 'A、C共同學區',
+      }),
+    ],
+    notes: [],
+    omitted: [],
+  });
+  rules.transcribedRows.push('C');
+  const { region, report } = await build(rules);
+  assert.equal(region.districts['99000010001/1'].primary.kind, 'free');
+  assert.deepEqual(region.districts['99000010001/2'].primary.schools, [
+    'A',
+    'C',
+  ]);
+  assert.equal(region.districts['99000010001/3'].primary.kind, 'single');
+  assert.equal(report.rules.sameSchoolRefinements.length, 2);
+  assert.deepEqual(report.rules.crossSchoolOverrides, []);
+});
+test('transcribed rows and source fragments must be fully and uniquely accounted for', async () => {
+  for (const mutate of [
+    (r) => r.transcribedRows.push('P'),
+    (r) => r.transcribedRows.push('missing'),
+    (r) => r.transcribedRows.pop(),
+  ]) {
+    const r = fixture();
+    mutate(r);
+    await assert.rejects(build(r), /row.*P|row.*missing|row.*J/i);
+  }
+  await assert.rejects(
+    build(fixture(), {
+      extraFragments: [
+        {
+          id: 'P:unmatched',
+          rowId: 'P',
+          page: 1,
+          column: 'notes',
+          sourceText: '不可遺漏',
+        },
+      ],
+    }),
+    /P.*unmatched|unmatched.*P/i,
+  );
+  const r = fixture();
+  r.complete = true;
+  await assert.rejects(
+    build(r, { inventoryRows: ['P', 'J', 'Other'] }),
+    /Other/,
+  );
+});
+test('unmirrored free districts stop with the source row unless explicitly marked', async () => {
+  const r = fixture();
+  r.entries[0].statements[0].schools = ['A', 'C'];
+  await assert.rejects(build(copy(r)), /P.*對列|對列.*P/);
+  r.entries[0].statements[0].unpaired = { page: 1, reason: '公告只列於此校' };
+  const { region, report } = await build(r);
+  assert.equal(region.districts['99000010001/1'].primary.kind, 'free');
+  assert.equal(report.rules.unpairedStatements[0].rowId, 'P');
+});
+test('school level/county, county-role and official village mappings are validated at source rows', async () => {
+  const cases = [
+    [
+      (r) => (r.entries[0].statements[0].schools = ['not-a-code']),
+      /P.*school/i,
+    ],
+    [
+      (r) =>
+        (r.directory = r.directory.filter(
+          (s) => s.code !== 'A' || s.level !== 'primary',
+        )),
+      /P.*school/i,
+    ],
+    [
+      (r) =>
+        (r.directory.find(
+          (s) => s.code === 'A' && s.level === 'primary',
+        ).countyCode = '10001'),
+      /P.*跨縣市/,
+    ],
+    [
+      (r) =>
+        (r.entries[0].statements[0].scope = {
+          kind: 'county',
+          countyCode: '99000',
+        }),
+      /P.*其他可選/,
+    ],
+    [(r) => (r.entries[0].statements[0].scope.sourceName = '錯名'), /P.*村里/],
+  ];
+  for (const [mutate, error] of cases) {
+    const r = fixture();
+    mutate(r);
+    await assert.rejects(build(r), error);
+  }
+  const r = fixture();
+  r.directory.find((s) => s.code === 'A' && s.level === 'primary').countyCode =
+    '10001';
+  r.entries[0].statements[0].crossCounty = { sourceText: '跨縣市原文' };
+  const { region } = await build(r);
+  assert.equal(region.districts['99000010001/1'].primary.kind, 'single');
+});
+test('cross-school overrides require a used explicit declaration and preserve both row references', async () => {
+  const r = fixture();
+  r.entries[0].statements.push(statement('small', neighbors(1), ['C']));
+  await assert.rejects(build(copy(r)), /P.*取代/);
+  r.entries[0].statements[1].overrides = [
+    { statementId: 'p', reason: '公告明定小範圍歸C' },
+  ];
+  const { region, report } = await build(copy(r));
+  assert.deepEqual(region.districts['99000010001/1'].primary.schools, ['C']);
+  assert.equal(report.rules.crossSchoolOverrides.length, 1);
+  assert.equal(report.rules.crossSchoolOverrides[0].replacedStatementId, 'p');
+  r.entries[0].statements[1].scope = neighbors(99);
+  await assert.rejects(build(r), /P.*未使用.*取代/);
+});
+test('branch campuses merge by code while smaller branch scopes and gender-specific free districts survive', async () => {
+  const r = fixture();
+  r.entries.push({
+    rowId: 'Branch',
+    schoolCode: 'A',
+    branchName: '海豐分校',
+    level: 'primary',
+    regionCode: '99000010',
+    statements: [
+      statement('branch', neighbors(1, 2), ['A'], { label: 'A（海豐分校）' }),
+    ],
+    notes: [],
+    omitted: [],
+  });
+  r.transcribedRows.push('Branch');
+  r.entries[1].statements[0].condition = { kind: 'student', gender: 'male' };
+  r.entries[1].statements.push(
+    statement('female', { kind: 'region', regionCode: '99000010' }, ['C'], {
+      condition: { kind: 'student', gender: 'female' },
+    }),
+  );
+  r.entries[1].statements.push(
+    statement('female-free', neighbors(1), ['B', 'C'], {
+      condition: { kind: 'student', gender: 'female' },
+      unpaired: { page: 1, reason: '公告未對列' },
+    }),
+  );
+  const { region } = await build(r);
+  assert.deepEqual(region.districts['99000010001/1'].primary.branchNames, [
+    '海豐分校',
+  ]);
+  assert.equal(region.districts['99000010001/1'].junior.kind, 'byStudent');
+  assert.deepEqual(
+    region.districts['99000010001/1'].junior.branches.map((b) => [
+      b.condition.gender,
+      b.result.kind,
+      b.result.schools,
+    ]),
+    [
+      ['male', 'single', ['B']],
+      ['female', 'free', ['B', 'C']],
+    ],
+  );
+  assert.deepEqual(region.districts['99000010001/3'].junior.schools, [
+    'B',
+    'C',
+  ]);
+});
+test('address branches use exact streets, leading lane integers and same-level fallback with source record counts', async () => {
+  const input = copy(base);
+  input.addresses = input.addresses.slice(0, 1);
+  input.addresses[0].village = '別名A';
+  for (const [i, lane, street] of [
+    [0, '12之3巷', '太平路'],
+    [1, '13巷', '太平路'],
+    [2, '', '太平路'],
+    [3, '無巷', '太平路'],
+    [4, '12巷', '太平路二段'],
+  ]) {
+    const a = {
+      ...input.addresses[0],
+      x: String(300100 + i),
+      village: i === 0 ? '別名A' : '村里A',
+      lane,
+      street,
+      number: '10號',
+    };
+    if (i === 0) input.addresses[0] = a;
+    else input.addresses.push(a);
+  }
+  const r = fixture();
+  r.entries[0].statements.push(
+    statement('even', village, ['C'], {
+      condition: {
+        kind: 'parity',
+        field: 'lane',
+        street: '太平路',
+        parity: 'even',
+      },
+    }),
+  );
+  const { region, report } = await build(r, { input });
+  const d = region.districts['99000010001/1'].primary;
+  assert.equal(d.kind, 'byAddress');
+  assert.deepEqual(d.schools, ['A', 'C']);
+  const assignments = Object.values(region.addressDistricts).map(
+    (x) => x.primary,
+  );
+  assert.equal(assignments.filter((x) => x === 'even').length, 1);
+  assert.equal(report.rules.fallbackRecords.primary, 4);
+  assert.equal(
+    report.rules.branchRecords.find((b) => b.statementId === 'even').records,
+    1,
+  );
+  assert.deepEqual(
+    report.rules.addressConditionFailures.map((x) => x.reason).sort(),
+    ['巷欄空白', '無法取得巷整數'],
+  );
+});
+test('unknown conditions use necessary conditions only to exclude and retain an explicit remaining branch', async () => {
+  const input = copy(base);
+  input.addresses = input.addresses.slice(0, 1);
+  for (const [i, lane] of ['2巷', '3巷', ''].entries()) {
+    const a = {
+      ...input.addresses[0],
+      village: i === 0 ? '別名A' : '村里A',
+      lane,
+      x: String(300100 + i),
+    };
+    if (i === 0) input.addresses[0] = a;
+    else input.addresses.push(a);
+  }
+  const r = fixture();
+  r.entries[0].statements = [
+    statement('unknown', village, ['A'], {
+      condition: { kind: 'unknown', text: '福興路以西' },
+      necessaryCondition: { kind: 'parity', field: 'lane', parity: 'odd' },
+    }),
+    statement('even', village, ['C'], {
+      condition: {
+        kind: 'parity',
+        field: 'lane',
+        street: '太平路',
+        parity: 'even',
+      },
+    }),
+  ];
+  const { region, report } = await build(r, { input });
+  const d = region.districts['99000010001/1'].primary;
+  assert.equal(d.kind, 'byAddress');
+  const results = Object.entries(region.addressDistricts).map(
+    ([key, value]) => [
+      key,
+      d.branches.find((b) => b.id === value.primary).result,
+    ],
+  );
+  assert.deepEqual(results.find(([k]) => k.includes('2巷'))[1].schools, ['C']);
+  assert.equal(results.find(([k]) => k.includes('3巷'))[1].kind, 'pending');
+  assert.equal(results.find(([k]) => !k.includes('巷'))[1].label, '公告未載明');
+  assert.equal(report.rules.pendingRecords.primary, 2);
+  const fallback = fixture();
+  fallback.entries[0].statements.push(
+    statement('local', neighbors(1), ['C'], {
+      condition: { kind: 'unknown', text: '清水溪處' },
+      necessaryCondition: { kind: 'parity', field: 'lane', parity: 'odd' },
+    }),
+  );
+  const result = await build(fallback, { input });
+  const pending = result.region.districts[
+    '99000010001/1'
+  ].primary.branches.find((b) => b.result.kind === 'pending').result;
+  assert.deepEqual(
+    pending.branches.map((b) => [b.condition.text, b.result.schools]),
+    [
+      ['清水溪處', ['C']],
+      ['其餘', ['A']],
+    ],
+  );
+});
+test('overlapping address definitions stop even without a doorplate in the intersection', async () => {
+  const definitions = [
+    [
+      { kind: 'range', street: '太平路', from: 100, to: 200 },
+      { kind: 'range', street: '太平路', from: 200, to: 300 },
+    ],
+    [
+      { kind: 'parity', street: '太平路', field: 'number', parity: 'even' },
+      { kind: 'addresses', addresses: ['太平路12之3號'] },
+    ],
+  ];
+  for (const [a, b] of definitions) {
+    const r = fixture();
+    r.entries[0].statements.push(
+      statement('a', village, ['A'], { condition: a }),
+      statement('b', village, ['C'], { condition: b }),
+    );
+    await assert.rejects(build(r), /P.*重疊/);
+  }
+});
+test('region dependencies exclude other regions, county options and school notes but retain local unmapped names', async () => {
+  const r = fixture();
+  r.entries[0].statements.push(
+    statement(
+      'place',
+      { kind: 'unmapped', regionCode: '99000010', locality: '保竹' },
+      ['A'],
+    ),
+  );
+  const first = await build(copy(r));
+  assert.equal(first.report.rules.unmappedLocalities[0].records, 1);
+  assert.equal(
+    first.region.unmappedLocalities[0].sourceText,
+    '公告測試原文 place',
+  );
+  r.entries.push({
+    rowId: 'Other',
+    schoolCode: 'C',
+    level: 'primary',
+    regionCode: '99000020',
+    notes: [{ tag: '實驗教育', sourceText: '只註記實驗教育', page: 1 }],
+    omitted: [],
+    statements: [
+      statement('other', { kind: 'region', regionCode: '99000020' }, ['C']),
+      statement('optional', { kind: 'county', countyCode: '99000' }, ['C'], {
+        role: 'optional',
+      }),
+    ],
+  });
+  r.transcribedRows.push('Other');
+  const second = await build(r);
+  assert.deepEqual(first.bytes, second.bytes);
+  assert.deepEqual(second.region.schoolCodes, ['A', 'B']);
+  assert.equal(second.region.rules[0].announcementId, 'test-115');
+  assert.equal(second.region.rules[0].statementsSha256.length, 64);
+});
+test('road-side and local unknowns stay pending, expose all branches and count every source record', async () => {
+  const r = fixture();
+  r.entries[0].statements = [
+    statement('north', village, ['A', 'C'], {
+      condition: { kind: 'unknown', text: '另一條路以北' },
+      unpaired: { page: 1, reason: '未對列' },
+    }),
+    statement('south', village, ['C'], {
+      condition: { kind: 'unknown', text: '另一條路以南' },
+    }),
+  ];
+  const { region, report } = await build(r);
+  assert.equal(region.districts['99000010001/1'].primary.kind, 'pending');
+  assert.equal(region.districts['99000010001/1'].primary.branches.length, 2);
+  assert.equal(report.rules.pendingRecords.primary, 4);
+});
+test('Douliu reproduces the frozen 835 district decisions through the public build', async () => {
+  const { runBuild } = require('../scripts/build-region.cjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'douliu-rules-'));
+  try {
+    const outputPath = path.join(dir, 'region.json');
+    await runBuild({
+      inputPath: 'data/regions/10009010/input.json.gz',
+      rulesPath: 'data/district-rules/yunlin-115/rules.json',
+      outputPath,
+      reportPath: path.join(dir, 'report.json'),
+    });
+    const region = JSON.parse(fs.readFileSync(outputPath));
+    const formal = require('./fixtures/douliu-region-package.json');
+    const actualBytes = fs.readFileSync(outputPath);
+    assert.equal(hash(actualBytes), formal.sha256);
+    assert.equal(actualBytes.length, formal.bytes);
+    assert.equal(region.generation, formal.generation);
+    assert.ok(
+      require('node:zlib').gzipSync(actualBytes, { level: 9 }).length <=
+        1000000000,
+    );
+    const baseline = require('./fixtures/douliu-district-legacy.json');
+    assert.equal(Object.keys(region.districts).length, 835);
+    for (const [key, unit] of Object.entries(baseline.units)) {
+      assert.deepEqual(
+        ['primary', 'junior'].map((level) => {
+          const d = region.districts[key][level];
+          return { kind: d.kind, schools: d.schools, label: d.label };
+        }),
+        unit.results,
+        key,
+      );
+    }
+    const pending =
+      region.districts[
+        Object.keys(baseline.units).find(
+          (key) =>
+            baseline.units[key].village === '社口里' && key.endsWith('/12'),
+        )
+      ].primary;
+    assert.deepEqual(
+      pending.branches.map((b) => b.condition.text),
+      ['永昌東街以北', '永昌東街以南'],
+    );
+    const report = JSON.parse(fs.readFileSync(path.join(dir, 'report.json')));
+    assert.deepEqual(report.rules.unmatchedFragments, []);
+  } finally {
+    fs.rmSync(dir, { recursive: true });
+  }
+});
+test('ranges and enumerated full addresses preserve unhit branches and fall back to larger scopes', async () => {
+  const r = fixture();
+  r.entries[0].statements[0].scope = { kind: 'region', regionCode: '99000010' };
+  r.entries[0].statements.push(
+    statement('range', neighbors(1, 2, 3), ['A'], {
+      condition: {
+        kind: 'range',
+        street: '太平路',
+        from: 10,
+        to: 20,
+        parity: 'even',
+      },
+    }),
+    statement('listed', neighbors(1, 2, 3), ['C'], {
+      condition: { kind: 'addresses', addresses: ['太平路12之3號'] },
+    }),
+  );
+  // Overlap with a different result is intentionally absent: range limited to odd numbers.
+  r.entries[0].statements[1].condition.parity = 'odd';
+  const { region, report } = await build(r);
+  const d = region.districts['99000010001/1'].primary;
+  assert.equal(d.kind, 'byAddress');
+  assert.ok(d.branches.some((b) => b.id === 'listed'));
+  assert.ok(d.branches.some((b) => b.id === 'range'));
+  assert.deepEqual(d.schools, ['A', 'C']);
+  assert.equal(report.rules.fallbackRecords.primary, 3);
+  const bad = fixture();
+  bad.entries[0].statements.push(
+    statement('typo', village, ['A'], {
+      condition: { kind: 'parity', street: '不存在路', parity: 'odd' },
+    }),
+  );
+  await assert.rejects(build(bad), /P.*街路段.*不存在路/);
+});
+test('the region CLI accepts a rules file and publishes the same deterministic build report', () => {
+  const { spawnSync } = require('node:child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rules-cli-'));
+  try {
+    const result = spawnSync(
+      process.execPath,
+      [
+        'scripts/build-region.cjs',
+        '--input',
+        'data/regions/10009010/input.json.gz',
+        '--rules',
+        'data/district-rules/yunlin-115/rules.json',
+        '--output',
+        path.join(dir, 'region.json'),
+        '--report',
+        path.join(dir, 'report.json'),
+      ],
+      { encoding: 'utf8' },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(
+      result.stdout,
+      fs.readFileSync(path.join(dir, 'report.json'), 'utf8'),
+    );
+    const report = JSON.parse(result.stdout);
+    assert.equal(report.rules.untranscribedRows.length, 160);
+  } finally {
+    fs.rmSync(dir, { recursive: true });
+  }
+});
+test('the legacy HTML embeds the same sourced decisions instead of school-specific rule code', () => {
+  const { spawnSync } = require('node:child_process');
+  const built = spawnSync('npm', ['run', 'build'], { encoding: 'utf8' });
+  assert.equal(built.status, 0, built.stderr);
+  const html = fs.readFileSync('dist/Douliu-TGOS-Map.html', 'utf8');
+  const match =
+    /<script type="application\/json" id="district-data">(.*?)<\/script>/s.exec(
+      html,
+    );
+  assert.ok(match, 'legacy build must embed shared rule results');
+  const data = JSON.parse(match[1]);
+  assert.equal(Object.keys(data).length, 835);
+  assert.equal(data['社口里/12'][0].kind, 'pending');
+  assert.equal(data['社口里/12'][0].branches.length, 2);
+  assert.deepEqual(data['十三里/1'][1].schools, [
+    '斗六國中',
+    '石榴國中',
+    '林內國中',
+  ]);
+  assert.ok(!html.includes("v==='社口里'"));
+});
+test('identical male/female outcomes merge and same-code campus notes retain their names', async () => {
+  const r = fixture();
+  const p = r.entries[0];
+  p.statements[0].condition = { kind: 'student', gender: 'male' };
+  p.statements.push(
+    statement('female', village, ['A'], {
+      condition: { kind: 'student', gender: 'female' },
+    }),
+  );
+  r.entries.push({
+    rowId: 'Campus',
+    schoolCode: 'A',
+    level: 'primary',
+    branchName: '五榔分校',
+    regionCode: '99000010',
+    statements: [statement('campus', village, ['A'])],
+    notes: [],
+    omitted: [],
+  });
+  r.transcribedRows.push('Campus');
+  const { region } = await build(r);
+  const d = region.districts['99000010001/1'].primary;
+  assert.equal(d.kind, 'single');
+  assert.deepEqual(d.branchNames, ['五榔分校']);
+  assert.match(d.label, /五榔分校/);
+  assert.deepEqual(d.sources.map((s) => s.statementId).sort(), [
+    'campus',
+    'female',
+    'p',
+  ]);
+});
+test('exclusion scopes expand against registered neighborhoods and only single-member rules are absorbed', async () => {
+  const r = fixture();
+  r.entries[0].statements[0].scope = { kind: 'region', regionCode: '99000010' };
+  const scope = {
+    ...village,
+    kind: 'neighborhoods',
+    exclude: [4],
+    sourceName: '公告別名',
+  };
+  r.nameMappings = [
+    {
+      regionCode: '99000010',
+      sourceName: '公告別名',
+      villageCode: village.villageCode,
+      reason: '正式村里A',
+    },
+  ];
+  for (const school of ['A', 'B', 'C']) {
+    const s = statement('shared-' + school, scope, ['A', 'B', 'C'], {
+      label: '三校共同學區',
+      interpretation: { kind: 'description', reason: '修飾語不再細分同組鄰' },
+    });
+    if (school === 'A') r.entries[0].statements.push(s);
+    else {
+      r.entries.push({
+        rowId: 'Mirror' + school,
+        schoolCode: school,
+        level: 'primary',
+        regionCode: '99000010',
+        statements: [s],
+        notes: [],
+        omitted: [],
+      });
+      r.transcribedRows.push('Mirror' + school);
+    }
+  }
+  const { region, report } = await build(copy(r));
+  assert.equal(region.districts['99000010001/4'].primary.kind, 'single');
+  assert.deepEqual(region.districts['99000010001/1'].primary.schools, [
+    'A',
+    'B',
+    'C',
+  ]);
+  assert.equal(report.rules.interpretations.length, 3);
+  r.entries[0].statements.push(
+    statement('different-free', scope, ['A', 'B'], {
+      unpaired: { page: 1, reason: '反例' },
+    }),
+  );
+  await assert.rejects(build(r), /Conflicting.*P/);
+});
+test('missing gender coverage and independent same-level single districts stop at source rows', async () => {
+  const r = fixture();
+  r.entries[0].statements[0].condition = { kind: 'student', gender: 'male' };
+  await assert.rejects(build(r), /P.*female.*公告未載明/);
+  const conflict = fixture();
+  conflict.entries[0].statements.push(statement('conflict', village, ['C']));
+  await assert.rejects(build(conflict), /Conflicting.*P/);
+});
+test('rules for absent neighbors are warnings and reordering announcement entries cannot change package bytes', async () => {
+  const r = fixture();
+  r.entries[0].statements.push(statement('absent', neighbors(99), ['A']));
+  const first = await build(copy(r));
+  assert.deepEqual(first.report.rules.rulesWithoutAddresses, [
+    { statementId: 'absent', rowId: 'P', unit: '99000010001/99' },
+  ]);
+  r.entries.reverse();
+  const second = await build(r);
+  assert.deepEqual(first.bytes, second.bytes);
+});
+test('malformed scope and condition contracts fail with their source row', async () => {
+  const cases = [
+    (s) => (s.condition = { kind: 'future' }),
+    (s) =>
+      (s.condition = { kind: 'range', street: '太平路', from: 20, to: 10 }),
+    (s) => (s.schools = []),
+    (s) => (s.scope = { ...village, kind: 'local' }),
+  ];
+  for (const mutate of cases) {
+    const r = fixture();
+    mutate(r.entries[0].statements[0]);
+    await assert.rejects(build(r), /row P/);
+  }
+});
+test('an unspecified free-enrollment school is pending even alongside the ordinary village district', async () => {
+  const r = fixture();
+  r.entries[0].statements.push(
+    statement('unspecified', village, [], {
+      label: '公告未列共用學校',
+      condition: { kind: 'unknown', text: '全村列為自由就學區' },
+    }),
+  );
+  const { region } = await build(r);
+  const d = region.districts['99000010001/1'].primary;
+  assert.equal(d.kind, 'pending');
+  assert.deepEqual(d.schools, ['A']);
+  assert.equal(d.branches[0].result.label, '公告未列共用學校');
+});
+
+test('static branch conflicts are rejected even when their shared neighbor has no registered doorplates', async () => {
+  const r = fixture();
+  r.entries[0].statements.push(
+    statement('a', neighbors(99), ['A'], {
+      condition: { kind: 'range', street: '太平路', from: 10, to: 20 },
+    }),
+    statement('b', neighbors(99), ['C'], {
+      condition: { kind: 'range', street: '太平路', from: 20, to: 30 },
+    }),
+  );
+  await assert.rejects(build(r), /P.*重疊/);
+});
+
+test('different doorplates at one registration retain distinct full-address and number-range decisions', async () => {
+  const input = copy(base);
+  const seed = input.addresses[0];
+  input.addresses = ['11號', '12之3號', '12之4號', '22號', '無號'].map(
+    (number, i) => ({ ...seed, village: i === 0 ? '別名A' : '村里A', number }),
+  );
+  const r = fixture();
+  r.entries[0].statements.push(
+    statement('odd-range', village, ['A'], {
+      condition: {
+        kind: 'range',
+        street: '太平路',
+        from: 10,
+        to: 20,
+        parity: 'odd',
+      },
+    }),
+    statement('exact-subnumber', village, ['C'], {
+      condition: { kind: 'addresses', addresses: ['太平路12之3號'] },
+    }),
+  );
+  const { region, report } = await build(r, { input });
+  assert.equal(region.stats.registrations, 1);
+  assert.equal(Object.keys(region.addressDistricts).length, 5);
+  const assigned = Object.entries(region.addressDistricts);
+  assert.equal(
+    assigned.find(([key]) => key.endsWith('12之3號'))[1].primary,
+    'exact-subnumber',
+  );
+  assert.equal(
+    assigned.find(([key]) => key.endsWith('12之4號'))[1].primary,
+    'p',
+  );
+  assert.equal(
+    assigned.find(([key]) => key.endsWith('11號'))[1].primary,
+    'odd-range',
+  );
+  assert.equal(report.rules.fallbackRecords.primary, 3);
+  assert.equal(
+    report.rules.addressConditionFailures[0].reason,
+    '無法取得號整數',
+  );
+});
+
+test('an announcement-unpaired flag must include a source page and explanation', async () => {
+  const r = fixture();
+  r.entries[0].statements[0].schools = ['A', 'C'];
+  r.entries[0].statements[0].unpaired = {};
+  await assert.rejects(build(r), /P.*公告未對列/);
+});
