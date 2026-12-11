@@ -5,6 +5,7 @@ const zlib = require('node:zlib');
 const { parseArgs } = require('node:util');
 const { runBuild: buildRegion } = require('./build-region.cjs');
 const { runBuild: buildIndexes } = require('./build-site-indexes.cjs');
+const { buildSiteFonts } = require('./site-fonts.cjs');
 const root = path.resolve(__dirname, '..');
 
 async function main() {
@@ -29,6 +30,7 @@ async function main() {
     }
     await buildIndexes({ regions, rulesPaths, outputDir: stage });
     fs.cpSync(path.join(root, 'src/site'), path.join(stage, 'site'), { recursive: true });
+    const fonts = buildSiteFonts(path.join(stage, 'site'));
     fs.copyFileSync(path.join(root, 'src/tgos-frame.html'), path.join(stage, 'site/tgos-frame.html'));
     fs.renameSync(path.join(stage, 'site/index.html'), path.join(stage, 'index.html'));
     for (const script of ['build-data.cjs', 'render.cjs'])
@@ -41,7 +43,7 @@ async function main() {
     if (overviewGzipBytes > 500000) throw new Error(`Overview exceeds 500000 gzip bytes: ${overviewGzipBytes}`);
     fs.mkdirSync(output, { recursive: true });
     fs.cpSync(stage, output, { recursive: true });
-    console.log(JSON.stringify({ regions: regions.length, overviewAssets, overviewGzipBytes }, null, 2));
+    console.log(JSON.stringify({ regions: regions.length, overviewAssets, overviewGzipBytes, fonts }, null, 2));
   } finally { fs.rmSync(stage, { recursive: true, force: true }); }
 }
 main().catch(error => { console.error(error.message); process.exitCode = 1; });

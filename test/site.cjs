@@ -37,7 +37,8 @@ test('HTTP overview loads only overview assets within the 500 KB gzip budget', a
   const { page, requests } = await open(t);
   await page.getByRole('heading', { name: '全國總覽', exact: true }).waitFor();
   await page.getByRole('link', { name: '斗六市', exact: true }).waitFor();
-  const paths = [...new Set(requests.map(url => new URL(url).pathname))];
+  await page.evaluate(() => document.fonts.ready);
+  const paths = [...new Set(requests.map(url => new URL(url).pathname))].filter(path => !path.endsWith('.woff2'));
   assert.ok(paths.includes('/coverage.json'));
   assert.ok(paths.includes('/boundaries/counties.json'));
   assert.ok(paths.includes('/boundaries/regions.json'));
@@ -830,4 +831,61 @@ test('desktop school-first view keeps its controls and school doorplate beside t
   assert.ok(map.y < 350, 'map is visible near the top of the desktop workspace');
   assert.ok(box.x < map.x);
   assert.match(await card.getByRole('group', { name: '門牌登記' }).innerText(), /鎮東里第 7 鄰\s+文化路205號/);
+});
+
+test('homepage self-hosts only the font slices needed by its visible text', async t => {
+  const { page, requests } = await open(t);
+  await page.getByRole('link', { name: '斗六市', exact: true }).waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const fonts = [...new Set(requests.filter(url => /\.woff2$/.test(url)))];
+  assert.ok(fonts.length > 0, 'Noto Sans TC loads from the published site even when a system copy exists');
+  assert.ok((await renderedHeadingFonts(page)).some(font => font.isCustomFont && font.glyphCount > 0), 'the downloaded font actually renders the heading');
+  assert.ok(fonts.every(url => new URL(url).origin === origin));
+  const rules = await page.evaluate(() => {
+    const faces = [...document.styleSheets].flatMap(sheet => [...sheet.cssRules]).filter(rule => rule.type === CSSRule.FONT_FACE_RULE);
+    return faces.map(rule => ({ source: rule.style.getPropertyValue('src'), ranges: rule.style.getPropertyValue('unicode-range'), weight: rule.style.getPropertyValue('font-weight') }));
+  });
+  assert.deepEqual([...new Set(rules.map(rule => rule.weight))].sort(), ['400', '700']);
+  assert.ok(fonts.length < rules.length, 'unneeded Unicode slices are not eagerly downloaded');
+  const visibleText = await page.locator('body').innerText();
+  for (const url of fonts) {
+    const face = rules.find(rule => rule.source.includes(new URL(url).pathname.split('/').pop()));
+    assert.ok(face?.ranges, url);
+    const intervals = face.ranges.split(',').map(range => range.trim().replace(/^U\+/i, '').split('-').map(value => parseInt(value, 16)));
+    assert.ok([...visibleText].some(char => intervals.some(([lo, hi = lo]) => char.codePointAt(0) >= lo && char.codePointAt(0) <= hi)), 'downloaded slice covers text on the homepage: ' + url);
+  }
+  const bytes = fonts.reduce((sum, url) => sum + fs.statSync('dist' + new URL(url).pathname).size, 0);
+  t.diagnostic(`Homepage fonts: ${fonts.length} slices, ${bytes} bytes; available faces: ${rules.length}`);
+});
+
+async function renderedHeadingFonts(page) {
+  const session = await page.context().newCDPSession(page);
+  try {
+    await session.send('DOM.enable');
+    await session.send('CSS.enable');
+    const { root } = await session.send('DOM.getDocument');
+    const { nodeId } = await session.send('DOM.querySelector', { nodeId: root.nodeId, selector: 'header h1' });
+    return (await session.send('CSS.getPlatformFontsForNode', { nodeId })).fonts;
+  } finally { await session.detach(); }
+}
+
+test('failed hosted font requests fall back to system glyphs and leave navigation usable', async t => {
+  let failedFonts = 0;
+  const { page } = await open(t, '#/', async (route, url) => {
+    if (url.pathname.endsWith('.woff2')) { failedFonts++; await route.abort(); return true; }
+  });
+  await page.getByRole('link', { name: '斗六市', exact: true }).waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  assert.ok(failedFonts > 0);
+  const fonts = await renderedHeadingFonts(page);
+  assert.ok(fonts.length && fonts.every(font => !font.isCustomFont && font.glyphCount > 0), 'the actual rendered glyphs come from system fonts');
+  const title = page.getByRole('heading', { name: '臺灣學區里鄰地圖', exact: true });
+  assert.equal(await title.isVisible(), true);
+  assert.ok((await title.boundingBox()).width > 100);
+  await page.getByRole('link', { name: '斗六市', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('tab', { name: '門牌', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('tabpanel', { name: '門牌', exact: true }).waitFor();
+  assert.match(await page.locator('body').innerText(), /56,579 筆門牌/);
 });
