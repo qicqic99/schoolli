@@ -54,13 +54,8 @@ test('all twenty real Yunlin towns can be entered from overview and each HTTP pa
   for (const [index, town] of towns.entries()) {
     await page.goto(origin + '/#/?county=10009');
     const start = requests.length;
-    await page.getByRole('region', { name: '雲林縣鄉鎮市區' }).getByRole('button', { name: town, exact: true }).click();
-    const card = page.getByRole('region', { name: '鄉鎮市區說明' });
-    await card.waitFor();
-    assert.match(await card.innerText(), /已收錄/);
-    assert.deepEqual(packages(requests.slice(start)), []);
     const code = `10009${String(index + 1).padStart(2, '0')}0`;
-    await card.getByRole('link', { name: `進入${town}`, exact: true }).click();
+    await page.getByRole('region', { name: '雲林縣鄉鎮市區' }).getByRole('link', { name: town, exact: true }).click();
     await page.getByRole('heading', { name: town, exact: true }).waitFor();
     await page.getByLabel('門牌清單', { exact: true }).getByRole('button').first().waitFor();
     assert.deepEqual(packages(requests.slice(start)), [`/regions/${code}.json`]);

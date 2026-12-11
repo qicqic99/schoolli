@@ -1,10 +1,11 @@
+import { countyNavigation } from './county-navigation.js';
 import { coverageLabels as labels } from './query-state.js';
 import { element, overviewControls, labelTableColumns } from './controls.js';
 import { overviewMap } from './overview-map.js';
 function badge(status) { return element('span', labels[status], { class: 'coverage-badge ' + status }); }
 function years(regions) { return [...new Set(regions.flatMap(r => (r.announcements || []).map(a => a.academicYear)))].sort((a, b) => a - b).join('、'); }
 /** Render coverage without fetching region packages. Selection callbacks update URL history. */
-export function overview(coverage, params, update, countyBoundaries, regionBoundaries) {
+export function overview({ coverage, params, update, countyBoundaries, regionBoundaries, summaries = [], json, current }) {
   const root = element('div', '', { class: 'overview' });
   const nav = element('nav', '', { 'aria-label': '總覽導覽', class: 'overview-nav' });
   nav.append(element('a', '總覽', { href: '#/', 'aria-current': 'page' }));
@@ -78,17 +79,10 @@ export function overview(coverage, params, update, countyBoundaries, regionBound
   root.append(mapPanel);
   const county = coverage.counties.find(c => c.code === params.get('county'));
   if (county) {
-    const towns = element('section', '', { 'aria-label': county.name + '鄉鎮市區', class: 'town-list' });
-    towns.append(element('h3', county.name + '鄉鎮市區'));
-    const back = element('button', '回到全國', { type: 'button' });
-    back.onclick = () => update({ county: null, town: null }); towns.append(back);
-    for (const town of coverage.regions.filter(r => r.countyCode === county.code)) {
-      const row = element('div');
-      const button = element('button', (town.code === params.get('town') ? '✓ ' : '') + town.name, { type: 'button', 'aria-label': town.name, 'data-region-focus': 'town-' + town.code, 'aria-pressed': String(town.code === params.get('town')) });
-      button.onclick = () => update({ town: town.code });
-      row.append(button, badge(town.status)); towns.append(row);
-    }
-    panel.insertBefore(towns, table);
+    const highlight = code => {
+      for (const shape of mapPanel.querySelectorAll('[data-region-code]')) shape.classList.toggle('is-hovered', shape.dataset.regionCode === code);
+    };
+    panel.replaceChildren(prompt, countyNavigation({ coverage, county, params, update, summaries, json, current, highlight }));
     const town = coverage.regions.find(r => r.code === params.get('town'));
     if (town) {
       const card = element('section', '', { 'aria-label': '鄉鎮市區說明', class: 'overview-card' });

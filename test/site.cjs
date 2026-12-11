@@ -27,8 +27,7 @@ async function open(t, hash = '#/', intercept) {
 }
 async function enterOverviewRegion(page, keyboard = false) {
   for (const node of [page.getByRole('table', { name: '各縣市收錄狀態' }).getByRole('button', { name: '雲林縣', exact: true }),
-    page.getByRole('region', { name: '雲林縣鄉鎮市區' }).getByRole('button', { name: '斗六市', exact: true }),
-    page.getByRole('link', { name: '進入斗六市', exact: true })]) {
+    page.getByRole('region', { name: '雲林縣鄉鎮市區' }).getByRole('link', { name: '斗六市', exact: true })]) {
     if (keyboard) { await node.focus(); await page.keyboard.press('Enter'); }
     else await node.click();
   }
@@ -67,8 +66,8 @@ test('search assets load on first focus only, and selecting a school loads only 
   assert.equal(requests.filter(url => url.includes('/school-districts/')).length, 0);
   await enterOverviewRegion(page);
   await page.getByRole('heading', { name: '斗六市', exact: true }).waitFor();
-  await page.getByLabel('搜尋學校').fill('鎮東國小');
-  await page.getByRole('button', { name: '選定學校', exact: true }).click();
+  await page.getByLabel('篩選學校').fill('鎮東國小');
+  await page.getByRole('region', { name: '區域學校' }).getByRole('button', { name: '鎮東國小', exact: true }).click();
   await page.getByRole('region', { name: '學校卡', exact: true }).waitFor();
   assert.equal(requests.filter(url => url.includes('/school-districts/')).length, 1);
   assert.ok(requests.some(url => url.endsWith('/school-districts/10009.json')));
@@ -206,21 +205,15 @@ test('navigation adds history while view preferences replace it, and defaults st
   await page.getByRole('heading', { name: '全國搜尋', exact: true }).waitFor();
   assert.equal(await page.getByRole('searchbox').inputValue(), '文化里');
 });
-test('submitting a delayed school search cannot overwrite a newer query angle', async t => {
-  let release;
-  const gate = new Promise(resolve => { release = resolve; });
-  const { page } = await open(t, '#/r/10009010', async (route, url) => {
-    if (url.pathname === '/schools.json') { await gate; await route.continue(); return true; }
-  });
-  await page.getByRole('heading', { name: '斗六市', exact: true }).waitFor();
-  await page.getByLabel('搜尋學校').fill('鎮東國小');
-  await page.getByRole('button', { name: '選定學校', exact: true }).click();
+test('regional school filtering is local and Enter does not select a school or fetch global indexes', async t => {
+  const { page, requests } = await open(t, '#/r/10009010');
+  await page.getByLabel('篩選學校').fill('鎮東國小');
+  await page.getByLabel('篩選學校').press('Enter');
+  assert.equal(new URL(page.url()).hash, '#/r/10009010');
   await page.getByRole('tab', { name: '村里', exact: true }).click();
   await page.getByRole('tab', { name: '村里', exact: true, selected: true }).waitFor();
-  release();
-  await page.waitForLoadState('networkidle');
   assert.equal(new URL(page.url()).hash, '#/r/10009010?lens=area');
-  assert.equal(await page.getByRole('heading', { level: 2 }).innerText(), '斗六市');
+  assert.equal(requests.filter(url => /\/(schools|villages|addresses)\.json$/.test(url)).length, 0);
 });
 test('valid address and focus links stay in their region, and regional query text round-trips', async t => {
   const region = JSON.parse(fs.readFileSync('dist/regions/10009010.json'));
@@ -448,11 +441,11 @@ test('audit lists address-pending records and school cards preserve notes, branc
 
 test('regional school search narrows choices and removable shared filters recover the full scope', async t => {
   const { page } = await open(t, '#/r/10009010');
-  await page.getByLabel('搜尋學校').fill('石榴');
+  await page.getByLabel('篩選學校').fill('石榴');
   const list = page.getByRole('region', { name: '區域學校' });
   assert.equal(await list.getByRole('button').count(), 2);
-  await page.getByLabel('搜尋學校').fill('石榴國小');
-  await page.getByLabel('搜尋學校').press('Enter');
+  await page.getByLabel('篩選學校').fill('石榴國小');
+  await list.getByRole('button', { name: '石榴國小', exact: true }).click();
   await page.getByRole('region', { name: '學校卡' }).waitFor();
   await page.getByRole('combobox', { name: '村里', exact: true }).selectOption({ label: '文化里' });
   await page.getByRole('button', { name: '移除條件：石榴國小學區', exact: true }).click();
@@ -760,7 +753,7 @@ test('selected school, ledger row and address candidate expose selection without
   const school = page.getByRole('region', { name: '區域學校' }).getByRole('button', { name: '合成甲國小', exact: true });
   await school.waitFor();
   assert.equal(await school.getAttribute('aria-pressed'), 'true');
-  assert.match(await school.evaluate(el => getComputedStyle(el, '::before').content), /✓/);
+  assert.equal(await school.locator('svg[aria-hidden=true]').count(), 1);
   await page.getByRole('table', { name: '學區里鄰一覽表' }).getByRole('button', { name: '村里A第 1 鄰', exact: true }).click();
   const selectedRow = page.getByRole('table', { name: '學區里鄰一覽表' }).getByRole('row', { selected: true });
   assert.match(await selectedRow.innerText(), /村里A/);
@@ -1074,7 +1067,7 @@ test('national result ordering uses exact-prefix-partial matches, address-first 
 
 test('county overview links preserve valid county and town and clear invalid combinations', async t => {
   const { page } = await open(t, '#/?county=10009&town=10009010');
-  await page.getByRole('heading', { name: '全國總覽', exact: true }).waitFor();
+  await page.getByRole('heading', { name: '雲林縣', exact: true }).waitFor();
   assert.equal(new URL(page.url()).hash, '#/?county=10009&town=10009010');
   for (const query of ['county=99999', 'county=10002&town=10009010', 'town=10009010']) {
     await page.goto(origin + '/#/?' + query);
@@ -1177,12 +1170,12 @@ test('overview county table reports snapshot totals, gaps and filters without ad
   assert.equal(await table.locator('tbody tr').count(), 1);
 });
 
-test('overview table opens county and town card, restores history and enters the selected region', async t => {
+test('overview table opens county and map opens town card, restores history and enters the selected region', async t => {
   const { page, requests } = await open(t);
   await page.getByRole('button', { name: '雲林縣', exact: true }).click();
   await page.waitForURL(/county=10009$/);
   const towns = page.getByRole('region', { name: '雲林縣鄉鎮市區' });
-  await towns.getByRole('button', { name: '斗六市', exact: true }).click();
+  await page.getByRole('group', { name: '收錄地圖' }).getByRole('button', { name: '斗六市，已收錄', exact: true }).click();
   await page.waitForURL(/town=10009010/);
   const card = page.getByRole('region', { name: '鄉鎮市區說明' });
   await card.waitFor();
@@ -1318,7 +1311,7 @@ test('overview invalid selections return to defaults and excluded source records
   await page.getByText('連結中的項目在目前資料版本找不到', { exact: true }).waitFor();
   assert.equal(new URL(page.url()).hash, '#/');
   assert.equal(await page.getByRole('table', { name: '各縣市收錄狀態' }).locator('tbody tr').count(), 22);
-  for (const query of ['status=unknown', 'sort=unknown']) {
+  for (const query of ['status=unknown', 'sort=unknown', 'list=unknown', 'list=schools']) {
     await page.goto(origin + '/#/?' + query);
     await page.getByText('連結中的項目在目前資料版本找不到', { exact: true }).waitFor();
     assert.equal(new URL(page.url()).hash, '#/');
@@ -1584,4 +1577,231 @@ test('missing address branch is reported with region and address context instead
   const alert = page.getByRole('alert');
   await alert.waitFor();
   assert.match(await alert.innerText(), /99000010 .* primary: missing address branch/);
+});
+
+test('hierarchical county list enters towns directly and school tab lazily loads announcement metadata', async t => {
+  const { page, requests } = await open(t);
+  await page.getByRole('table', { name: '各縣市收錄狀態' }).getByRole('button', { name: '雲林縣', exact: true }).click();
+  const visits = await page.evaluate(() => history.length);
+  const towns = page.getByRole('region', { name: '雲林縣鄉鎮市區' });
+  await towns.getByRole('searchbox', { name: '篩選鄉鎮市區' }).fill('斗六');
+  assert.equal(await towns.getByRole('link', { name: '斗六市', exact: true }).count(), 1);
+  assert.equal(requests.filter(url => /\/announcements\/|\/schools.json|\/regions\//.test(url)).length, 0);
+  await page.getByRole('tab', { name: /^學校/ }).click();
+  await page.getByRole('region', { name: '縣市學校' }).getByRole('button', { name: '鎮東國小', exact: true }).waitFor();
+  assert.match(page.url(), /list=schools/);
+  assert.equal(await page.evaluate(() => history.length), visits);
+  assert.equal(requests.filter(url => /\/announcements\//.test(url)).length, 1);
+  assert.equal(requests.filter(url => /\/schools.json|\/regions\//.test(url)).length, 0);
+  await page.getByRole('region', { name: '縣市學校' }).getByRole('button', { name: '鎮東國小', exact: true }).click();
+  await page.getByRole('region', { name: '學校卡' }).waitFor();
+  assert.match(page.url(), /r\/10009010\?school=094602/);
+  assert.equal(requests.filter(url => /\/schools.json/.test(url)).length, 0);
+  await page.goBack();
+  await page.getByRole('tab', { name: /^學校/, selected: true }).waitFor();
+  await page.getByRole('tab', { name: /^鄉鎮市/ }).click();
+  await towns.getByRole('link', { name: '斗六市', exact: true }).click();
+  await page.getByRole('heading', { name: '斗六市', exact: true }).waitFor();
+});
+
+test('hierarchical breadcrumbs filter peers, restore Escape focus and preserve navigation history', async t => {
+  const { page, requests } = await open(t, '#/?county=10009');
+  const crumbs = page.getByRole('navigation', { name: '目前位置' });
+  const county = crumbs.getByRole('button', { name: '雲林縣', exact: true });
+  await county.waitFor();
+  assert.equal(await crumbs.getByRole('link', { name: '上一層：全國', exact: true }).count(), 0);
+  await county.focus(); await page.keyboard.press('Enter');
+  const popup = page.getByRole('dialog', { name: '切換縣市' });
+  await page.keyboard.press('ArrowUp');
+  assert.equal(await popup.getByRole('link').last().evaluate(el => el === document.activeElement), true);
+  await popup.getByRole('searchbox').fill('基隆');
+  assert.equal(await popup.getByRole('link').count(), 1);
+  assert.match(await popup.innerText(), /尚未收錄/);
+  await page.keyboard.press('Escape');
+  assert.equal(await county.evaluate(el => el === document.activeElement), true);
+  await county.press('Space');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await popup.getByRole('link').first().evaluate(el => el === document.activeElement), true);
+  await page.keyboard.press('Escape');
+  await page.getByRole('region', { name: '雲林縣鄉鎮市區' }).getByRole('link', { name: '斗六市', exact: true }).click();
+  await crumbs.getByRole('button', { name: '斗六市', exact: true }).waitFor();
+  assert.equal(await crumbs.locator('[aria-current=page]').innerText(), '斗六市');
+  assert.equal(requests.filter(url => /\/schools.json/.test(url)).length, 0);
+  await page.goBack(); await county.waitFor();
+  await page.goForward(); await crumbs.getByRole('button', { name: '斗六市', exact: true }).waitFor();
+});
+
+test('hierarchical regional school and village lists filter locally and select neighborhoods with visits', async t => {
+  const { page, requests } = await open(t, '#/r/10009010');
+  const schools = page.getByRole('region', { name: '區域學校' });
+  await schools.getByRole('searchbox', { name: '篩選學校' }).fill('鎮東');
+  assert.equal(await schools.locator('.school-choice:visible').count(), 1);
+  assert.match(await schools.innerText(), /100 里鄰/);
+  const visits = await page.evaluate(() => history.length);
+  await schools.getByRole('button', { name: '鎮東國小', exact: true }).click();
+  await page.getByRole('region', { name: '學校卡' }).waitFor();
+  assert.equal(await page.evaluate(() => history.length), visits + 1);
+  await page.getByRole('tab', { name: '村里', exact: true }).click();
+  const villages = page.getByRole('region', { name: '區域村里' });
+  await villages.getByRole('searchbox').fill('文化');
+  assert.match(await villages.innerText(), /21 鄰/);
+  await villages.getByRole('button', { name: '文化里', exact: true }).click();
+  await page.getByRole('group', { name: '文化里鄰別' }).getByRole('button', { name: '1 鄰', exact: true }).click();
+  await page.waitForURL(/n=1/);
+  assert.equal(await page.evaluate(() => history.length), visits + 4);
+  const crumbs = page.getByRole('navigation', { name: '目前位置' });
+  assert.equal(await crumbs.locator('[aria-current=page]').innerText(), '1 鄰');
+  await page.goBack();
+  await crumbs.getByRole('button', { name: '文化里', exact: true }).waitFor();
+  await page.waitForFunction(() => !new URLSearchParams(location.hash.split('?')[1]).has('n'));
+  assert.equal(requests.filter(url => /\/(schools|villages|addresses).json$/.test(url)).length, 0);
+});
+
+test('hierarchical mobile navigation keeps current level, parent and local lists below query angles', async t => {
+  const { page, requests } = await open(t, '#/r/10009010');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const crumbs = page.getByRole('navigation', { name: '目前位置' });
+  await crumbs.getByRole('button', { name: '斗六市', exact: true }).waitFor();
+  assert.equal(await crumbs.getByRole('button').count(), 1);
+  await crumbs.getByRole('link', { name: '上一層：雲林縣' }).waitFor();
+  const list = page.getByRole('region', { name: '區域學校' });
+  await list.getByRole('searchbox', { name: '篩選學校' }).waitFor();
+  const angles = await page.getByRole('tablist', { name: '查詢角度' }).boundingBox();
+  const listBox = await list.boundingBox();
+  assert.ok(listBox.y >= angles.y + angles.height);
+  assert.ok(listBox.y < (await page.getByLabel('區域地圖', { exact: true }).boundingBox()).y);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  for (const target of await crumbs.locator('button, a').all()) {
+    if (!await target.isVisible()) continue;
+    const box = await target.boundingBox(); assert.ok(box.width >= 44 && box.height >= 44);
+  }
+  await crumbs.getByRole('button', { name: '斗六市', exact: true }).click();
+  const popup = page.getByRole('dialog', { name: '切換鄉鎮市區' });
+  await popup.getByRole('searchbox').fill('斗南');
+  const box = await popup.boundingBox(); assert.ok(box.x >= 0 && box.x + box.width <= 390);
+  await popup.getByRole('link', { name: '斗南鎮', exact: true }).click();
+  await page.getByRole('heading', { name: '斗南鎮', exact: true }).waitFor();
+  assert.equal(requests.filter(url => /\/schools.json/.test(url)).length, 0);
+});
+
+test('hierarchical county school totals remain known after returning to township tab without refetching', async t => {
+  const { page, requests } = await open(t, '#/?county=10009');
+  await page.getByRole('tab', { name: '學校', exact: true }).waitFor();
+  assert.equal(requests.filter(url => /\/announcements\//.test(url)).length, 0);
+  await page.getByRole('tab', { name: '學校', exact: true }).click();
+  await page.getByRole('tab', { name: /^學校 \d+$/ }).waitFor();
+  const label = await page.getByRole('tab', { name: /^學校 \d+$/ }).getAttribute('aria-label');
+  await page.getByRole('tab', { name: /^鄉鎮市/ }).click();
+  await page.getByRole('region', { name: '雲林縣鄉鎮市區' }).waitFor();
+  assert.equal(await page.getByRole('tab', { name: label, exact: true }).count(), 1);
+  assert.equal(requests.filter(url => /\/announcements\//.test(url)).length, 1);
+});
+
+test('hierarchical township rows highlight the map on hover and keyboard focus without navigation', async t => {
+  const { page, requests } = await open(t, '#/?county=10009');
+  const link = page.getByRole('region', { name: '雲林縣鄉鎮市區' }).getByRole('link', { name: '斗六市', exact: true });
+  const shape = page.getByRole('group', { name: '收錄地圖' }).getByRole('button', { name: '斗六市，已收錄' }).locator('.coverage-shape');
+  await link.waitFor();
+  const before = await shape.evaluate(el => getComputedStyle(el).strokeWidth);
+  const url = page.url(), visits = await page.evaluate(() => history.length);
+  await link.hover();
+  assert.notEqual(await shape.evaluate(el => getComputedStyle(el).strokeWidth), before);
+  await page.mouse.move(0, 0);
+  assert.equal(await shape.evaluate(el => getComputedStyle(el).strokeWidth), before);
+  await link.focus();
+  assert.notEqual(await shape.evaluate(el => getComputedStyle(el).strokeWidth), before);
+  assert.equal(page.url(), url); assert.equal(await page.evaluate(() => history.length), visits);
+  assert.equal(requests.filter(url => /\/regions\/|\/announcements\/|\/schools.json/.test(url)).length, 0);
+});
+
+test('hierarchical county school navigation falls back to the most collected district neighborhoods', async t => {
+  const intercept = await syntheticAssets(t, () => {}, (payload, path) => {
+    if (path === '/coverage.json') for (const r of payload.regions) if (r.code === '99000020') { delete r.package; r.status = 'uncollected'; }
+    return payload;
+  });
+  const { page, requests } = await open(t, '#/?county=99000&list=schools', intercept);
+  const list = page.getByRole('region', { name: '縣市學校' });
+  await list.getByRole('button', { name: '合成國中', exact: true }).click();
+  await page.waitForURL(/r\/99000010\?school=990003/);
+  await page.getByRole('heading', { name: '甲', exact: true }).waitFor();
+  assert.match(page.url(), /r\/99000010\?school=990003/);
+  assert.equal(requests.filter(url => /\/regions\//.test(url)).length, 1);
+  assert.equal(requests.filter(url => /\/schools.json/.test(url)).length, 0);
+});
+
+test('hierarchical county school summary failure retries and leaving a delayed tab cannot replace the newer view', async t => {
+  let bad = true;
+  const { page, requests } = await open(t, '#/?county=10009', async (route, url) => {
+    if (url.pathname.startsWith('/announcements/') && bad) { await route.fulfill({ status: 503, body: 'Unavailable' }); return true; }
+  });
+  await page.getByRole('tab', { name: '學校', exact: true }).click();
+  await page.getByRole('alert').filter({ hasText: 'HTTP 503' }).waitFor();
+  bad = false;
+  await page.getByRole('button', { name: '重試', exact: true }).click();
+  await page.getByRole('region', { name: '縣市學校' }).waitFor();
+  assert.equal(requests.filter(url => /\/announcements\//.test(url)).length, 2);
+  let release, started;
+  const gate = new Promise(resolve => { release = resolve; });
+  const requested = new Promise(resolve => { started = resolve; });
+  const delayed = await open(t, '#/?county=10009', async (route, url) => {
+    if (url.pathname.startsWith('/announcements/')) { started(); await gate; await route.continue(); return true; }
+  });
+  t.after(() => release());
+  await delayed.page.getByRole('tab', { name: '學校', exact: true }).click();
+  await requested;
+  await delayed.page.getByRole('link', { name: '全國總覽', exact: true }).click();
+  await delayed.page.getByRole('table', { name: '各縣市收錄狀態' }).waitFor();
+  const response = delayed.page.waitForResponse(r => r.url().includes('/announcements/'));
+  release(); await response;
+  await delayed.page.waitForLoadState('networkidle');
+  assert.equal(new URL(delayed.page.url()).hash, '#/');
+  assert.equal(await delayed.page.getByRole('region', { name: '縣市學校' }).count(), 0);
+});
+
+test('hierarchical school and village peer pickers keep focus and use only the loaded region metadata', async t => {
+  const { page, requests } = await open(t, '#/r/10009010?school=094602');
+  const crumbs = page.getByRole('navigation', { name: '目前位置' });
+  await crumbs.getByRole('button', { name: '鎮東國小', exact: true }).click();
+  let popup = page.getByRole('dialog', { name: '切換學校' });
+  await popup.getByRole('searchbox').fill('石榴國小');
+  await popup.getByRole('button', { name: '石榴國小', exact: true }).click();
+  await page.getByRole('region', { name: '學校卡' }).getByRole('heading', { name: '石榴國小', exact: true }).waitFor();
+  assert.equal(await crumbs.getByRole('button', { name: '石榴國小', exact: true }).evaluate(el => el === document.activeElement), true);
+  await page.getByRole('tab', { name: '村里', exact: true }).click();
+  await page.getByRole('region', { name: '區域村里' }).getByRole('button', { name: '文化里', exact: true }).click();
+  await crumbs.getByRole('button', { name: '文化里', exact: true }).click();
+  popup = page.getByRole('dialog', { name: '切換村里' });
+  await popup.getByRole('searchbox').fill('社口');
+  await popup.getByRole('button', { name: '社口里', exact: true }).click();
+  await page.getByRole('group', { name: '社口里鄰別' }).getByRole('button', { name: '12 鄰', exact: true }).click();
+  await crumbs.getByRole('button', { name: '12 鄰', exact: true }).click();
+  popup = page.getByRole('dialog', { name: '切換鄰' });
+  await popup.getByRole('searchbox').fill('11 鄰');
+  await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
+  await page.waitForURL(/n=11/);
+  assert.equal(await crumbs.locator('[aria-current=page]').innerText(), '11 鄰');
+  assert.equal(requests.filter(url => /\/(schools|villages|addresses).json$/.test(url)).length, 0);
+});
+
+test('hierarchical navigation text, placeholders and keyboard focus meet doorplate contrast roles', async t => {
+  const { page } = await open(t, '#/?county=10009&list=schools');
+  const list = page.getByRole('region', { name: '縣市學校' });
+  await list.waitFor();
+  const input = list.getByRole('searchbox');
+  await input.focus();
+  const styles = await input.evaluate(el => ({ color: getComputedStyle(el).color, background: getComputedStyle(el).backgroundColor,
+    placeholder: getComputedStyle(el, '::placeholder').color, outline: getComputedStyle(el).outlineColor, width: getComputedStyle(el).outlineWidth }));
+  assert.ok(contrast(styles.color, styles.background) >= 4.5);
+  assert.ok(contrast(styles.placeholder, styles.background) >= 4.5);
+  assert.ok(contrast(styles.outline, styles.background) >= 3 && parseFloat(styles.width) >= 3);
+  const colors = await list.locator('.navigation-meta').evaluateAll(nodes => [...new Set(nodes.map(el => getComputedStyle(el).color))]);
+  for (const color of colors) assert.ok(contrast(color, 'rgb(255,255,255)') >= 4.5);
+  const county = page.getByRole('navigation', { name: '目前位置' }).getByRole('button', { name: '雲林縣', exact: true });
+  await county.focus(); await county.press('Enter');
+  const popup = page.getByRole('dialog', { name: '切換縣市' });
+  const focused = popup.getByRole('searchbox');
+  assert.equal(await focused.evaluate(el => el === document.activeElement), true);
+  const focus = await focused.evaluate(el => ({ color: getComputedStyle(el).outlineColor, bg: getComputedStyle(el.closest('[popover]')).backgroundColor }));
+  assert.ok(contrast(focus.color, focus.bg) >= 3);
+  assert.equal(await popup.locator('[aria-current=true] svg').count(), 1);
 });

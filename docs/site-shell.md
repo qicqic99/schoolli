@@ -19,11 +19,11 @@ npm run test:site
 
 ## 網址契約
 
-- `#/`：`status`、`sort`、`county`、`town`。`town` 必須屬於 `county`；無效組合清除兩者並提示。縣市放大與說明卡由總覽還原。
+- `#/`：`status`、`sort`、`county`、`town`、`list`（`schools` 為學校清單，預設鄉鎮市不寫入）。`town` 必須屬於 `county`；無效組合清除兩者並提示。縣市放大與說明卡由總覽還原。
 - `#/search?q=...`：還原搜尋文字並載入搜尋所需索引。
 - `#/r/<8碼區域>`：`lens`、`q`、`school`、`v`、`n`、`site`、`addr`、`audit`、`focus`、`color`、`layers`、`ledger`、`gen`。
 
-實作入口為 `src/site/route.js` 的 `readRoute()`、`routeURL(route)`、`updateRoute(patch, onChange)`。`patch` 值為字串，null 代表移除；操作成功後呼叫 `onChange` 重畫。只改 color／layers／ledger／audit／status／sort 時 replaceState，其餘選取與查詢 pushState。未指定 color 時，選定學校依其學級著色；顯式指定的 color 優先，選定國中後仍可明確切回國小。地圖範圍不在契約內。hashchange 還原上一頁／下一頁；沒有把資料物件寫入 History。
+實作入口為 `src/site/route.js` 的 `readRoute()`、`routeURL(route)`、`updateRoute(patch, onChange)`。`patch` 值為字串，null 代表移除；操作成功後呼叫 `onChange` 重畫。只改 color／layers／ledger／audit／status／sort／list 時 replaceState，其餘選取與查詢 pushState。未指定 color 時，選定學校依其學級著色；顯式指定的 color 優先，選定國中後仍可明確切回國小。地圖範圍不在契約內。hashchange 還原上一頁／下一頁；沒有把資料物件寫入 History。
 
 預設值不寫入網址：lens=school、未選學校時 color=primary、ledger=primary、audit=0、status=all、sort=code。layers 依現有單檔預設為 `area,dots,marks,pins,use`；空字串代表全部關閉。focus 以 `<村里代碼>:<鄰號>,<鄰號>` 表示。區域畫面以此格式分享與還原查詢。
 
@@ -89,3 +89,11 @@ CSV 以 UTF-8 BOM 下載，每列一個登記里鄰，含區域代碼、公告�
 區域內門牌搜尋也揭露 `sourceExclusions` 的門牌與排除原因，不把它當成查無，不產生學區答案。CSV 查不到結果或明列公告缺漏時，學區與類型均標「公告未載明」；其他待核對仍保留原類型。
 
 區域呈現以具名物件傳入 `regionView`；學校卡、CSV、判讀文字與版本資訊分別位於 `school-card.js`、`region-csv.js`、`district-text.js`、`versions.js`。`district-results.js` 與 `region-keys.js` 為瀏覽器及 Node 建置器共用的純模組；不改動資料包或索引格式。
+
+## 階層導覽（地圖細修 03）
+
+`breadcrumbs.js` 從已載入的收錄清單、區域包與公告摘要產生位置與同層選項。使用原生 popover，篩選不改網址，方向鍵在可見選項移動，Esc 關閉並還原開啟按鈕焦點。手機僅顯示上一層連結與目前層按鈕。
+
+`county-navigation.js` 的鄉鎮列直接進區域，地圖仍可開啟原有鄉鎮說明卡。縣市學校分頁第一次開啟才載入該縣市公告摘要（成功資料與學校數在本分頁保留），全程不取全國登錄；失敗可重試，舊導覽回應不覆蓋新畫面。`school-navigation.js` 的 `schoolDestination(school, coverage, json)` 供全國搜尋與縣市學校清單共用：校址區域已收錄則優先，否則讀學校縣市學區索引、取學區里鄰最多的已收錄區域，同數取較小代碼，無區域則回傳 null 並保留學校資訊。
+
+區域清單只用公告摘要引用學校；`navigation-list.js` 的 `regionalSchools(data, summaries)` 依本區各學級學區判讀的學校代碼計里鄰數，保留本區校址但無本區里鄰的公告學校。未在摘要中的登錄學校仍不接受區域深連結。區域學校輸入只篩選清單，明確點選才選校；村里與鄰各有按鈕及獨立歷史紀錄。清單、麵包屑都不讀 `schools.json`。

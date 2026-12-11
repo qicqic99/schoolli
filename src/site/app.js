@@ -1,3 +1,4 @@
+import { breadcrumbs } from './breadcrumbs.js';
 import { regionView } from './region-view.js';
 import { academicYearAt } from './versions.js';
 import { element, regionControls } from './controls.js';
@@ -6,17 +7,19 @@ import { loadJson, loadSearch } from './data.js';
 import { searchResults } from './search.js';
 import { overview } from './overview.js';
 const app = document.querySelector('#app');
+const countySummaries = new Map();
 function searchForm({ value = '', mode = 'national' } = {}) {
   const sequence = navigation;
   const current = () => sequence === navigation;
   const form = element('form');
   if (mode === 'national') { form.className = 'national-search'; form.setAttribute('role', 'search'); form.setAttribute('aria-label', '全國搜尋'); }
-  const input = element('input', '', { type: 'search', 'aria-label': mode === 'school' ? '搜尋學校' : mode === 'regional' ? '區域內搜尋' : '搜尋', value });
+  const input = element('input', '', { type: 'search', 'aria-label': mode === 'regional' ? '區域內搜尋' : '搜尋', value });
   if (mode === 'national') {
     input.id = 'national-query';
     input.placeholder = '搜尋全國地址、學校或村里';
     form.append(element('label', '全國搜尋', { for: input.id }));
   }
+  if (mode === 'regional') input.placeholder = '搜尋區域內門牌';
   const status = element('div', '', { role: 'status' });
   async function prepareSearch() {
     loading(status, '搜尋載入中…');
@@ -24,26 +27,13 @@ function searchForm({ value = '', mode = 'national' } = {}) {
     catch (error) { if (current()) showError(status, error, prepareSearch); }
   }
   input.onfocus = prepareSearch;
-  if (mode === 'school') input.oninput = () => {
-    const query = input.value.normalize('NFKC').trim();
-    for (const choice of app.querySelectorAll('.school-choice')) choice.hidden = !choice.textContent.includes(query);
-  };
-  form.append(input, element('button', mode === 'school' ? '選定學校' : mode === 'regional' ? '搜尋區域' : '搜尋', { type: 'submit' }), status);
+  form.append(input, element('button', mode === 'regional' ? '搜尋區域' : '搜尋', { type: 'submit' }), status);
   async function submit() {
     if (mode === 'regional') { changeRegion({ q: input.value }); return; }
     if (mode === 'national') {
       history.pushState(null, '', '#/search?q=' + encodeURIComponent(input.value));
       render();
-      return;
     }
-    loading(status, '搜尋載入中…');
-    try {
-      const [registry] = await loadSearch(current);
-      if (!current()) return;
-      const selected = registry.schools.find(s => s.shortName === input.value || s.code === input.value);
-      if (selected) changeRegion({ school: selected.code, color: selected.level });
-      else status.textContent = '查無符合的學校';
-    } catch (error) { if (current()) showError(status, error, submit); }
   }
   form.onsubmit = event => { event.preventDefault(); submit(); };
   return form;
@@ -54,6 +44,7 @@ async function renderPage(sequence) {
   const { path: pathname, params } = readRoute();
   document.body.classList.toggle('is-overview', pathname === '/');
   document.querySelector('#national-search').replaceChildren(searchForm({ value: params.get('q') || '' }));
+  document.querySelector('#location-navigation').replaceChildren(breadcrumbs({ params }));
   loading(app, '資料載入中…');
   if (pathname.startsWith('/r/')) {
     const coverage = await json('coverage.json');
@@ -65,6 +56,7 @@ async function renderPage(sequence) {
       if (current()) app.prepend(element('p', '連結中的項目在目前資料版本找不到', { role: 'status' }));
       return;
     }
+    document.querySelector('#location-navigation').replaceChildren(breadcrumbs({ coverage, region, params }));
     if (region.status === 'uncollected') {
       const county = coverage.counties.find(county => county.code === region.countyCode);
       app.replaceChildren(element('h2', county.name + region.name),
@@ -103,8 +95,9 @@ async function renderPage(sequence) {
     app.append(element('p', `門牌資料 ${data.sources.addresses.date}`, { class: 'region-version' }));
     const displayParams = new URLSearchParams(params);
     if (!displayParams.has('color') && selectedSchool && !invalid) displayParams.set('color', selectedSchool.level);
+    document.querySelector('#location-navigation').replaceChildren(breadcrumbs({ coverage, region, data, summaries, school: invalid ? undefined : selectedSchool, params, update: changeRegion }));
     const controls = regionControls(data, displayParams, changeRegion);
-    const forms = [searchForm({ mode: 'school' }), searchForm({ value: params.get('q') || '', mode: 'regional' })];
+    const forms = [searchForm({ value: params.get('q') || '', mode: 'regional' })];
     const view = regionView({ data, summaries, params: displayParams, update: changeRegion,
       selectedSchool: invalid ? undefined : selectedSchool, schoolIndex: invalid ? undefined : schoolIndex, controls, forms });
     app.append(view); disposeRegion = view.dispose;
@@ -129,11 +122,21 @@ async function renderPage(sequence) {
     const county = params.get('county'), town = params.get('town');
     const invalid = (county && !coverage.counties.some(c => c.code === county)) ||
       (town && !coverage.regions.some(r => r.code === town && r.countyCode === county)) ||
+      (params.has('list') && (!county || !['towns', 'schools'].includes(params.get('list')))) ||
       (params.has('status') && !['all', 'collected', 'partial', 'uncollected'].includes(params.get('status'))) ||
       (params.has('sort') && !['code', 'name', 'status', 'year', 'count', 'reasons', '-name', '-status', '-year', '-count', '-reasons'].includes(params.get('sort')));
     if (invalid) for (const key of [...params.keys()]) params.delete(key);
     history.replaceState(null, '', routeURL({ path: '/', params }));
-    app.replaceChildren(overview(coverage, params, changeRegion, counties, regions));
+    const selectedCounty = params.get('county');
+    let summaries = countySummaries.get(selectedCounty) || [];
+    if (params.get('list') === 'schools' && !countySummaries.has(selectedCounty)) {
+      const ids = [...new Set(coverage.regions.filter(r => r.countyCode === selectedCounty).flatMap(r => (r.announcements || []).map(a => a.id)))];
+      summaries = await Promise.all(ids.map(id => json(`announcements/${id}.json`)));
+      if (!current()) return;
+      countySummaries.set(selectedCounty, summaries);
+    }
+    document.querySelector('#location-navigation').replaceChildren(breadcrumbs({ coverage, params }));
+    app.replaceChildren(overview({ coverage, params, update: changeRegion, countyBoundaries: counties, regionBoundaries: regions, summaries, json, current }));
     if (invalid) app.querySelector('.coverage-panel').prepend(element('p', '連結中的項目在目前資料版本找不到', { role: 'status' }));
   }
 }
@@ -165,7 +168,7 @@ async function render(focus = null) {
         app.querySelector('.region-query-controls')?.classList.add('query-expanded');
         app.querySelector('.mobile-query-toggle')?.setAttribute('aria-expanded', 'true');
       }
-      const candidates = [...app.querySelectorAll('[data-region-focus]')].filter(node => node.dataset.regionFocus === focus.key);
+      const candidates = [...document.querySelectorAll('[data-region-focus]')].filter(node => node.dataset.regionFocus === focus.key);
       const target = candidates.find(node => node.parentElement.closest('[aria-label]')?.getAttribute('aria-label') === focus.scope) || candidates[0] || app.querySelector('[role=tab][aria-selected=true]') || app.querySelector('.overview-map [role=button]');
       target?.focus();
     }

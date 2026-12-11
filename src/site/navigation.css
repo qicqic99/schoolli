@@ -1,0 +1,84 @@
+/* Hierarchy uses existing doorplate roles and native popovers. */
+.navigation-icon { width: 20px; height: 20px; flex: 0 0 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+header, body.is-overview > header { flex-wrap: wrap; gap: 8px 16px; }
+#location-navigation { min-width: 0; }
+#national-search { flex: 1; min-width: 240px; }
+.breadcrumbs, .breadcrumb-part { display: flex; align-items: center; gap: 4px; }
+.breadcrumbs { flex-wrap: wrap; }
+.breadcrumbs button { display: inline-flex; align-items: center; gap: 4px; color: white; background: transparent; border-color: transparent; margin: 0; }
+.breadcrumbs [aria-current=page] { font-weight: 700; text-decoration: underline; text-underline-offset: 5px; }
+.breadcrumbs .breadcrumb-parent { display: none; }
+.breadcrumb-popup { box-sizing: border-box; margin: 0; width: min(360px, calc(100vw - 16px)); max-height: 65dvh; padding: 16px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--ink); box-shadow: 0 6px 18px color-mix(in srgb, var(--ink) 20%, transparent); }
+.breadcrumb-popup h2 { font-size: 18px; margin: 0 0 12px; }
+.breadcrumb-popup button, .breadcrumb-popup a { color: var(--plate-blue); }
+.breadcrumb-popup :focus-visible { outline-color: var(--plate-blue); }
+.breadcrumb-popup [aria-current=true] { background: var(--plate-tint); font-weight: 700; }
+.navigation-back { display: inline-flex; align-items: center; gap: 6px; padding: 6px 0; }
+.navigation-list input { box-sizing: border-box; width: 100%; margin: 12px 0; caret-color: var(--plate-blue); }
+.navigation-list input::placeholder { color: var(--muted); opacity: 1; }
+.navigation-rows { max-height: 480px; overflow: auto; scrollbar-color: var(--muted) var(--panel); scrollbar-width: thin; padding: 3px; }
+.navigation-row { padding: 8px 4px; border-bottom: 1px solid var(--line); }
+.navigation-row > a, .navigation-row > button { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; margin: 0 8px 0 0; min-height: 44px; text-align: left; box-sizing: border-box; }
+.navigation-row > button { color: var(--plate-blue); }
+.navigation-row:hover { background: var(--plate-tint); }
+.navigation-row p { margin: 2px 0; }
+.navigation-meta { color: var(--muted); font-size: 13px; }
+.navigation-school-group { margin: 0 0 20px; }
+.navigation-school-group h3 { margin: 16px 0 4px; }
+.county-navigation [role=tablist] { display: flex; gap: 6px; }
+.county-navigation [role=tab] { flex: 1; }
+.map-choice.is-hovered .coverage-shape { stroke: var(--ink); stroke-width: 3; }
+.map-choice.is-hovered .map-label { font-weight: 700; }
+@media (max-width: 860px) {
+  #location-navigation { order: 1; width: 100%; }
+  #national-search, body.is-overview #national-search { order: 2; min-width: 0; }
+  .breadcrumb-part:not(.breadcrumb-current) { display: none; }
+  .breadcrumb-current > .navigation-icon { display: none; }
+  .breadcrumbs .breadcrumb-parent { display: inline-flex; }
+  .breadcrumbs { flex-wrap: nowrap; justify-content: space-between; }
+  .breadcrumbs button { min-height: 44px; }
+  .navigation-rows { max-height: 300px; }
+  .breadcrumb-popup .navigation-rows { max-height: none; }
+}
+.hierarchical-list .school-choice { display: flex !important; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; }
+.hierarchical-list .school-choice[hidden] { display: none !important; }
+.hierarchical-list .school-choice .navigation-meta { flex-shrink: 0; }
+.hierarchical-list .school-choice[aria-pressed=true] .navigation-meta { color: var(--ink); }
+.hierarchical-list .navigation-school-group h3 { margin-top: 12px; }
+.hierarchical-list .navigation-rows { max-height: 320px; }
+.hierarchical-list input { margin-top: 0; }
+.neighborhood-choices h3 { margin: 16px 0 8px; }
+.neighborhood-choices button { min-width: 44px; min-height: 44px; }
+@media (max-width: 860px) {
+  .region-sidebar > .navigation-back { order: -4; }
+  .region-query-controls { order: -3; }
+  .region-sidebar > .active-navigation-list { order: -2; width: 100%; box-sizing: border-box; }
+  .region-map-area { order: -1; }
+  .hierarchical-list .navigation-rows { max-height: 250px; }
+}
+.county-navigation [role=tab][aria-selected=true]::before,
+.hierarchical-list button[aria-pressed=true]::before { content: none; }
+.county-navigation [role=tab] { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.hierarchical-list .school-choice .navigation-meta { margin-left: auto; }
+.navigation-list ::selection, .breadcrumb-popup ::selection { background: var(--plate-tint); color: var(--plate-deep); }
+@media (max-width: 860px) {
+  /* The breadcrumb already provides the parent; leave room for map and answer together. */
+  .region-sidebar > .navigation-back { display: none; }
+  .address-answer[role=region] { max-height: 48dvh; }
+}
+.map-choice.is-hovered .coverage-shape { fill: var(--plate-tint); stroke: var(--plate-deep); }
+.map-choice.is-hovered .map-label { fill: var(--plate-deep); stroke: var(--plate-tint); }
+/* Keep the national search visually consistent across overview and region pages. */
+header > a { order: 3; margin-left: auto; white-space: nowrap; }
+header .national-search { display: flex; align-items: center; gap: 6px; padding: 0; background: transparent; }
+header .national-search label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+header .national-search input { width: 100%; min-width: 80px; margin: 0; }
+header .national-search button { flex-shrink: 0; margin: 0; white-space: nowrap; }
+header .national-search [role=status]:empty { display: none; }
+header .national-search [role=status] { color: white; }
+header .national-search :focus-visible { outline-color: white; }
+@media (max-width: 860px) {
+  header > a { order: 0; }
+  header .national-search { flex-wrap: wrap; }
+  header .national-search input { width: 0; min-width: 0; flex: 1; }
+}
