@@ -29,6 +29,7 @@ async function main() {
     }
     await buildIndexes({ regions, rulesPaths, outputDir: stage });
     fs.cpSync(path.join(root, 'src/site'), path.join(stage, 'site'), { recursive: true });
+    fs.copyFileSync(path.join(root, 'src/tgos-frame.html'), path.join(stage, 'site/tgos-frame.html'));
     fs.renameSync(path.join(stage, 'site/index.html'), path.join(stage, 'index.html'));
     for (const script of ['build-data.cjs', 'render.cjs'])
       execFileSync(process.execPath, [path.join(__dirname, script)], { cwd: root, stdio: 'pipe' });

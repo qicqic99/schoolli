@@ -1,0 +1,165 @@
+import { element } from './controls.js';
+import { defaultValue } from './route.js';
+const geometryCache = new WeakMap();
+const palette = ['#cf715f', '#39a49b', '#a392da', '#d9b157', '#6c9eca', '#bd86ab', '#95b361', '#689d82', '#d09461', '#929ac5'];
+let previousView, tgosFailed = false;
+function color(key) { let hash = 0; for (const letter of String(key)) hash = (hash * 31 + letter.charCodeAt(0)) >>> 0; return palette[hash % palette.length]; }
+function polygonPath(rings) {
+  const path = new Path2D();
+  for (const ring of rings) { path.moveTo(...ring[0]); for (const point of ring.slice(1)) path.lineTo(...point); path.closePath(); }
+  return path;
+}
+function paths(data) {
+  if (geometryCache.has(data)) return geometryCache.get(data);
+  const villages = new Map();
+  for (const village of Object.values(data.villages)) {
+    const polygons = village.geometry.type === 'Polygon' ? [village.geometry.coordinates] : village.geometry.coordinates;
+    villages.set(village.code, { village, outline: polygonPath(polygons.flat()), cells: [] });
+  }
+  for (const [positionKey, position] of Object.entries(data.positions)) {
+    const [x, y] = positionKey.split('_').map(Number);
+    for (const [site, registration] of Object.entries(position.registrations)) {
+      const [, villageCode, n] = site.split('~');
+      if (!registration.cell) continue;
+      const ring = [];
+      for (let i = 0; i < registration.cell.length; i += 2) ring.push([x + registration.cell[i] / 100, y + registration.cell[i + 1] / 100]);
+      villages.get(villageCode).cells.push({ site, n: +n, path: polygonPath([ring]), registration });
+    }
+  }
+  geometryCache.set(data, villages);
+  return villages;
+}
+/** Draws only the loaded region. Selection callbacks carry public route keys.
+ * dispose releases its observer, frame, timers and window listener on navigation.
+ */
+export function regionMap(data, rows, params, schools, resultFor, update) {
+  const node = element('section', '', { class: 'map-section' });
+  const status = element('p', '', { role: 'status' });
+  const stage = element('div', '', { class: 'map-stage' });
+  const canvas = element('canvas', '', { 'aria-label': '區域地圖', width: '900', height: '520' });
+  stage.append(canvas); node.append(element('p', '官方里界：實線 · 門牌登記：圓點 · 推估鄰界，非官方界線'), status, stage);
+  const context = canvas.getContext('2d'), width = 900, height = 520;
+  const layers = new Set((params.get('layers') ?? defaultValue('layers')).split(','));
+  const mode = params.get('color') || 'primary';
+  const grouped = new Map();
+  for (const row of rows) { if (!grouped.has(row.site)) grouped.set(row.site, []); grouped.get(row.site).push(row); }
+  const positions = [...grouped].map(([site, members]) => ({ site, members, xy: members[0].positionKey.split('_').map(Number) }));
+  const signature = JSON.stringify([data.region.code, ...['q', 'v', 'n', 'school', 'audit', 'focus', 'site'].map(key => params.get(key))]);
+  let bounds, frame, timer, online = false, disposed = false, drag;
+  const send = (type, payload = {}) => frame?.contentWindow?.postMessage({ channel: 'wenhua-map', type, ...payload }, '*');
+  function fitPoints(points) {
+    if (!points.length) points = Object.values(data.villages).flatMap(v => [[v.box[0], v.box[1]], [v.box[2], v.box[3]]]);
+    let left = Infinity, right = -Infinity, top = -Infinity, bottom = Infinity;
+    for (const [x, y] of points) { left = Math.min(left, x); right = Math.max(right, x); top = Math.max(top, y); bottom = Math.min(bottom, y); }
+    const x = (left + right) / 2, y = (top + bottom) / 2, scale = Math.max((right - left) * 1.12 / width, (top - bottom) * 1.12 / height, 420 / height);
+    bounds = [x - width * scale / 2, y + height * scale / 2, x + width * scale / 2, y - height * scale / 2];
+    save(); if (online) send('fit', { bounds }); paint();
+  }
+  function scopePoints() {
+    if (params.get('site')) return [params.get('site').split('~')[0].split('_').map(Number)];
+    if (params.get('focus')) { const [v, list] = params.get('focus').split(':'); return positions.filter(p => { const [, code, n] = p.site.split('~'); return code === v && list.split(',').includes(n); }).map(p => p.xy); }
+    return positions.map(p => p.xy);
+  }
+  function save() { previousView = { signature, bounds: [...bounds] }; }
+  function screen([x, y]) { return [(x - bounds[0]) * width / (bounds[2] - bounds[0]), (bounds[1] - y) * height / (bounds[1] - bounds[3])]; }
+  function world(x, y) { return [bounds[0] + x * (bounds[2] - bounds[0]) / width, bounds[1] - y * (bounds[1] - bounds[3]) / height]; }
+  const patterns = new Map();
+  function fill(result) {
+    const colors = result.schools.map(color);
+    if (result.kind === 'pending' || !colors.length) colors.push('#9ba49d');
+    if (colors.length === 1) return colors[0];
+    const key = colors.join('|');
+    if (patterns.has(key)) { const pattern = patterns.get(key); pattern.setTransform(context.getTransform().inverse().rotate(45)); return pattern; }
+    const tile = document.createElement('canvas'); tile.width = tile.height = colors.length * 6;
+    const c = tile.getContext('2d');
+    colors.forEach((value, i) => { c.fillStyle = value; c.fillRect(i * 6, 0, 6, tile.height); });
+    const pattern = context.createPattern(tile, 'repeat'); pattern.setTransform(context.getTransform().inverse().rotate(45)); patterns.set(key, pattern); return pattern;
+  }
+  function paint() {
+    if (!bounds || disposed) return;
+    context.resetTransform(); context.clearRect(0, 0, width, height);
+    const scale = (bounds[2] - bounds[0]) / width;
+    context.setTransform(1 / scale, 0, 0, -1 / scale, -bounds[0] / scale, bounds[1] / scale);
+    for (const { village, outline, cells } of paths(data).values()) {
+      if (village.box[0] > bounds[2] || village.box[2] < bounds[0] || village.box[3] > bounds[1] || village.box[1] < bounds[3]) continue;
+      context.save(); context.clip(outline, 'evenodd');
+      if (layers.has('area')) for (const cell of cells) {
+        const members = grouped.get(cell.site); if (!members) continue;
+        const result = resultFor(members[0], mode === 'junior' ? 'junior' : 'primary');
+        const mixed = Object.keys(cell.registration.addresses).some(key => resultFor({ ...members[0], key }, mode === 'junior' ? 'junior' : 'primary').label !== result.label);
+        context.fillStyle = mode === 'nei' ? color(cell.n) : fill(mixed ? { kind: 'pending', schools: result.schools } : result);
+        context.globalAlpha = .55; context.fill(cell.path); context.globalAlpha = 1;
+        const [focusVillage, focusNumbers] = (params.get('focus') || '').split(':');
+        if (focusVillage === village.code && focusNumbers.split(',').includes(String(cell.n))) { context.fillStyle = 'rgba(23,43,36,.3)'; context.fill(cell.path); }
+        if (scale < 7) { context.lineWidth = scale; context.strokeStyle = '#fff'; context.setLineDash([scale * 5, scale * 3]); for (const edge of cell.registration.edges || []) { context.beginPath(); context.moveTo(edge[1], edge[2]); context.lineTo(edge[3], edge[4]); context.stroke(); } context.setLineDash([]); }
+      }
+      context.restore(); context.strokeStyle = '#40584b'; context.lineWidth = scale * 1.2; context.stroke(outline);
+    }
+    context.resetTransform();
+    const detailed = scale < 4 || positions.length <= 3000;
+    if (detailed) for (const p of positions) {
+      const [x, y] = screen(p.xy); if (x < 0 || x > width || y < 0 || y > height) continue;
+      if (layers.has('dots')) { context.fillStyle = '#29483a'; context.beginPath(); context.arc(x, y, scale < 1 ? 3 : scale < 2.5 ? 1.7 : 1.25, 0, Math.PI * 2); context.fill(); }
+      if (layers.has('marks') && (+params.get('audit') || scale < 2) && p.members[0].registration.flags) { context.strokeStyle = '#8b3566'; context.lineWidth = 2; context.beginPath(); context.arc(x, y, 6, 0, Math.PI * 2); context.stroke(); }
+    }
+    if (layers.has('pins')) for (const school of schools.filter(s => s.site && s.regionCode === data.region.code)) {
+      const [x, y] = screen([school.site.x, school.site.y]); context.fillStyle = color(school.code); context.fillRect(x - 5, y - 5, 10, 10); context.fillStyle = '#172b24'; context.font = '12px sans-serif'; context.fillText(school.shortName, x + 7, y + 3);
+    }
+    context.font = '600 12px sans-serif'; context.textAlign = 'center';
+    const placed = [];
+    for (const { village } of paths(data).values()) {
+      const labels = params.get('v') === village.code && layers.has('area') ? Object.entries(village.labels).map(([n, position]) => [position, n + '鄰']) : [[Object.values(village.labels)[Math.floor(Object.values(village.labels).length / 2)], village.name]];
+      for (const [position, label] of labels) {
+        if (!position) continue; const [x, y] = screen(position.split('_').map(Number));
+        if (x < 0 || x > width || y < 0 || y > height || placed.some(([a, b]) => Math.abs(a - x) < 42 && Math.abs(b - y) < 18)) continue;
+        placed.push([x, y]); context.lineWidth = 3; context.strokeStyle = '#fff'; context.strokeText(label, x, y); context.fillStyle = '#243f33'; context.fillText(label, x, y);
+      }
+    }
+    if (params.get('site')) { const [x, y] = screen(params.get('site').split('~')[0].split('_').map(Number)); context.strokeStyle = '#172b24'; context.lineWidth = 3; context.beginPath(); context.arc(x, y, 10, 0, Math.PI * 2); context.stroke(); }
+  }
+  function pick(x, y) {
+    const scale = (bounds[2] - bounds[0]) / width, [wx, wy] = world(x, y);
+    if ((layers.has('dots') || (layers.has('marks') && (+params.get('audit') || scale < 2))) && (scale < 4 || positions.length <= 3000)) {
+      const nearest = positions.filter(p => layers.has('dots') || p.members[0].registration.flags).map(p => [p, Math.hypot(...screen(p.xy).map((value, i) => value - [x, y][i]))]).sort((a, b) => a[1] - b[1])[0];
+      if (nearest?.[1] <= 9) { update({ site: nearest[0].site, addr: null, focus: null }); return; }
+    }
+    if (layers.has('pins')) for (const school of schools.filter(s => s.site && s.regionCode === data.region.code)) {
+      if (Math.hypot(school.site.x - wx, school.site.y - wy) <= scale * 9) { update({ school: school.code }); return; }
+    }
+    context.resetTransform();
+    if (layers.has('area')) for (const { village, outline, cells } of paths(data).values()) {
+      if (!context.isPointInPath(outline, wx, wy, 'evenodd')) continue;
+      const cell = cells.find(cell => grouped.has(cell.site) && context.isPointInPath(cell.path, wx, wy));
+      if (cell) { update({ site: null, addr: null, focus: `${village.code}:${cell.n}` }); return; }
+    }
+    update({ site: null, addr: null, focus: null });
+  }
+  function zoom(delta) { const [l, t, r, b] = bounds, x = (l + r) / 2, y = (t + b) / 2, scale = 2 ** -delta; bounds = [x - (r - l) * scale / 2, y + (t - b) * scale / 2, x + (r - l) * scale / 2, y - (t - b) * scale / 2]; save(); if (online) send('fit', { bounds }); paint(); }
+  const controls = element('div');
+  for (const [label, action] of [['放大', () => zoom(1)], ['縮小', () => zoom(-1)], ['符合目前範圍', () => fitPoints(scopePoints())]]) { const b = element('button', label, { type: 'button' }); b.onclick = action; controls.append(b); }
+  node.append(controls);
+  canvas.onpointerdown = event => { canvas.setPointerCapture(event.pointerId); drag = { x: event.clientX, y: event.clientY, bounds: [...bounds] }; };
+  canvas.onpointermove = event => {
+    if (!drag) return; const rect = canvas.getBoundingClientRect(), dx = (event.clientX - drag.x) * (drag.bounds[2] - drag.bounds[0]) / rect.width, dy = (event.clientY - drag.y) * (drag.bounds[1] - drag.bounds[3]) / rect.height;
+    bounds = [drag.bounds[0] - dx, drag.bounds[1] + dy, drag.bounds[2] - dx, drag.bounds[3] + dy]; save(); paint();
+  };
+  canvas.onpointerup = event => { if (!drag) return; const moved = Math.hypot(event.clientX - drag.x, event.clientY - drag.y); drag = null; if (moved < 4) { const rect = canvas.getBoundingClientRect(); pick((event.clientX - rect.left) * width / rect.width, (event.clientY - rect.top) * height / rect.height); } };
+  canvas.onpointercancel = () => { drag = null; };
+  canvas.onwheel = event => { event.preventDefault(); zoom(event.deltaY < 0 ? 1 : -1); };
+  function offline() { clearTimeout(timer); frame?.remove(); frame = null; online = false; tgosFailed = true; canvas.style.pointerEvents = 'auto'; status.textContent = 'TGOS 無法連線，已顯示離線圖層。'; }
+  function message(event) {
+    if (!frame || event.source !== frame.contentWindow || event.data?.channel !== 'wenhua-tgos') return;
+    const m = event.data;
+    if (m.type === 'failed') offline();
+    if (m.type === 'ready') { online = true; canvas.style.pointerEvents = 'none'; send('fit', { bounds }); }
+    if (m.type === 'tiles') { clearTimeout(timer); status.textContent = 'TGOS 街道底圖 · TWD97 / TM2 121'; }
+    if (m.type === 'bounds' && online && Array.isArray(m.bounds) && m.bounds.length === 4 && m.bounds.every(Number.isFinite) && m.bounds[2] > m.bounds[0] && m.bounds[1] > m.bounds[3]) { bounds = m.bounds; save(); paint(); }
+    if (m.type === 'pick' && online) { const [x, y] = screen([m.x, m.y]); pick(x, y); }
+  }
+  if (previousView?.signature === signature) { bounds = previousView.bounds; paint(); } else fitPoints(scopePoints());
+  if (layers.has('use') && !tgosFailed) {
+    frame = element('iframe', '', { title: 'TGOS 街道底圖', src: new URL('./tgos-frame.html', import.meta.url).href }); stage.prepend(frame); status.textContent = '正在連線至 TGOS…'; timer = setTimeout(offline, 20000); addEventListener('message', message);
+  } else status.textContent = layers.has('use') ? 'TGOS 無法連線，已顯示離線圖層。' : '離線圖層';
+  if (!layers.has('use')) tgosFailed = false;
+  return { node, fit: () => fitPoints(positions.map(p => p.xy)), dispose() { disposed = true; clearTimeout(timer); removeEventListener('message', message); frame?.remove(); } };
+}
