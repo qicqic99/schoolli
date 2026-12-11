@@ -118,6 +118,13 @@ function validateStatements(rules, all, input) {
     const fail = (message) => {
       throw new Error(`row ${s.rowId} statement ${s.id}: ${message}`);
     };
+    if (
+      s.unpaired &&
+      (!Number.isInteger(s.unpaired.page) ||
+        s.unpaired.page < 1 ||
+        !s.unpaired.reason)
+    )
+      fail('公告未對列 requires a source page and explanation');
     if (!s.id || ids.has(s.id)) fail('duplicate statement ID');
     ids.add(s.id);
     if (

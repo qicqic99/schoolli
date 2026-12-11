@@ -825,3 +825,10 @@ test('different doorplates at one registration retain distinct full-address and 
     '無法取得號整數',
   );
 });
+
+test('an announcement-unpaired flag must include a source page and explanation', async () => {
+  const r = fixture();
+  r.entries[0].statements[0].schools = ['A', 'C'];
+  r.entries[0].statements[0].unpaired = {};
+  await assert.rejects(build(r), /P.*公告未對列/);
+});
