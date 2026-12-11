@@ -736,7 +736,7 @@ export function regionView(
     ),
     ledger,
   );
-  const mobileVersions = versions(data, summaries);
+  const mobileVersions = versions(data, summaries, false);
   mobileVersions.classList.add('mobile-region-versions');
   root.append(mobileVersions);
   return root;
@@ -770,7 +770,7 @@ function membership(result, code) {
   return 'belonging';
 }
 
-function versions(data, summaries) {
+function versions(data, summaries, showExpiration = true) {
   const node = element('div', '', { class: 'versions' });
   const year = academicYearAt(new Date());
   for (const { announcement: a } of summaries) {
@@ -780,7 +780,7 @@ function versions(data, summaries) {
         `${a.academicYear} 學年度 · 學區公告 ${a.date} · 門牌資料 ${data.sources.addresses.date}`,
       ),
     );
-    if (a.academicYear < year)
+    if (showExpiration && a.academicYear < year)
       node.append(element('p', '公告學年度已過期，請向主管機關確認最新公告'));
   }
   return node;
