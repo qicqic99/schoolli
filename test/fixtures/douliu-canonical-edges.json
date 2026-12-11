@@ -1,0 +1,147 @@
+{
+  "decision": "Content-based canonical ordering; only legacy edge geometry is re-frozen.",
+  "legacyEdgeReference": {
+    "file": "douliu-legacy-edges.json.gz",
+    "sha256": "f00440ebd013b6e3495930cb1b97fc333ee2b4ddd426638b752beb1ad451e8df",
+    "sourcePackageSha256": "bb2ee8068cc345322da268c0865cbe3e856650e94d19791e3474341a68769e8c"
+  },
+  "limits": {
+    "legacyPairs": 26019,
+    "canonicalPairs": 26020,
+    "changed": 542,
+    "missing": 1,
+    "extra": 2,
+    "maxEndpointDisplacementM": 1.6387
+  },
+  "observed": {
+    "legacyPairs": 26019,
+    "canonicalPairs": 26020,
+    "changed": 542,
+    "missing": 1,
+    "extra": 2,
+    "maxEndpointDisplacementM": 1.6386579875275022,
+    "largestExample": {
+      "registrations": [
+        "200815.68299999999_2622406.75~10009010022~18",
+        "200849.72_2622500.44~10009010022~15"
+      ],
+      "original": [
+        [
+          200831.55,
+          2622454.01
+        ],
+        [
+          200835.39,
+          2622452.62
+        ]
+      ],
+      "canonical": [
+        [
+          200833.85,
+          2622453.18
+        ],
+        [
+          200830.01,
+          2622454.57
+        ]
+      ]
+    }
+  },
+  "legacyCityWithoutEdgesSha256": "0c8d5c1131dabc1cc8ef03d85496a04d6bcb8819cd6735b3dc9f000e8d7cfa15",
+  "normalizedLegacyCells": {
+    "三光里": "9f3354f2ba306ac6d15ca793421d6396e5bc54f89937032ddaa80a07954e396d",
+    "三平里": "abfa4a7720a77abdbfe37f5637f406cc6e122286c0bd5aca1c424510b68b31c9",
+    "中和里": "d2091d6743494606dfdac5779dee2fa81562edfc4a311e14cbc98d7b335a1660",
+    "久安里": "f4051ad2388f3a0e062f0cba2dce9951c09017a843e878b4871810fe4268dfab",
+    "仁愛里": "c00ee570c881ef2235ddc023a3d2c227e0dc3133c5d98294795ec4fa97e3da3b",
+    "保庄里": "d63d3e1af3cdbe455b8916c4b9cd0ca27aede0ca510e1b118e730a265762dce3",
+    "信義里": "57c30fd16f588af358bf5de11e069c5c72624224de5bf437d993f049661f94bf",
+    "光興里": "fc2baba628e806a9054d3fe9968813ee60950cfc83d6d68e6a50fdd77c7d770e",
+    "八德里": "67cdca9b69d93e47aacd6dc45719333df1b13638bbe193e443c7d81d7aae2254",
+    "公正里": "e1693a85aa7fa064bb0d72547c124775ba6727b8f687af83fec43a9079dd9d62",
+    "公誠里": "6a8bd5ae06006da0a7cbe45a0bf49e0e2464e23facf2f0af37d0a3b63cb5007d",
+    "十三里": "205627fad979760e97df78860b374f226439282c8837d42f04d60df577ee9ed3",
+    "嘉東里": "3ab73137f23de3d10c0e2e0880c2718906b93e80b5951d3840697d1b700a062b",
+    "四維里": "6f8ea81f0792b5fc7ae797e3a6756af43f795407bca86f8308f8b0a813f2fdaf",
+    "太平里": "904f845158c8f61807e98e3d5501e62d82a99d1bd8abee9ca10a28823cb726c7",
+    "崙峯里": "fa586bee57a84414bd612cb6f6918c073667447ab16330678561ed0f5e77f6e1",
+    "忠孝里": "108f1b2c9903f474ddccdf3e0d41061b2e30fcc49062fc7d9459ff948bbfc3a2",
+    "成功里": "22caeb2e11ad71aa50529c734d6a2b313e03c8fd75599594d5d378a6816453a7",
+    "文化里": "d8b0d130957fd02f6d325b173105308dfdb4d09a0c1b23d8a44627d4e1b1da3b",
+    "明德里": "b4718b5447e6da115b43f3de5854577e53eb835c723a53dcd4a297c165d28a32",
+    "林頭里": "f4dc9aea3159d43204b9fc4b91ddab923227e8b041f8574b1b20cbc235ae84eb",
+    "梅林里": "679fed4eebca2e0a68a104925b66b177076a510d3756c23dc11306e5ef96e489",
+    "榴中里": "0a1493c5f0d9569607196bd00a51b6bd6acba64d07f130beaa57238e00fbbea9",
+    "榴北里": "b6ec19743cf262b5b36757ddf235d0c045eadbeb899150a5a8da1685acb96a02",
+    "榴南里": "c7af8fdf450337a036912a24f475cf588330b438a426334499221f8690c5d564",
+    "正心里": "70291a9ef2c95ded86cb7dbd56251671634a187ab54fab610537156d2c1f2bc1",
+    "江厝里": "d314e11d8268881aa2e83bd08e331fecb7a5967d72de4b1acb58542491daca9e",
+    "湖山里": "17b73ca09e114f85ae4bb5848949063ff1f3eeb00d556df364dda4d13e9da6f5",
+    "溝埧里": "9c4db7924d7b0a8b076dc9a9cdd85e06d2b327ce1f71f25f259bc8a9c94af0f1",
+    "溪洲里": "33fec29ba0fa1b88f0be643085510eb5cba9e42ea064dfe9869e6d0c8b95b28b",
+    "社口里": "2b23f20f37363eb167994c79a844b9b709d786f25624fa5fb4c40351880df635",
+    "虎溪里": "4ee5b4e96896edf5bcb093577271ce1ecb5847b8e3ffd825bcb86e41ac3997c2",
+    "重光里": "28b501e814cce8948dde66210a96088106d188d983820e5aecb8bf7150cd87cb",
+    "鎮北里": "988074b39276f0633cdf8a89cd9edacd4c9e2066f517047146cbb57bb7efe5e9",
+    "鎮南里": "97596dae7c63a2db8d4927c0eb147e9a9355448d67bc7b648b6c6260fab03c07",
+    "鎮東里": "16edcbdc262aa6880b87658b05c1d7fe50c7615deda0504dfbdad687afd597ac",
+    "鎮西里": "ffff02aa88b5828024f4aaa7f043bb9afa4011e7bdb0581218f2819845107af5",
+    "長安里": "c197bc1df6c7196ea6c50c7cceba84e1db6248b2bbbe523a47aec078a37a03ee",
+    "長平里": "b665052a77c917b4182dfd9b9c43c7c16d88d9bb7e0a2a80bf230fca314175db",
+    "龍潭里": "22303fc17bb7570e3a603eca463721d456d39b1c153d6fe0962e76d53d76eed5"
+  },
+  "legacyEdges": {
+    "三光里": "7759778009bc88f2302cc398e94b49b54e7d8bf41aff9e8765ebc6b1a924a376",
+    "三平里": "933e93b7fe825967df1e1a210a36c06285cd887603fff853c2d7cfa5eea7740f",
+    "中和里": "4f4de4156a045137bd7a97f21d2aadf7f578188690c5e80ed8e26d61309c2315",
+    "久安里": "070de1e46594ba3c6db7a86599648d6c06ffc8dac91bdf2dedc60d9a57f7b66a",
+    "仁愛里": "2f1c520dfa59ccd78f407fca47713c5c81f01375babfc3890a81a5980126fd1a",
+    "保庄里": "f7bfee538bd313cf999c4c1a6c931365a947f445f50b449e0eace22d4c4f6e72",
+    "信義里": "a057eb25fc553a78ca884374efac97c1ffea95b3987f05f923697ef57bded125",
+    "光興里": "a99d366f89dc6b8ed2575f00b05fcc5c82173ea9adf2ce072dd724157b55db8e",
+    "八德里": "9ff08edf51cd9d7abdafe4b30ffa00dc8d110f22162998d68e60f5b4635d085f",
+    "公正里": "d8b000c58aa5ab22dfe5a842616ff4ae1a08f3c7593a39ed6f4b830b2a67dead",
+    "公誠里": "ed155f456f88b93c423d877e043c569cd29a31a5278c26bf405dabbe468ff2a9",
+    "十三里": "acd888bfdf6c392e974194cbda07681747781d67cc542f445572b0a1bb4dc232",
+    "嘉東里": "c69c6b6d124d610a1f96f8d8a9cc5daa95deaaba77368f42fb44bbe98d492efb",
+    "四維里": "4d8945cb09901d5014d73df7c2b4fe482b793fa653240365dbbc3f432973998b",
+    "太平里": "434a27ef3c4424c930d43812c02ec6185e3de341c5e462a4a2437c1096c66b55",
+    "崙峯里": "d8133b3f783afa9b474d45af64a2b6d05c73962709b4624cdb9486f0636aeeda",
+    "忠孝里": "d6c169b8f7493685a13d35b173234e0f01e8b7db09b800aedd878e14b63a1bdd",
+    "成功里": "d1e7a9b98b3fd8b9ca291fcf93de8834e0b8098075352e378f36ea14c66cea81",
+    "文化里": "3ecccf974bfeb8e6cdbee225c9835d00af502a4a40fffa7ef15c542dcca9da54",
+    "明德里": "b3dd763e4afbe3d0eaacd25536b9853687af4d5dff94265e299d4ca17dfc0907",
+    "林頭里": "be733557d15e5f48769e8c874885b2c744b5fac7a0c5dc1865164b0932bc116a",
+    "梅林里": "2ba276e8aed181de2d53618e3f14ed333cd4586362297300d43fe394dc5f8207",
+    "榴中里": "5a42e9188db653bcf5918ae854c07614a4dc979723a2c0daa17d501f494b601d",
+    "榴北里": "2e9a20d9d9de363b8c1f58cec363c9315ec4952143e476158b1a7101bb9d2acf",
+    "榴南里": "0bcd0523366caade614911eeef5f0fd5fe263b6dc418db821e6daba07ab68fc8",
+    "正心里": "d3833449fe0317abcde5814c90ad4a3a0dfb1ee99198a3ca8ff36a65cf77f40a",
+    "江厝里": "72c70373d487223f5838264ff05f3f3a287b2a3f8af561839b6499400e802a1b",
+    "湖山里": "07494d5701a6c1c96a76287b088d284d3414b483190669981c235051b7fdc590",
+    "溝埧里": "b80f41709817cde453a91bd6e8424c9776022061a709f0ad197fc667debbf3c6",
+    "溪洲里": "a619dca366ec3c6c06f6b03d430f413f87e992b1f90236757724fc32c4d4a2cb",
+    "社口里": "c8564132a89e5bc2279219e42b1d8a1f1034396c37f49bf4f16d4d0d5af35d23",
+    "虎溪里": "6b8b478d004c2fffd1cddbcee305e053e3268964b0772793f2eb8f875282f8f0",
+    "重光里": "b07845858c2feba9d4d9e6d4d8f3b48af77ae67a90dd3721e944046f63d609df",
+    "鎮北里": "7201aa042635c6ffda0e4aacefee5e07194772277e927bdc0f9601fd835fff00",
+    "鎮南里": "6dc01c1087f2a53a6bb355fe9df47cf7826b87d8c68f140f899dc5d7acbd6e2e",
+    "鎮東里": "5efffa76fb83986e2cbe66b70e486c1a4a7d3a930543b45a36b99c0e47f0872f",
+    "鎮西里": "1f43aab5d8b68390acdd2518bd8df8615fc487fd0209074879802dd23af29b9f",
+    "長安里": "822a05a4f59a4437f318ea9fe4835fe2bfbd687ef67318b2171e1e77589314c2",
+    "長平里": "558877a17d100e0da671c6fa67e6dbc78d47037d635a1501f92ae6b23468398c",
+    "龍潭里": "8817617d26d38880689c130b82a0c64d1bc1e5caa38b7cd1f978ffecb8f74a28"
+  },
+  "packageEdgesSha256": "85ca98cea678131b6e26eedebc3841d26876632af45790d2e89ed93c87666b76",
+  "legacyCityDataSha256": "ba0391d94381322d832e09c9dec9e6a68e9de3854ed1b4e228468b386268ae75",
+  "legacyHtml": {
+    "bytes": 7939846,
+    "sha256": "b3d6f622bddce59fdadb36bfd5abb87e97b0e0ef0c172f9ae0c702383df6cc24"
+  },
+  "region": {
+    "bytes": 15927039,
+    "gzipBytes": 2972858,
+    "sha256": "b4e69dd5d14cccde3b0bec61a1eeac595052d5fddfe32ae5c44a2145f542b7c6",
+    "generation": "4b9d94c245ed5faa3d4cc6cf3d38f6fb19ee9902400a0b23485295de856fe942"
+  }
+}

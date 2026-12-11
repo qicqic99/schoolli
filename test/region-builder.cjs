@@ -5,16 +5,42 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const baseline = require('./fixtures/douliu-legacy-build.json');
+const edgeBaseline = require('./fixtures/douliu-canonical-edges.json');
+const {
+  edgeHash,
+  compareEdges,
+} = require('./region-builder/edge-evidence.cjs');
 const { legacyView } = require('./region-builder/legacy-view.cjs');
+const { sha256 } = require('../scripts/region-builder/input.cjs');
 
-test('the frozen pre-change Douliu build contains the full legacy geometry and registrations', () => {
+function expectedVillages({ normalizeCells = false } = {}) {
+  return Object.fromEntries(
+    Object.entries(baseline.villages).map(([name, village]) => [
+      name,
+      {
+        ...village,
+        edges: edgeBaseline.legacyEdges[name],
+        cells: normalizeCells
+          ? edgeBaseline.normalizedLegacyCells[name]
+          : village.cells,
+      },
+    ]),
+  );
+}
+
+test('the legacy Douliu build changes only the approved canonical edges from its frozen baseline', () => {
   const result = spawnSync(process.execPath, ['scripts/build-data.cjs'], {
     encoding: 'utf8',
   });
   assert.equal(result.status, 0, result.stderr);
   const city = JSON.parse(fs.readFileSync('.build/city-data.json'));
   assert.deepEqual(city.stats, baseline.stats);
-  assert.deepEqual(legacyView(city), baseline.villages);
+  assert.deepEqual(legacyView(city), expectedVillages());
+  for (const group of city.groups) delete group.edges;
+  assert.equal(
+    sha256(JSON.stringify(city)),
+    edgeBaseline.legacyCityWithoutEdgesSha256,
+  );
 });
 
 test('the public region CLI builds the Douliu normalized snapshot offline', () => {
@@ -37,6 +63,29 @@ test('the public region CLI builds the Douliu normalized snapshot offline', () =
     assert.equal(region.coordinateReferenceSystem, 'EPSG:3826');
     assert.equal(region.neighborhoodSource, 'estimated');
     assert.equal(region.stats.records, 56579);
+    const report = JSON.parse(result.stdout);
+    assert.deepEqual(report, {
+      formatVersion: 1,
+      region: region.region,
+      generation: region.generation,
+      aliases: [
+        { from: '崙?里', to: '崙峯里', expectedCount: 1, actualCount: 1 },
+      ],
+      stats: region.stats,
+    });
+    const repeat = spawnSync(
+      process.execPath,
+      [
+        'scripts/build-region.cjs',
+        '--input',
+        'data/regions/10009010/input.json.gz',
+        '--output',
+        path.join(dir, 'other', 'region.json'),
+      ],
+      { encoding: 'utf8' },
+    );
+    assert.equal(repeat.status, 0, repeat.stderr);
+    assert.equal(repeat.stdout, result.stdout);
   } finally {
     fs.rmSync(dir, { recursive: true });
   }
@@ -46,10 +95,11 @@ test('the decoded Douliu package equals every legacy geometry, registration, lin
   const { runBuild } = require('../scripts/build-region.cjs');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'region-equivalence-'));
   try {
-    const r = await runBuild({
+    await runBuild({
       inputPath: 'data/regions/10009010/input.json.gz',
       outputPath: path.join(dir, 'region.json'),
     });
+    const r = JSON.parse(fs.readFileSync(path.join(dir, 'region.json')));
     const positions = r.positions;
     r.registrations = {};
     r.addresses = {};
@@ -117,7 +167,11 @@ test('the decoded Douliu package equals every legacy geometry, registration, lin
         box: v.box,
       };
     });
-    assert.deepEqual(legacyView({ groups }), baseline.villages);
+    assert.deepEqual(
+      legacyView({ groups }, { normalizeCells: true }),
+      expectedVillages({ normalizeCells: true }),
+    );
+    assert.equal(edgeHash(r), edgeBaseline.packageEdgesSha256);
     assert.deepEqual(
       Object.fromEntries(
         Object.keys(baseline.stats).map((k) => [k, r.stats[k]]),
@@ -137,6 +191,41 @@ test('the decoded Douliu package equals every legacy geometry, registration, lin
       ].neighborhoods.reduce((n, x) => n + x.records, 0),
       1269,
     );
+    const wenhua = groups.find((group) => group.name === '文化里');
+    const wenhuaBaseline = require('./wenhua-baseline.json');
+    const normalize = (text) =>
+      text
+        .normalize('NFKC')
+        .replaceAll('G-', '巷')
+        .replaceAll('H-', '弄')
+        .replaceAll('I-', '號')
+        .replace('路ㄧ段', '路一段');
+    const expectedRecords = wenhuaBaseline
+      .map((row) =>
+        JSON.stringify([
+          Number(row[3]),
+          normalize(row.slice(4, 9).join('')),
+          Number(row[9]),
+          Number(row[10]),
+        ]),
+      )
+      .sort();
+    const records = wenhua.sites
+      .flatMap((site) =>
+        site[4].map((text) =>
+          JSON.stringify([site[2], text, site[0], site[1]]),
+        ),
+      )
+      .sort();
+    assert.equal(records.length, 1269);
+    assert.deepEqual(records, expectedRecords);
+    assert.equal(wenhua.sites.filter((site) => !(site[3] & 1)).length, 982);
+    for (const example of baseline.wenhua)
+      assert.ok(
+        wenhua.sites.some(
+          (site) => JSON.stringify(site) === JSON.stringify(example),
+        ),
+      );
     assert.ok(
       require('node:zlib').gzipSync(
         fs.readFileSync(path.join(dir, 'region.json')),
@@ -148,8 +237,62 @@ test('the decoded Douliu package equals every legacy geometry, registration, lin
   }
 });
 
+test('canonical edges stay pinned and never exceed the approved legacy differences', async () => {
+  const zlib = require('node:zlib');
+  const { loadInput } = require('../scripts/region-builder/input.cjs');
+  const bytes = fs.readFileSync(
+    path.join(__dirname, 'fixtures', edgeBaseline.legacyEdgeReference.file),
+  );
+  assert.equal(sha256(bytes), edgeBaseline.legacyEdgeReference.sha256);
+  const reference = JSON.parse(zlib.gunzipSync(bytes));
+  assert.equal(
+    reference.sourcePackageSha256,
+    edgeBaseline.legacyEdgeReference.sourcePackageSha256,
+  );
+  const { region } = await buildInput(
+    loadInput('data/regions/10009010/input.json.gz'),
+  );
+  const actual = compareEdges(reference.edges, region),
+    limits = edgeBaseline.limits;
+  assert.equal(actual.legacyPairs, limits.legacyPairs);
+  assert.equal(actual.canonicalPairs, limits.canonicalPairs);
+  for (const key of ['changed', 'missing', 'extra', 'maxEndpointDisplacementM'])
+    assert.ok(
+      actual[key] <= limits[key],
+      `${key}: ${actual[key]} exceeds ${limits[key]}`,
+    );
+  assert.equal(edgeHash(region), edgeBaseline.packageEdgesSha256);
+});
+
 const { buildInput } = require('./region-builder/helpers.cjs');
 const regionA = require('./fixtures/region-a.json');
+test('normalized and retained legacy snapshots contain identical source rows and village boundaries', () => {
+  const { loadInput } = require('../scripts/region-builder/input.cjs');
+  const input = loadInput('data/regions/10009010/input.json.gz');
+  const fields = [
+    'countyCode',
+    'regionCode',
+    'village',
+    'neighborhood',
+    'street',
+    'locality',
+    'lane',
+    'alley',
+    'number',
+    'x',
+    'y',
+  ];
+  const rows = input.addresses.map((row) => fields.map((field) => row[field]));
+  assert.deepEqual(rows, JSON.parse(fs.readFileSync('data/addresses.json')));
+  const villages = Object.fromEntries(
+    input.villages.map((village) => {
+      assert.equal(village.geometry.type, 'Polygon');
+      return [village.name, village.geometry.coordinates];
+    }),
+  );
+  assert.deepEqual(villages, JSON.parse(fs.readFileSync('data/villages.json')));
+});
+
 test('synthetic region A has the worked MultiPolygon area and only the hole and gap points are outside', async () => {
   const { region } = await buildInput(regionA, { allowSynthetic: true });
   const village = region.villages['99000010001'];
@@ -178,6 +321,15 @@ test('synthetic region A has the worked MultiPolygon area and only the hole and 
   assert.equal(region.stats.alias, 1);
   assert.equal(region.cellEncoding.clipped, false);
   await assert.rejects(buildInput(regionA), /99000010.*正式建置/);
+});
+
+test('region cells use a fixed leftmost vertex start', async () => {
+  const { region } = await buildInput(regionA, { allowSynthetic: true });
+  const cell =
+    region.positions['300100_2700100'].registrations[
+      '300100_2700100~99000010001~1'
+    ].cell;
+  assert.deepEqual(cell.slice(0, 2), [-5000, 0]);
 });
 
 test('the public builder rejects invalid normalized fields with source rows and village codes', async (t) => {
@@ -388,6 +540,10 @@ test('lossless position, registration and address keys survive reordered rows, d
     first.bytes,
     (await buildInput(normalized, { allowSynthetic: true })).bytes,
   );
+  const sourceRows = input.addresses.map((row) => row.sourceRow).reverse();
+  input.addresses.forEach((row, index) => {
+    row.sourceRow = sourceRows[index];
+  });
   input.addresses.reverse();
   input.villages.reverse();
   const second = await buildInput(input, { allowSynthetic: true });
@@ -409,24 +565,25 @@ test('lossless position, registration and address keys survive reordered rows, d
 });
 
 test('Douliu is byte-reproducible after reordering all input rows and villages in a different directory', async () => {
-  const zlib = require('node:zlib'),
-    crypto = require('node:crypto');
+  const zlib = require('node:zlib');
   const input = JSON.parse(
     zlib.gunzipSync(fs.readFileSync('data/regions/10009010/input.json.gz')),
   );
   const original = await buildInput(input);
+  const sourceRows = input.addresses.map((row) => row.sourceRow).reverse();
+  input.addresses.forEach((row, index) => {
+    row.sourceRow = sourceRows[index];
+  });
   input.addresses.reverse();
   input.villages.reverse();
   const reordered = await buildInput(input);
-  assert.deepEqual(reordered.bytes, original.bytes);
+  assert.equal(reordered.region.generation, original.region.generation);
+  assert.equal(sha256(reordered.bytes), sha256(original.bytes));
   const withoutGeneration = JSON.parse(original.bytes);
   delete withoutGeneration.generation;
   assert.equal(
     original.region.generation,
-    crypto
-      .createHash('sha256')
-      .update(JSON.stringify(withoutGeneration) + '\n')
-      .digest('hex'),
+    sha256(JSON.stringify(withoutGeneration) + '\n'),
   );
   assert.equal(
     original.region.sources.addresses.sha256,
@@ -479,7 +636,6 @@ test('edges and label points reference registration and position keys', async ()
     y: '2700100',
   });
   const { region: r } = await buildInput(input, { allowSynthetic: true });
-  const village = r.villages['99000010001'];
   const edges = Object.entries(r.positions).flatMap(([, p]) =>
     Object.entries(p.registrations).flatMap(([a, s]) =>
       (s.edges ?? []).map(([b]) => [a, b]),
@@ -494,7 +650,7 @@ test('edges and label points reference registration and position keys', async ()
     assert.ok(region.positions[key]);
 });
 
-test('the legacy single-file build reads only normalized inputs and still produces the exact pre-change city bytes', () => {
+test('the legacy single-file build reads only normalized inputs and pins city bytes with approved edges', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'region-legacy-offline-'));
   try {
     fs.mkdirSync(path.join(dir, 'scripts'), { recursive: true });
@@ -520,12 +676,35 @@ test('the legacy single-file build reads only normalized inputs and still produc
     });
     assert.equal(result.status, 0, result.stderr);
     assert.equal(
-      require('node:crypto')
-        .createHash('sha256')
-        .update(fs.readFileSync(path.join(dir, '.build/city-data.json')))
-        .digest('hex'),
-      baseline.cityDataSha256,
+      sha256(fs.readFileSync(path.join(dir, '.build/city-data.json'))),
+      edgeBaseline.legacyCityDataSha256,
     );
+  } finally {
+    fs.rmSync(dir, { recursive: true });
+  }
+});
+
+test('npm run build produces the pinned legacy HTML without installed packages or region output', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'region-legacy-build-'));
+  try {
+    for (const name of ['scripts', 'src', 'data'])
+      fs.cpSync(name, path.join(dir, name), { recursive: true });
+    fs.copyFileSync('package.json', path.join(dir, 'package.json'));
+    const result = spawnSync(
+      process.platform === 'win32' ? 'npm.cmd' : 'npm',
+      ['run', 'build'],
+      {
+        cwd: dir,
+        encoding: 'utf8',
+        shell: process.platform === 'win32',
+        env: { ...process.env, npm_config_offline: 'true' },
+      },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    const html = fs.readFileSync(path.join(dir, 'dist/Douliu-TGOS-Map.html'));
+    assert.equal(html.length, edgeBaseline.legacyHtml.bytes);
+    assert.equal(sha256(html), edgeBaseline.legacyHtml.sha256);
+    assert.equal(fs.existsSync(path.join(dir, 'dist/regions')), false);
   } finally {
     fs.rmSync(dir, { recursive: true });
   }

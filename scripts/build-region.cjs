@@ -26,7 +26,26 @@ async function main() {
     throw new Error(
       'Usage: node scripts/build-region.cjs --input <input.json.gz> --output <region.json>',
     );
-  await runBuild({ inputPath: values.input, outputPath: values.output });
+  const region = await runBuild({
+    inputPath: values.input,
+    outputPath: values.output,
+  });
+  process.stdout.write(
+    serialize({
+      formatVersion: 1,
+      region: region.region,
+      generation: region.generation,
+      aliases: region.aliases.map(
+        ({ from, to, expectedCount, actualCount }) => ({
+          from,
+          to,
+          expectedCount,
+          actualCount,
+        }),
+      ),
+      stats: region.stats,
+    }),
+  );
 }
 if (require.main === module)
   main().catch((error) => {

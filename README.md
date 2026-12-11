@@ -2,7 +2,7 @@
 
 `taiwan-school-district-map`：以門牌或學校查公告學區，並檢視官方未公告鄰界時的推估範圍。目標擴大至全國，目前收錄第一個縣市：雲林縣斗六市 115 學年度。
 
-開啟 `dist/Douliu-TGOS-Map.html` 即可查詢。門牌、官方里界、推估鄰界、學區與校址資料都內建在檔案中。TGOS 街道底圖需要網路。
+開啟 `dist/Douliu-TGOS-Map.html` 即可查詢（目前單檔 **7,939,846 bytes**）。門牌、官方里界、推估鄰界、學區與校址資料都內建在檔案中。TGOS 街道底圖需要網路。
 
 頁面分「學校／門牌／里鄰／核對」四個查詢角度，預設為學校。各角度的條件會疊加，並以地圖左上角的可移除標籤顯示。地圖可依國小學區、國中學區或鄰別著色，推估色塊、門牌點、核對標記、校址與 TGOS 底圖各自可開關。地圖下方的學區里鄰一覽表跟隨選定的學校與里，可下載每列一個登記里鄰的 CSV。
 
@@ -17,14 +17,13 @@
 從專案根目錄執行。已在 Windows、Node 26 與 Chrome 驗證。
 
 ```sh
-npm ci
 npm run build
 ```
 
-`npm run build` 同時產生舊單檔 `dist/Douliu-TGOS-Map.html` 與區域資料包 `dist/regions/10009010.json`。舊單檔仍只用 Node.js 內建模組；區域建置的幾何驗證使用鎖版 JSTS，先執行 `npm ci` 安裝依賴。兩者皆從隨附且經 SHA-256 驗證的正規化 gzip 快照離線重建，不需原始檔。正規化輸入、擷取與鍵參照契約見[區域建置說明](docs/region-builder.md)。瀏覽器測試另外需要 Playwright 與 Chromium；匯出測試另依下方「推估鄰界匯出」建立鎖版 GEOS 環境：
+`npm run build` 產生舊單檔 `dist/Douliu-TGOS-Map.html`，只用 Node.js 內建模組，不需安裝套件。區域資料包另以 `npm run build:region` 產生至 `dist/regions/10009010.json`，其幾何驗證使用鎖版 JSTS，先執行 `npm ci`。兩種建置皆從隨附且經 SHA-256 驗證的正規化 gzip 快照離線重建，不需原始檔；區域 CLI 另輸出固定格式的別名預期／實際筆數與統計報告。正規化輸入、擷取與鍵參照契約見[區域建置說明](docs/region-builder.md)。來源列依完整門牌鍵固定排序，列號不參與；2026-12-11 批准的邊線基準差異與舊單檔相容限制見[順序決策報告](docs/region-order-decision.md)。瀏覽器測試另外需要 Playwright 與 Chromium；匯出測試另依下方「推估鄰界匯出」建立鎖版 GEOS 環境：
 
 ```sh
-npm install
+npm ci
 npx playwright install chromium
 npm test
 ```
@@ -36,23 +35,26 @@ npm test
 | 項目 | 2026-12 交接基準 |
 |---|---:|
 | 官方里界 | 40 里 |
-| 門牌紀錄／不重複座標 | 56,579／45,797 |
+| 門牌筆數（來源紀錄）／門牌鍵數 | 56,579／56,572 |
+| 位置數／登記點數 | 45,797／45,850 |
+| 完全重複門牌 | 7 組（合併並保留來源紀錄筆數） |
 | 資料中出現的里鄰／能繪製色塊 | 835／829 |
 | 用於推估的位置 | 44,769 |
 | 登記里界外／同座標登記不同里鄰 | 987／52（兩類可重疊） |
 
-里外框採國土測繪中心向量資料，里內以 TWD97 / TM2 121 分帶的門牌平面座標建立泰森多邊形，限 50 公尺半徑，繪圖時再裁切至登記里界。查詢已知地址時依登記里鄰與 115 學年度公告判定學區。社口里第 12 鄰涉及永昌東街南北側，保留待核對提示。文化里基準包含 1,269 筆，擴到全市後才發現其中 5 個位置有跨里鄰同址。
+里外框採國土測繪中心向量資料，里內以 TWD97 / TM2 121 分帶的門牌平面座標建立泰森多邊形，限 50 公尺半徑，繪圖時再裁切至登記里界。查詢已知地址時依登記里鄰與 115 學年度公告判定學區。社口里第 12 鄰涉及永昌東街南北側，保留待核對提示。門牌筆數一律指來源紀錄筆數；7 組完全重複門牌合併後保留筆數，不與門牌鍵數、位置數或登記點數混用（見[術語表](GLOSSARY.md)）。文化里基準包含 1,269 筆，擴到全市後才發現其中 5 個位置有跨里鄰同址。
 
 ## 目錄
 
 | 路徑 | 用途 |
 |---|---|
-| `data/addresses.json`、`data/villages.json` | 斗六市門牌原欄位與 40 里經緯度外框的輸入快照 |
+| `data/addresses.json`、`data/villages.json` | 斗六舊版匯出與校址比對使用的來源追溯快照；測試核對與正規化輸入內容相同 |
 | `data/regions/10009010/`、`scripts/extract-region.py`、`scripts/build-region.cjs` | 斗六區域設定、來源清單、正規化 gzip 與區域資料包公開建置入口 |
 | `scripts/extract.py` | 從指定版本的縣府 XLSX 與全國 SHP ZIP 擷取斗六市資料 |
-| `scripts/build-data.cjs`、`scripts/projection.cjs` | 坐標轉換、同址與界外核對、鄰界幾何 |
+| `scripts/build-data.cjs`、`scripts/projection.cjs` | 舊 city-data 相容轉接器與坐標轉換 |
 | `data/schools.json` | 19 所學區相關國中小的教育部名錄地址與比對用門牌號 |
 | `src/city-schools.js` | 國中小學區規則，及一般／自由學區／待核對的結構化判讀 |
+| `scripts/region-builder/compute.cjs` | 共用的同址與界外核對、最近鄰與推估鄰界幾何 |
 | `scripts/school-sites.cjs` | 將名錄校址對到唯一門牌座標；對不到或多筆時建置失敗 |
 | `src/city-app.js`、`src/tgos-*`、`src/head.html`、`src/body.html` | 查詢、地圖、TGOS 介接、樣式與頁面文案 |
 | `scripts/render.cjs` | HTML 組裝，填入無色塊鄰與市外學校清單 |

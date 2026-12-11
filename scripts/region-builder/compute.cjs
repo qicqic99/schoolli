@@ -1,37 +1,54 @@
 const degrees = require('../projection.cjs');
-const { normalizeAddress, coordinateText } = require('./input.cjs');
-function compute(input) {
-  const rows = [...input.addresses].sort(
-    (a, b) =>
-      (a.sourceRow ?? 0) - (b.sourceRow ?? 0) ||
-      JSON.stringify(a).localeCompare(JSON.stringify(b), 'en'),
+const {
+  neighborhoodNumber,
+  positionKey,
+  registrationKey,
+  addressText,
+  addressKey,
+} = require('./keys.cjs');
+const { resolveVillageName, aliasUsage } = require('./aliases.cjs');
+const { polygonsOf } = require('./geometry.cjs');
+const {
+  OUTSIDE,
+  CONFLICTING,
+  DIFFERENT_NEAREST,
+  TIED_NEAREST,
+  EXCLUDED_FROM_PAINT,
+} = require('./flags.cjs');
+const { canonicalCell } = require('./cells.cjs');
+function compute(input, { order = 'canonical' } = {}) {
+  const aliases = new Map(
+    input.config.aliases.map((alias) => [alias.from, alias]),
   );
-  const raw = rows.map((r) => [
-    r.countyCode,
-    r.regionCode,
-    r.village,
-    r.neighborhood,
-    r.street,
-    r.locality,
-    r.lane,
-    r.alley,
-    r.number,
-    r.x,
-    r.y,
-  ]);
+  const villageByName = new Map(
+    input.villages.map((village) => [village.name, village]),
+  );
+  const rows =
+    order === 'legacy'
+      ? [...input.addresses].sort(
+          (a, b) =>
+            (a.sourceRow ?? 0) - (b.sourceRow ?? 0) ||
+            JSON.stringify(a).localeCompare(JSON.stringify(b), 'en'),
+        )
+      : input.addresses
+          .map((row) => {
+            const village = villageByName.get(
+              resolveVillageName(row.village, aliases),
+            );
+            const registration = registrationKey(
+              positionKey(row),
+              village.code,
+              neighborhoodNumber(row.neighborhood),
+            );
+            return { row, key: addressKey(registration, addressText(row)) };
+          })
+          .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+          .map(({ row }) => row);
   const rings = Object.fromEntries(
-    input.villages.map((v) => [
-      v.name,
-      v.geometry.type === 'Polygon'
-        ? [v.geometry.coordinates]
-        : v.geometry.coordinates,
-    ]),
+    input.villages.map((v) => [v.name, polygonsOf(v.geometry)]),
   );
-  const aliases = new Map(input.config.aliases.map((a) => [a.from, a]));
-  const boundaries = {},
-    sitePositions = new Map(),
-    edgeSites = {},
-    labelPositions = {};
+  const boundaries = {};
+  const aliasesWithCounts = aliasUsage(input.config.aliases, rows);
   function project([lon, lat]) {
     let x = 204500,
       y = 2623000;
@@ -68,8 +85,7 @@ function compute(input) {
         {
           name,
           ring: boundaries[name][0][0],
-          sites: [],
-          cells: [],
+          registrations: [],
           edges: [],
           labels: {},
         },
@@ -81,31 +97,36 @@ function compute(input) {
       (p) => inside(x, y, p[0]) && !p.slice(1).some((r) => inside(x, y, r)),
     );
   }
-  const norm = normalizeAddress;
-  let alias = 0;
-  const loc = new Map(),
-    siteByGroup = new Map();
-  for (const r of raw) {
-    let name = r[2],
-      n = Number(r[3].normalize('NFKC')),
-      x = Number(coordinateText(r[9])),
-      y = Number(coordinateText(r[10]));
-    if (aliases.has(name)) {
-      name = aliases.get(name).to;
-      alias++;
+  const locations = new Map(),
+    registrationByKey = new Map();
+  for (const row of rows) {
+    const name = resolveVillageName(row.village, aliases),
+      neighborhood = neighborhoodNumber(row.neighborhood),
+      position = positionKey(row),
+      [x, y] = position.split('_').map(Number),
+      key = registrationKey(
+        position,
+        villageByName.get(name).code,
+        neighborhood,
+      );
+    if (!locations.has(position)) locations.set(position, new Set());
+    locations.get(position).add(key);
+    let registration = registrationByKey.get(key);
+    if (!registration) {
+      registration = {
+        key,
+        position,
+        x,
+        y,
+        neighborhood,
+        flags: 0,
+        addresses: [],
+        nearest: null,
+      };
+      registrationByKey.set(key, registration);
+      groups[name].registrations.push(registration);
     }
-    const k = coordinateText(r[9]) + '_' + coordinateText(r[10]),
-      kn = name + ':' + n + ':' + k;
-    if (!loc.has(k)) loc.set(k, new Set());
-    loc.get(k).add(name + ':' + n);
-    let s = siteByGroup.get(kn);
-    if (!s) {
-      s = [x, y, n, 0, [], null];
-      siteByGroup.set(kn, s);
-      groups[name].sites.push(s);
-      sitePositions.set(s, k);
-    }
-    s[4].push(norm(r.slice(4, 9).join('')));
+    registration.addresses.push(addressText(row));
   }
   function cut(poly, dx, dy, limit) {
     const out = [];
@@ -127,55 +148,57 @@ function compute(input) {
     50 * Math.sin((i * Math.PI) / 20),
   ]);
   let valid = 0,
-    outs = new Set(),
-    mis = 0,
+    outsidePositions = new Set(),
+    differentNearestCount = 0,
     ambiguity = 0,
     neiCount = 0,
-    paintN = 0;
+    paintedNeighborhoodCount = 0;
   for (const g of Object.values(groups)) {
-    const ss = g.sites,
+    const registrations = g.registrations,
       bins = new Map(),
-      nk = new Set();
+      neighborhoods = new Set();
     const colorsUsed = new Set();
-    edgeSites[g.name] = [];
-    labelPositions[g.name] = {};
-    for (const [i, s] of ss.entries()) {
-      const [x, y, n] = s,
-        k = sitePositions.get(s),
+    for (const [i, s] of registrations.entries()) {
+      const { x, y, neighborhood: n, position: k } = s,
         bin = Math.floor(x / 100) + ',' + Math.floor(y / 100);
-      nk.add(n);
+      neighborhoods.add(n);
       if (!inVillage(x, y, g.name)) {
-        s[3] |= 1;
-        outs.add(k);
+        s.flags |= OUTSIDE;
+        outsidePositions.add(k);
       }
-      if (loc.get(k).size > 1) s[3] |= 2;
+      if (locations.get(k).size > 1) s.flags |= CONFLICTING;
       if (!bins.has(bin)) bins.set(bin, []);
       bins.get(bin).push(i);
     }
-    for (const [i, s] of ss.entries()) {
-      const [x, y, n] = s,
+    for (const [i, s] of registrations.entries()) {
+      const { x, y, neighborhood: n } = s,
         near = [];
       const bx = Math.floor(x / 100),
         by = Math.floor(y / 100);
       let best = Infinity,
         nearest = -1,
         tie = false;
+      function considerNearest(j, distance) {
+        if (distance < best - 1e-7) {
+          best = distance;
+          nearest = j;
+          tie = false;
+        } else if (
+          Math.abs(distance - best) < 1e-7 &&
+          registrations[j].neighborhood !== registrations[nearest].neighborhood
+        ) {
+          tie = true;
+        }
+      }
       function inspect(j) {
         if (i === j) return;
-        const t = ss[j],
-          dx = t[0] - x,
-          dy = t[1] - y,
+        const t = registrations[j],
+          dx = t.x - x,
+          dy = t.y - y,
           d = dx * dx + dy * dy;
-        if (!(t[3] & 2)) {
-          if (d < best - 1e-7) {
-            best = d;
-            nearest = j;
-            tie = false;
-          } else if (Math.abs(d - best) < 1e-7 && t[2] !== ss[nearest][2])
-            tie = true;
-        }
-        if (d <= 10000 && !(t[3] & 1) && d > 0)
-          near.push([dx, dy, d, t[3] & 2 ? 0 : t[2], j]);
+        if (!(t.flags & CONFLICTING)) considerNearest(j, d);
+        if (d <= 10000 && !(t.flags & OUTSIDE) && d > 0)
+          near.push([dx, dy, d, t.flags & CONFLICTING ? 0 : t.neighborhood, j]);
       }
       for (const du of [-1, 0, 1])
         for (const dv of [-1, 0, 1])
@@ -184,29 +207,24 @@ function compute(input) {
         best = Infinity;
         nearest = -1;
         tie = false;
-        for (let j = 0; j < ss.length; j++) {
-          if (j === i || ss[j][3] & 2) continue;
-          const t = ss[j],
-            d = (x - t[0]) ** 2 + (y - t[1]) ** 2;
-          if (d < best - 1e-7) {
-            best = d;
-            nearest = j;
-            tie = false;
-          } else if (Math.abs(d - best) < 1e-7 && t[2] !== ss[nearest][2])
-            tie = true;
+        for (let j = 0; j < registrations.length; j++) {
+          if (j === i || registrations[j].flags & CONFLICTING) continue;
+          const t = registrations[j],
+            d = (x - t.x) ** 2 + (y - t.y) ** 2;
+          considerNearest(j, d);
         }
       }
-      if (!(s[3] & 2) && nearest >= 0) {
+      if (!(s.flags & CONFLICTING) && nearest >= 0) {
         if (tie) {
-          s[3] |= 8;
+          s.flags |= TIED_NEAREST;
           ambiguity++;
-        } else if (ss[nearest][2] !== n) {
-          s[3] |= 4;
-          s[5] = nearest;
-          mis++;
+        } else if (registrations[nearest].neighborhood !== n) {
+          s.flags |= DIFFERENT_NEAREST;
+          s.nearest = registrations[nearest];
+          differentNearestCount++;
         }
       }
-      if (s[3] & 3) continue;
+      if (s.flags & EXCLUDED_FROM_PAINT) continue;
       valid++;
       colorsUsed.add(n);
       near.sort((a, b) => a[2] - b[2]);
@@ -216,7 +234,7 @@ function compute(input) {
         Math.round(a * 100),
         Math.round(b * 100),
       ]);
-      g.cells.push([i, compact]);
+      s.cell = order === 'legacy' ? compact : canonicalCell(compact);
       for (let k = 0; k < poly.length; k++) {
         const a = poly[k],
           b = poly[(k + 1) % poly.length],
@@ -231,37 +249,40 @@ function compute(input) {
             Math.abs(mx * dx + my * dy - d / 2) < 0.00001,
         );
         if (t) {
-          edgeSites[g.name].push([i, t[4]]);
-          g.edges.push([
-            n,
-            t[3],
-            Math.round((x + a[0]) * 100) / 100,
-            Math.round((y + a[1]) * 100) / 100,
-            Math.round((x + b[0]) * 100) / 100,
-            Math.round((y + b[1]) * 100) / 100,
-          ]);
+          g.edges.push({
+            from: s,
+            to: registrations[t[4]],
+            coordinates: [
+              Math.round((x + a[0]) * 100) / 100,
+              Math.round((y + a[1]) * 100) / 100,
+              Math.round((x + b[0]) * 100) / 100,
+              Math.round((y + b[1]) * 100) / 100,
+            ],
+          });
         }
       }
     }
-    for (const n of nk) {
-      const list = ss.filter((s) => s[2] === n && !(s[3] & 3));
-      if (!list.length) continue;
-      const x = list.reduce((v, s) => v + s[0], 0) / list.length,
-        y = list.reduce((v, s) => v + s[1], 0) / list.length;
-      const p = list.reduce((a, b) =>
-        Math.hypot(a[0] - x, a[1] - y) < Math.hypot(b[0] - x, b[1] - y) ? a : b,
+    for (const n of neighborhoods) {
+      const list = registrations.filter(
+        (s) => s.neighborhood === n && !(s.flags & EXCLUDED_FROM_PAINT),
       );
-      g.labels[n] = p.slice(0, 2);
-      labelPositions[g.name][n] = sitePositions.get(p);
+      if (!list.length) continue;
+      const x = list.reduce((v, s) => v + s.x, 0) / list.length,
+        y = list.reduce((v, s) => v + s.y, 0) / list.length;
+      const p = list.reduce((a, b) =>
+        Math.hypot(a.x - x, a.y - y) < Math.hypot(b.x - x, b.y - y) ? a : b,
+      );
+      g.labels[n] = p.position;
     }
-    neiCount += nk.size;
-    paintN += colorsUsed.size;
+    neiCount += neighborhoods.size;
+    paintedNeighborhoodCount += colorsUsed.size;
     g.ring = g.ring.map((p) => p.map((x) => Math.round(x * 100) / 100));
-    g.neis = [...nk].sort((a, b) => a - b);
+    g.neis = [...neighborhoods].sort((a, b) => a - b);
     boundaries[g.name] = boundaries[g.name].map((p) =>
       p.map((r) => r.map((p) => p.map((x) => Math.round(x * 100) / 100))),
     );
-    const points = boundaries[g.name].flat(2),
+    g.polygons = boundaries[g.name];
+    const points = g.polygons.flat(2),
       xs = points.map((p) => p[0]),
       ys = points.map((p) => p[1]);
     g.box = [
@@ -274,23 +295,58 @@ function compute(input) {
   const stats = {
     villages: Object.keys(groups).length,
     neiCount,
-    paintN,
-    records: raw.length,
-    coords: loc.size,
+    paintN: paintedNeighborhoodCount,
+    records: rows.length,
+    coords: locations.size,
     valid,
-    out: outs.size,
-    mis,
+    out: outsidePositions.size,
+    mis: differentNearestCount,
     ties: ambiguity,
-    conflicts: [...loc.values()].filter((s) => s.size > 1).length,
-    alias,
+    conflicts: [...locations.values()].filter((s) => s.size > 1).length,
+    alias: aliasesWithCounts.reduce(
+      (total, alias) => total + alias.actualCount,
+      0,
+    ),
   };
+  // The legacy adapter alone exposes positional rows and index references.
+  const legacyGroups = Object.values(groups).map((g) => {
+    const indices = new Map(
+      g.registrations.map((registration, i) => [registration, i]),
+    );
+    return {
+      name: g.name,
+      ring: g.ring,
+      sites: g.registrations.map((r) => [
+        r.x,
+        r.y,
+        r.neighborhood,
+        r.flags,
+        r.addresses,
+        r.nearest === null ? null : indices.get(r.nearest),
+      ]),
+      cells: g.registrations
+        .filter((r) => r.cell)
+        .map((r) => [indices.get(r), r.cell]),
+      edges: g.edges.map((edge) => [
+        edge.from.neighborhood,
+        edge.to.neighborhood,
+        ...edge.coordinates,
+      ]),
+      labels: Object.fromEntries(
+        Object.entries(g.labels).map(([n, position]) => [
+          n,
+          position.split('_').map(Number),
+        ]),
+      ),
+      neis: g.neis,
+      box: g.box,
+    };
+  });
   return {
-    cityData: { groups: Object.values(groups), stats },
-    boundaries,
-    rows,
-    sitePositions,
-    edgeSites,
-    labelPositions,
+    cityData: { groups: legacyGroups, stats },
+    groups: Object.values(groups),
+    stats,
+    aliases: aliasesWithCounts,
   };
 }
 module.exports = { compute };
