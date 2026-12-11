@@ -1,4 +1,5 @@
-import { academicYearAt, regionView } from './region-view.js';
+import { regionView } from './region-view.js';
+import { academicYearAt } from './versions.js';
 import { element, regionControls } from './controls.js';
 import { invalidRegionSelection, routeURL, updateRoute, readRoute } from './route.js';
 import { loadJson, loadSearch } from './data.js';
@@ -104,7 +105,8 @@ async function renderPage(sequence) {
     if (!displayParams.has('color') && selectedSchool && !invalid) displayParams.set('color', selectedSchool.level);
     const controls = regionControls(data, displayParams, changeRegion);
     const forms = [searchForm('', true), searchForm(params.get('q') || '', false, true)];
-    const view = regionView(data, summaries, displayParams, changeRegion, invalid ? undefined : selectedSchool, invalid ? undefined : schoolIndex, controls, forms);
+    const view = regionView({ data, summaries, params: displayParams, update: changeRegion,
+      selectedSchool: invalid ? undefined : selectedSchool, schoolIndex: invalid ? undefined : schoolIndex, controls, forms });
     app.append(view); disposeRegion = view.dispose;
   } else if (pathname === '/search') {
     const [indexes, coverage] = await Promise.all([loadSearch(current), json('coverage.json')]);

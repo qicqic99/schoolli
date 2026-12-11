@@ -185,7 +185,7 @@ test('navigation adds history while view preferences replace it, and defaults st
   await page.getByRole('tab', { name: '村里', exact: true, selected: true }).waitFor();
   assert.equal(await page.getByLabel('著色').inputValue(), 'junior');
   assert.equal(await page.getByLabel('門牌點').isChecked(), false);
-  await page.getByLabel('村里').selectOption({ label: '文化里' });
+  await page.getByRole('combobox', { name: '村里', exact: true }).selectOption({ label: '文化里' });
   await page.waitForURL(/v=10009010/);
   await page.getByLabel('鄰', { exact: true }).selectOption('1');
   await page.waitForURL(/n=1/);
@@ -292,12 +292,12 @@ test('region school list is usable before search and selected school filters sou
 
 test('village and audit filters keep Douliu counts, conditional answers and other choices visible', async t => {
   const { page } = await open(t, '#/r/10009010');
-  await page.getByLabel('村里', { exact: true }).selectOption({ label: '文化里' });
+  await page.getByRole('combobox', { name: '村里', exact: true }).selectOption({ label: '文化里' });
   await page.getByText(/1,269 筆門牌/).waitFor();
-  const options = await page.getByLabel('村里', { exact: true }).locator('option').evaluateAll(nodes => nodes.map(n => n.value).filter(Boolean));
+  const options = await page.getByRole('combobox', { name: '村里', exact: true }).locator('option').evaluateAll(nodes => nodes.map(n => n.value).filter(Boolean));
   assert.equal(options.length, 40);
   for (const code of options) {
-    await page.getByLabel('村里', { exact: true }).selectOption(code);
+    await page.getByRole('combobox', { name: '村里', exact: true }).selectOption(code);
     assert.ok(await page.getByLabel('門牌清單', { exact: true }).getByRole('button').count());
   }
   await page.goto(origin + '/#/r/10009010?audit=2');
@@ -305,7 +305,7 @@ test('village and audit filters keep Douliu counts, conditional answers and othe
   await page.getByLabel('核對篩選').selectOption('1');
   await page.getByText(/筆門牌 · 987 個位置$/).waitFor();
   await page.goto(origin + '/#/r/10009010');
-  await page.getByLabel('村里', { exact: true }).selectOption({ label: '社口里' });
+  await page.getByRole('combobox', { name: '村里', exact: true }).selectOption({ label: '社口里' });
   await page.getByLabel('鄰', { exact: true }).selectOption('12');
   await page.getByLabel('門牌清單', { exact: true }).getByRole('button').first().click();
   const card = page.getByRole('region', { name: '門牌答案' });
@@ -317,7 +317,7 @@ test('village and audit filters keep Douliu counts, conditional answers and othe
   assert.equal(await optional.getAttribute('open'), null);
   await optional.locator('summary').click();
   assert.match(await optional.innerText(), /實驗教育/);
-  await page.getByLabel('村里', { exact: true }).selectOption({ label: '三光里' });
+  await page.getByRole('combobox', { name: '村里', exact: true }).selectOption({ label: '三光里' });
   await page.getByLabel('鄰', { exact: true }).selectOption('6');
   await page.getByLabel('門牌清單', { exact: true }).getByRole('button').first().click();
   assert.match(await card.innerText(), /重光國小/);
@@ -426,14 +426,15 @@ test('audit lists address-pending records and school cards preserve notes, branc
     conditionalRegion(f);
     f.rules.entries[0].branchName = '甲分校';
     f.rules.entries[0].notes.push({ tags: ['總量管制'], sourceText: '合成招生總量限制', page: 1 });
-  });
-  const { page } = await open(t, '#/r/99000010?lens=audit', async (route, url) => {
-    if (url.pathname === '/schools.json') {
-      const registry = { formatVersion: 1, schools: [{ code: '990001', countyCode: '99000', level: 'primary', regionCode: '99000010', regionName: '甲', name: '合成甲國小', shortName: '合成甲國小', address: '名錄校址原文', branchNames: ['甲分校'], site: null, siteStatus: { status: 'unmatched', label: '校址未對應', reason: '名錄地址無門牌符合' }, completeness: { label: '完整', reasons: [] } }] };
-      await route.fulfill({ json: registry }); return true;
+  }, (payload, path) => {
+    if (path.startsWith('/announcements/')) {
+      const school = payload.schools.find(s => s.code === '990001');
+      school.site = null;
+      school.siteStatus = { status: 'unmatched', label: '校址未對應', reason: '名錄地址無門牌符合' };
     }
-    return intercept(route, url);
+    return payload;
   });
+  const { page } = await open(t, '#/r/99000010?lens=audit', intercept);
   const audit = page.getByRole('region', { name: '核對清單' });
   await audit.waitFor();
   assert.match(await audit.innerText(), /依門牌判定落入待核對：國小 2 筆/);
@@ -453,7 +454,7 @@ test('regional school search narrows choices and removable shared filters recove
   await page.getByLabel('搜尋學校').fill('石榴國小');
   await page.getByLabel('搜尋學校').press('Enter');
   await page.getByRole('region', { name: '學校卡' }).waitFor();
-  await page.getByLabel('村里', { exact: true }).selectOption({ label: '文化里' });
+  await page.getByRole('combobox', { name: '村里', exact: true }).selectOption({ label: '文化里' });
   await page.getByRole('button', { name: '移除條件：石榴國小學區', exact: true }).click();
   await page.getByText(/1,269 筆門牌/).waitFor();
   await page.getByRole('button', { name: '移除條件：文化里', exact: true }).click();
@@ -691,7 +692,7 @@ test('keyboard tabs, layers, filter removal and candidates retain visible focus 
   await page.keyboard.press('Enter');
   await page.getByRole('region', { name: '門牌答案' }).waitFor();
   assert.equal(await candidate.evaluate(el => el === document.activeElement), true);
-  await page.getByLabel('村里', { exact: true }).selectOption('99000010001');
+  await page.getByRole('combobox', { name: '村里', exact: true }).selectOption('99000010001');
   const remove = page.getByRole('button', { name: '移除條件：村里A', exact: true });
   await remove.focus();
   await page.keyboard.press('Enter');
@@ -1535,7 +1536,7 @@ test('mobile query filters stay expanded and keep keyboard focus after a selecti
   const { page } = await open(t, '#/r/10009010?lens=area');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: '查詢條件', exact: true }).click();
-  const village = page.getByLabel('村里', { exact: true });
+  const village = page.getByRole('combobox', { name: '村里', exact: true });
   await village.focus();
   await village.selectOption({ label: '文化里' });
   await page.waitForURL(url => new URLSearchParams(url.hash.split('?')[1]).get('v') === '10009010039');

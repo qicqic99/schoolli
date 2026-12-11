@@ -177,7 +177,7 @@ test('real Zhengxing even lane, odd lane and no-lane answers retain the announce
 
 test('Zhongshan school selection counts only the 38 even-lane addresses in Zhengxing 5, 7, 14 and 16', async t => {
   const { page } = await open(t, '#/r/10009040');
-  await page.getByLabel('村里', { exact: true }).selectOption({ label: '正興里' });
+  await page.getByRole('combobox', { name: '村里', exact: true }).selectOption({ label: '正興里' });
   await page.getByRole('region', { name: '區域學校' }).getByRole('button', { name: '中山國小', exact: true }).click();
   await page.getByRole('region', { name: '學校卡' }).waitFor();
   const ledger = page.getByRole('table', { name: '學區里鄰一覽表' });
@@ -202,7 +202,7 @@ test('Daxin first neighborhood uses Raoping while the other neighborhoods use Da
   assert.match(await card.innerText(), /新宅部落/);
   // Check every remaining registered neighborhood through real address selection.
   await page.goto(origin + '/#/r/10009040');
-  await page.getByLabel('村里', { exact: true }).selectOption({ label: '大新里' });
+  await page.getByRole('combobox', { name: '村里', exact: true }).selectOption({ label: '大新里' });
   for (let n = 2; n <= 16; n++) {
     await page.getByLabel('鄰', { exact: true }).selectOption(String(n));
     await page.getByLabel('門牌清單', { exact: true }).getByRole('button').first().click();
@@ -279,7 +279,7 @@ test('real source exclusion and Zhanghu primary announcement gap remain visible 
   await page.getByRole('region', { name: '搜尋結果' }).getByText(/來源鄰別為 0/).waitFor();
   assert.match(await page.getByRole('region', { name: '搜尋結果' }).innerText(), /未收錄/);
   await page.goto(origin + '/#/r/10009070');
-  await page.getByLabel('村里', { exact: true }).selectOption({ label: '樟湖村' });
+  await page.getByRole('combobox', { name: '村里', exact: true }).selectOption({ label: '樟湖村' });
   let count = 0;
   for (let n = 1; n <= 8; n++) {
     await page.getByLabel('鄰', { exact: true }).selectOption(String(n));
@@ -381,4 +381,14 @@ test('truncated address list consistently counts address keys', async t => {
   const list = page.getByLabel('門牌清單', { exact: true });
   await list.waitFor();
   assert.match(await list.innerText(), /先顯示 100 個門牌鍵.*共 56,572 個門牌鍵/);
+});
+
+test('an explicit primary color overrides a junior school default across reload', async t => {
+  const { page } = await open(t, '#/r/10009070?school=094516');
+  await page.getByRole('region', { name: '學校卡' }).waitFor();
+  await page.getByLabel('著色', { exact: true }).selectOption('primary');
+  await page.waitForURL(/color=primary/);
+  await page.reload();
+  await page.getByRole('region', { name: '學校卡' }).waitFor();
+  assert.equal(await page.getByLabel('著色', { exact: true }).inputValue(), 'primary');
 });
