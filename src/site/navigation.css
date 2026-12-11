@@ -82,3 +82,7 @@ header .national-search :focus-visible { outline-color: white; }
   header .national-search { flex-wrap: wrap; }
   header .national-search input { width: 0; min-width: 0; flex: 1; }
 }
+@media (max-width: 860px) {
+  /* Long wrapped tables can round fractional coordinates down slightly. */
+  table[aria-label='學區里鄰一覽表'] summary { min-height: 45px; }
+}
