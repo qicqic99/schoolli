@@ -1,6 +1,5 @@
-const crypto = require('node:crypto');
-const hash = (value) =>
-  crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
+const { sha256 } = require('../../scripts/region-builder/input.cjs');
+const hash = (value) => sha256(JSON.stringify(value));
 const order = (a, b) =>
   JSON.stringify(a).localeCompare(JSON.stringify(b), 'en');
 function legacyView(city) {

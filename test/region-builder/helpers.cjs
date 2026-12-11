@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const zlib = require('node:zlib');
-const crypto = require('node:crypto');
+const { sha256 } = require('../../scripts/region-builder/input.cjs');
 const { runBuild } = require('../../scripts/build-region.cjs');
 async function buildInput(input, options = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'normalized-region-'));
@@ -17,7 +17,7 @@ async function buildInput(input, options = {}) {
         formatVersion: 1,
         file: 'input.json.gz',
         bytes: bytes.length,
-        sha256: crypto.createHash('sha256').update(bytes).digest('hex'),
+        sha256: sha256(bytes),
       }),
     );
     const region = await runBuild({ inputPath, outputPath, ...options });

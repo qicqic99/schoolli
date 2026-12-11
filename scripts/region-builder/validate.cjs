@@ -1,4 +1,7 @@
 const { coordinateText } = require('./input.cjs');
+const { neighborhoodNumber } = require('./keys.cjs');
+const { resolveVillageName, aliasUsage } = require('./aliases.cjs');
+const { polygonsOf } = require('./geometry.cjs');
 function validateFields(input, { allowSynthetic = false } = {}) {
   const errors = [];
   if (input?.formatVersion !== 1)
@@ -68,7 +71,7 @@ function validateFields(input, { allowSynthetic = false } = {}) {
       names.has(alias.from)
     )
       throw new Error(`alias ${alias?.from}: invalid definition`);
-    aliases.set(alias.from, { ...alias, actual: 0 });
+    aliases.set(alias.from, alias);
   }
   const unmatched = new Map();
   for (const [index, row] of input.addresses.entries()) {
@@ -86,12 +89,7 @@ function validateFields(input, { allowSynthetic = false } = {}) {
       errors.push(`${where}: regionCode ${row.regionCode}`);
     if (row.countyCode !== region.countyCode)
       errors.push(`${where}: countyCode ${row.countyCode}`);
-    if (
-      typeof row.neighborhood !== 'string' ||
-      !/^\d+$/.test(row.neighborhood.normalize('NFKC')) ||
-      !Number.isSafeInteger(Number(row.neighborhood.normalize('NFKC'))) ||
-      Number(row.neighborhood.normalize('NFKC')) <= 0
-    )
+    if (neighborhoodNumber(row.neighborhood) === null)
       errors.push(
         `${where}: neighborhood must be a positive integer (${row.neighborhood})`,
       );
@@ -114,12 +112,7 @@ function validateFields(input, { allowSynthetic = false } = {}) {
     ])
       if (typeof row[field] !== 'string')
         errors.push(`${where}: ${field} must be text`);
-    let name = row.village;
-    if (aliases.has(name)) {
-      const alias = aliases.get(name);
-      name = alias.to;
-      alias.actual++;
-    }
+    const name = resolveVillageName(row.village, aliases);
     if (!names.has(name)) {
       if (!unmatched.has(name)) unmatched.set(name, []);
       unmatched.get(name).push(where);
@@ -129,10 +122,10 @@ function validateFields(input, { allowSynthetic = false } = {}) {
     errors.push(
       `${name}: ${rows.length} 筆門牌對不到村里 (${rows.join(', ')})`,
     );
-  for (const alias of aliases.values())
-    if (alias.actual !== alias.expectedCount)
+  for (const alias of aliasUsage(config.aliases, input.addresses))
+    if (alias.actualCount !== alias.expectedCount)
       errors.push(
-        `${alias.from}: alias count expected ${alias.expectedCount}, actual ${alias.actual}`,
+        `${alias.from}: alias count expected ${alias.expectedCount}, actual ${alias.actualCount}`,
       );
   for (const sourceName of ['addresses', 'villages']) {
     const source = input.sources?.[sourceName];
@@ -163,10 +156,7 @@ async function validateGeometry(villages) {
     const geometry = village.geometry;
     if (!geometry || !['Polygon', 'MultiPolygon'].includes(geometry.type))
       throw new Error(`${where}: unsupported geometry type ${geometry?.type}`);
-    const polygons =
-      geometry.type === 'Polygon'
-        ? [geometry.coordinates]
-        : geometry.coordinates;
+    const polygons = polygonsOf(geometry);
     if (!Array.isArray(polygons) || !polygons.length)
       throw new Error(`${where}: empty geometry`);
     for (const [pi, polygon] of polygons.entries()) {

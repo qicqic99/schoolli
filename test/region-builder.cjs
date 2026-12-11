@@ -6,6 +6,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const baseline = require('./fixtures/douliu-legacy-build.json');
 const { legacyView } = require('./region-builder/legacy-view.cjs');
+const { sha256 } = require('../scripts/region-builder/input.cjs');
 
 test('the frozen pre-change Douliu build contains the full legacy geometry and registrations', () => {
   const result = spawnSync(process.execPath, ['scripts/build-data.cjs'], {
@@ -42,16 +43,24 @@ test('the public region CLI builds the Douliu normalized snapshot offline', () =
       formatVersion: 1,
       region: region.region,
       generation: region.generation,
-      aliases: [{ from: '崙?里', to: '崙峯里', expectedCount: 1, actualCount: 1 }],
+      aliases: [
+        { from: '崙?里', to: '崙峯里', expectedCount: 1, actualCount: 1 },
+      ],
       stats: region.stats,
     });
-    const repeat = spawnSync(process.execPath, [
-      'scripts/build-region.cjs', '--input', 'data/regions/10009010/input.json.gz',
-      '--output', path.join(dir, 'other', 'region.json'),
-    ], { encoding: 'utf8' });
+    const repeat = spawnSync(
+      process.execPath,
+      [
+        'scripts/build-region.cjs',
+        '--input',
+        'data/regions/10009010/input.json.gz',
+        '--output',
+        path.join(dir, 'other', 'region.json'),
+      ],
+      { encoding: 'utf8' },
+    );
     assert.equal(repeat.status, 0, repeat.stderr);
     assert.equal(repeat.stdout, result.stdout);
-
   } finally {
     fs.rmSync(dir, { recursive: true });
   }
@@ -155,20 +164,39 @@ test('the decoded Douliu package equals every legacy geometry, registration, lin
     );
     const wenhua = groups.find((group) => group.name === '文化里');
     const wenhuaBaseline = require('./wenhua-baseline.json');
-    const normalize = (text) => text.normalize('NFKC')
-      .replaceAll('G-', '巷').replaceAll('H-', '弄').replaceAll('I-', '號')
-      .replace('路ㄧ段', '路一段');
-    const expectedRecords = wenhuaBaseline.map((row) =>
-      JSON.stringify([Number(row[3]), normalize(row.slice(4, 9).join('')), Number(row[9]), Number(row[10])]),
-    ).sort();
-    const records = wenhua.sites.flatMap((site) => site[4].map((text) =>
-      JSON.stringify([site[2], text, site[0], site[1]]),
-    )).sort();
+    const normalize = (text) =>
+      text
+        .normalize('NFKC')
+        .replaceAll('G-', '巷')
+        .replaceAll('H-', '弄')
+        .replaceAll('I-', '號')
+        .replace('路ㄧ段', '路一段');
+    const expectedRecords = wenhuaBaseline
+      .map((row) =>
+        JSON.stringify([
+          Number(row[3]),
+          normalize(row.slice(4, 9).join('')),
+          Number(row[9]),
+          Number(row[10]),
+        ]),
+      )
+      .sort();
+    const records = wenhua.sites
+      .flatMap((site) =>
+        site[4].map((text) =>
+          JSON.stringify([site[2], text, site[0], site[1]]),
+        ),
+      )
+      .sort();
     assert.equal(records.length, 1269);
     assert.deepEqual(records, expectedRecords);
     assert.equal(wenhua.sites.filter((site) => !(site[3] & 1)).length, 982);
     for (const example of baseline.wenhua)
-      assert.ok(wenhua.sites.some((site) => JSON.stringify(site) === JSON.stringify(example)));
+      assert.ok(
+        wenhua.sites.some(
+          (site) => JSON.stringify(site) === JSON.stringify(example),
+        ),
+      );
     assert.ok(
       require('node:zlib').gzipSync(
         fs.readFileSync(path.join(dir, 'region.json')),
@@ -185,14 +213,27 @@ const regionA = require('./fixtures/region-a.json');
 test('normalized and retained legacy snapshots contain identical source rows and village boundaries', () => {
   const { loadInput } = require('../scripts/region-builder/input.cjs');
   const input = loadInput('data/regions/10009010/input.json.gz');
-  const fields = ['countyCode', 'regionCode', 'village', 'neighborhood',
-    'street', 'locality', 'lane', 'alley', 'number', 'x', 'y'];
+  const fields = [
+    'countyCode',
+    'regionCode',
+    'village',
+    'neighborhood',
+    'street',
+    'locality',
+    'lane',
+    'alley',
+    'number',
+    'x',
+    'y',
+  ];
   const rows = input.addresses.map((row) => fields.map((field) => row[field]));
   assert.deepEqual(rows, JSON.parse(fs.readFileSync('data/addresses.json')));
-  const villages = Object.fromEntries(input.villages.map((village) => {
-    assert.equal(village.geometry.type, 'Polygon');
-    return [village.name, village.geometry.coordinates];
-  }));
+  const villages = Object.fromEntries(
+    input.villages.map((village) => {
+      assert.equal(village.geometry.type, 'Polygon');
+      return [village.name, village.geometry.coordinates];
+    }),
+  );
   assert.deepEqual(villages, JSON.parse(fs.readFileSync('data/villages.json')));
 });
 
@@ -455,8 +496,7 @@ test('lossless position, registration and address keys survive reordered rows, d
 });
 
 test('Douliu is byte-reproducible after reordering all input rows and villages in a different directory', async () => {
-  const zlib = require('node:zlib'),
-    crypto = require('node:crypto');
+  const zlib = require('node:zlib');
   const input = JSON.parse(
     zlib.gunzipSync(fs.readFileSync('data/regions/10009010/input.json.gz')),
   );
@@ -469,10 +509,7 @@ test('Douliu is byte-reproducible after reordering all input rows and villages i
   delete withoutGeneration.generation;
   assert.equal(
     original.region.generation,
-    crypto
-      .createHash('sha256')
-      .update(JSON.stringify(withoutGeneration) + '\n')
-      .digest('hex'),
+    sha256(JSON.stringify(withoutGeneration) + '\n'),
   );
   assert.equal(
     original.region.sources.addresses.sha256,
@@ -525,7 +562,6 @@ test('edges and label points reference registration and position keys', async ()
     y: '2700100',
   });
   const { region: r } = await buildInput(input, { allowSynthetic: true });
-  const village = r.villages['99000010001'];
   const edges = Object.entries(r.positions).flatMap(([, p]) =>
     Object.entries(p.registrations).flatMap(([a, s]) =>
       (s.edges ?? []).map(([b]) => [a, b]),
@@ -566,10 +602,7 @@ test('the legacy single-file build reads only normalized inputs and still produc
     });
     assert.equal(result.status, 0, result.stderr);
     assert.equal(
-      require('node:crypto')
-        .createHash('sha256')
-        .update(fs.readFileSync(path.join(dir, '.build/city-data.json')))
-        .digest('hex'),
+      sha256(fs.readFileSync(path.join(dir, '.build/city-data.json'))),
       baseline.cityDataSha256,
     );
   } finally {
@@ -577,22 +610,29 @@ test('the legacy single-file build reads only normalized inputs and still produc
   }
 });
 
-
 test('npm run build produces the byte-identical legacy HTML without installed packages or region output', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'region-legacy-build-'));
   try {
     for (const name of ['scripts', 'src', 'data'])
       fs.cpSync(name, path.join(dir, name), { recursive: true });
     fs.copyFileSync('package.json', path.join(dir, 'package.json'));
-    const result = spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['run', 'build'], {
-      cwd: dir, encoding: 'utf8', shell: process.platform === 'win32',
-      env: { ...process.env, npm_config_offline: 'true' },
-    });
+    const result = spawnSync(
+      process.platform === 'win32' ? 'npm.cmd' : 'npm',
+      ['run', 'build'],
+      {
+        cwd: dir,
+        encoding: 'utf8',
+        shell: process.platform === 'win32',
+        env: { ...process.env, npm_config_offline: 'true' },
+      },
+    );
     assert.equal(result.status, 0, result.stderr);
     const html = fs.readFileSync(path.join(dir, 'dist/Douliu-TGOS-Map.html'));
     assert.equal(html.length, 7939772);
-    assert.equal(require('../scripts/region-builder/input.cjs').sha256(html),
-      'a79f5de4da7ac19d371856e4c8d12de207a74ad2291e59b1088af0731f534464');
+    assert.equal(
+      sha256(html),
+      'a79f5de4da7ac19d371856e4c8d12de207a74ad2291e59b1088af0731f534464',
+    );
     assert.equal(fs.existsSync(path.join(dir, 'dist/regions')), false);
   } finally {
     fs.rmSync(dir, { recursive: true });
