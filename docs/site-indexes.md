@@ -1,0 +1,71 @@
+# 全站索引建置契約 v1
+
+先建置需要收錄的區域資料包，再建置全站衍生資產：
+
+```sh
+npm run build:region
+npm run build:indexes
+npm run test:indexes
+```
+
+`build:indexes` 掃描 `dist/regions/` 的八碼 `.json` 檔，讀取相同代碼的 `data/regions/<code>/input.json.gz`，以及 `data/district-rules/*/rules.json`。它不重建、不寫入區域資料包；新增區域包後重跑，即更新全站清單與索引。所有一般建置與 `npm test`／`test:indexes` 都離線，只需要 Git 中的正規化快照。原始下載檔只供明確執行的擷取驗證使用。
+
+CLI 可指定 `--regions-dir`、`--inputs-dir`、`--rules-dir`、`--output-dir`。正式 CLI 沒有放行合成代碼的選項。成功時 stdout 為固定鍵序的 JSON 報告，含每項資產的路徑、SHA-256、原始 bytes、gzip level 9 bytes 與效能預算。失敗回傳非零狀態並定位資料；來源與判讀驗證全部成功後才開始寫入。它不提供整組檔案的跨檔案交易，發布者應在完整建置成功後發布整個目錄。
+
+程式公開入口是 `scripts/build-site-indexes.cjs` 的 `runBuild({ regions, rulesPaths, outputDir, ...options })`。`regions` 每項為 `{ packagePath, inputPath }`，`rulesPaths` 是公告規則檔路徑。教育部名錄預設來源與 SHA 固定於 `data/site-indexes.json`。可覆寫 `administrationPath`、`countyNotesPath`、`schoolDirectoryPath` 與其固定 `schoolDirectorySha256`。成功回傳與 CLI 同形的報告；不修改呼叫端的檔案或區域包。測試 API 才接受 `allowSynthetic: true` 與 `administrationExtraPath`；附加檔只能包含 `99` 開頭代碼，不能覆寫正式代碼。
+
+## 資產
+
+所有 JSON 有 `formatVersion: 1`，以固定鍵序與一個末尾 LF 序列化，不含建置時間或機器路徑。
+
+| 相對網站根目錄路徑 | 內容與載入時機 |
+| --- | --- |
+| `coverage.json` | `counties`、`regions`；狀態由實際包算出。總覽載入，無須下載區域包。區域包含公告 ID／學年度／日期、門牌日期、里界版本、資料包相對路徑／SHA／格式／generation／大小。縣市附註讀取 `data/administration/county-notes.json`。 |
+| `boundaries/counties.json`、`boundaries/regions.json` | 簡化的縣市／鄉鎮市區界線與簡化政策；總覽載入。 |
+| `boundaries/villages.json` | 完整村里來源紀錄的簡化圖形，包含無名圖形；不屬總覽首次載入或搜尋必要資產。 |
+| `announcements/<id>.json` | `announcement`、`transcription`、`optionalSchools`、`schoolNotes`；隨區域包載入。可選陳述與附註保留學級、學校代碼、分校、列號、頁碼、原文及標籤。 |
+| `schools.json` | 全國教育部校級登錄，包含名錄原文、解析後的縣市／鄉鎮市、簡稱、`branchNames`、`site`、`completeness`；第一次搜尋載入。 |
+| `school-districts/<countyCode>.json` | 依學校所在縣市分檔；選定學校才載入。每校每學級包含 `rows`、完整性與 `unmappedLocalities`。 |
+| `villages.json` | 有名稱的村里代碼、名稱、所屬行政區與 `collected`；第一次搜尋載入。 |
+| `administration-exceptions.json` | 無名圖形的代碼、所屬行政區、原因與數量，供來源稽核。 |
+| `addresses.json` | `entries [{ countyCode, regionCode, kind, name, records }]`；`kind` 為 street／locality。第一次搜尋載入，供前綴比對。 |
+
+學校學區列保存 `regionCode`、`villageCode`、`villageName`、`neighborhood`、完整 `result`（不丟分支、條件、分校或來源）、整鄰 `positions`／`painted`，以及 `records { total, belonging, pending }`。三種 records 都是來源紀錄筆數；完整重複門牌照來源筆數計入。依門牌結果只計命中分支；待核對候選另計 pending，不算已屬於該校。依學生條件有確定分支含該校時算 belonging；只有待核對分支含該校時算 pending。
+
+完整性以「學校代碼＋學級」判定，與校址解析分開。狀態為 uncollected／unconfirmed／incomplete／complete；`label` 為規格中文，`reasons` 依決策表順序列出所有原因。只有其他可選陳述的學校使用特殊 optional／「全縣可自由轉入」。搜尋直接讀此摘要，不需下載學校學區分檔。分校維持本校代碼，以 `branchNames` 及判讀內的分校名稱表示。
+
+校址保留名錄完整地址。從縣市與鄉鎮市前綴解析所在區域，再對已收錄包的完整門牌鍵；村里文字只用於剝除名錄地址前綴，不拿名錄里別取代門牌登記。零個或多個門牌鍵均失敗；區域未收錄時 `site: null`。斗六原 19 所學區相關學校中 16 所有校址；全國名錄另有正心及維多利亞等私校校級，斗六共 19 筆校級登錄有座標，兩個數字的分母不同。
+
+地址索引讀取同版正規化輸入的 street／locality，不從合成門牌文字猜欄位。只有沒有街路段的列才用地名。建置先核對 gzip manifest，再逐鍵核對輸入與包的門牌鍵／來源筆數；另核對來源版本、區域身份、包 generation，以及重算公告判讀是否等於既有包。修改本區規則後須先重建該區；補寫外區規則不影響既有區域包。
+
+## 行政區來源與例外
+
+官方原始檔都在 repo 外 `~/.cache/taiwan-school-district-map/raw/`。URL、下載日期與 SHA-256 在 `data/administration/sources.json`；`input.json.gz` 及 `input-manifest.json` 是可離線重建資產的正規化快照。
+
+- 縣市：`COUNTY_MOI_1090820`，來源日期 2020-08-20。
+- 鄉鎮市區：`TOWN_MOI_1120317`，來源日期 2023-03-17。
+- 村里：`VILLAGE_NLSC_1151126`，來源日期 2026-11-26。
+- 三者下載日期均為 2026-12-11；來源日期按 ZIP 中的實際版本，不以下載日取代。
+- 快照包含 22 縣市、368 鄉鎮市區、7,986 筆村里圖形紀錄。206 筆英數代碼紀錄的來源村里名稱空白（S 171、I 12、P 19、R 4），具名紀錄為 7,780 筆。
+
+2026-12-11 協調者確認：無名圖形仍保留在來源快照及獨立界線資產，列入例外清單，原因固定為「來源無村里名稱」。搜尋索引只含 7,780 筆具名紀錄，不自造名稱；測試核銷具名與例外合計 7,986。縣市／鄉鎮圖形不因村里無名而移除任何部件。
+
+總覽圖形採 Douglas–Peucker，經緯度容差 0.002 度；小環逐次減半容差直到保留至少三個頂點，不刪除小島部件，座標保留小數七位。此簡化只供瀏覽，不取代區域包內的分析里界。擷取器直接讀 ZIP 成員，先驗 SHA，不解壓或執行下載內容；固定 gzip level 9、mtime 0、空 filename。
+
+```sh
+python3 -I scripts/extract-administration.py
+python3 -I scripts/extract-road-counts.py --check
+npm run test:administration:raw
+```
+
+缺少快取時擷取器列出下載 URL 與預期位置。原始來源測試單獨執行；一般測試不讀這些下載檔。
+
+## 預算與目前範圍
+
+每個資料包 gzip level 9 預算為 1,000,000,000 bytes。總覽資產報告只量測收錄清單與縣市／鄉鎮界線，不假裝已量到尚未實作的 HTML／JS／CSS，`fullPageVerified` 固定 false。完整首頁 500 KB、請求數與載入時機由後續網站票從瀏覽器請求紀錄驗證。
+
+地址索引的全國推估固定取戶政司 113 年路名資料：全國 35,224 筆、雲林 1,981 筆，原檔 SHA `508a4b45608cc6adb85d0d104aa06b0326fefdd1ce80595558eec9f0b33397a2`；來源與衍生筆數在 `data/road-counts/`。擷取命令可重現筆數。雲林未收錄滿全部行政區時，報告為 `requires-full-yunlin`、估算值為 null；第 04 票收錄滿全縣後自動用實際雲林地址索引 gzip bytes × 35,224 ÷ 1,981 檢查 1 MB 上限。
+
+目前斗六有 384 個街路段、9 個地名，地名門牌 1,173 筆；全部來源門牌 56,579 筆。雲林國中為「不完整：只列已收錄地區、公告尚未全部轉寫」，東和國中另有「有對不到村里的範圍」。斗六資料包的 SHA 與第 02 票正式基準不變。
+
+TGOS 線上圖磚與真實套疊仍待既定實機查驗，本票的離線建置及契約測試不代表該項通過。
