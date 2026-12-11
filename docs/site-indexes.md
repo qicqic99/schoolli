@@ -62,7 +62,7 @@ npm run test:administration:raw
 
 ## 預算與目前範圍
 
-每個資料包 gzip level 9 預算為 1,000,000,000 bytes。總覽資產報告只量測收錄清單與縣市／鄉鎮界線，不包含網站 HTML／JS／CSS，`fullPageVerified` 固定 false。完整首頁 500,000 bytes 預算、請求數與載入時機由 `npm run test:site`／`npm run test:yunlin` 從瀏覽器請求紀錄驗證；目前為 317,165 bytes。
+每個資料包 gzip level 9 預算為 1,000,000,000 bytes。總覽資產報告只量測收錄清單與縣市／鄉鎮界線，不包含網站 HTML／JS／CSS，`fullPageVerified` 固定 false。完整首頁 500,000 bytes 預算、請求數與載入時機由 `npm run test:site`／`npm run test:yunlin` 從瀏覽器請求紀錄驗證；目前為 320,755 bytes。
 
 地址索引的全國推估固定取戶政司 113 年路名資料：全國 35,224 筆、雲林 1,981 筆，原檔 SHA `508a4b45608cc6adb85d0d104aa06b0326fefdd1ce80595558eec9f0b33397a2`；來源與衍生筆數在 `data/road-counts/`。擷取命令可重現筆數。雲林未收錄滿全部行政區時，報告為 `requires-full-yunlin`、估算值為 null；第 04 票收錄滿全縣後自動用實際雲林地址索引 gzip bytes × 35,224 ÷ 1,981 檢查 1 MB 上限。
 
@@ -72,7 +72,7 @@ TGOS 線上圖磚與真實套疊仍待既定實機查驗，本票的離線建置
 
 ## 區域畫面的學校顯示資料
 
-公告摘要另外附 `schools`，取自同次建置的學校登錄，僅包含該公告各學級引用的學校。區域畫面據此呈現學校清單與校址圖層，仍不在進入區域時下載全國搜尋索引；完整 `schools.json`、`villages.json`、`addresses.json` 保持首次搜尋焦點／搜尋才載入，學校深連結仍可按代碼讀取登錄。選定學校後才讀其所在縣市的學區索引，跨區列不觸發其他區域包下載。此欄為衍生顯示資料，不改區域包或公告判讀。
+公告摘要另外附 `schools`，取自同次建置的學校登錄，僅包含該公告各學級引用的學校。區域畫面據此呈現學校清單與校址圖層，仍不在進入區域時下載全國搜尋索引；完整 `schools.json`、`villages.json`、`addresses.json` 保持首次搜尋焦點／搜尋才載入，學校深連結從公告摘要 schools 按代碼取得資料，不預載全國登錄。選定學校後才讀其所在縣市的學區索引，跨區列不觸發其他區域包下載。此欄為衍生顯示資料，不改區域包或公告判讀。
 
 ## 全縣校址與排除門牌契約
 
