@@ -7,8 +7,8 @@ function completeness(school, rules, packages) {
   for (const rule of rules)
     for (const entry of rule.entries) {
       if (entry.level !== school.level) continue;
-      const statements = entry.statements.filter((s) =>
-        s.schools.includes(school.code),
+      const statements = entry.statements.filter(
+        (s) => entry.schoolCode === school.code || s.schools.includes(school.code),
       );
       if (entry.schoolCode === school.code || statements.length)
         references.push({ rule, entry, statements });

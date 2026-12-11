@@ -720,3 +720,53 @@ test('duplicate announcement identities cannot overwrite a summary asset', async
     /duplicate announcement.*yunlin-115-20260119/,
   );
 });
+test('cross-county ownership remains a reference when a pending statement names no candidate school', async (t) => {
+  const options = await setup(t);
+  const { prepare, writeJson } = require('./site-indexes/fixtures.cjs');
+  const f = await prepare(
+    path.join(options.outputDir, 'empty-candidates'),
+    (f) => {
+      Object.assign(f.schools[0], {
+        countyCode: '99001',
+        regionCode: '99001010',
+        address: '外縣丙太平路1號',
+      });
+      for (const s of f.rules.entries[0].statements) {
+        s.schools = [];
+        s.crossCounty = { sourceText: '跨外縣；公告未列共用學校' };
+        s.condition = { kind: 'unknown', text: '公告未列共用學校' };
+        delete s.necessaryCondition;
+      }
+    },
+  );
+  const extra = structuredClone(
+    require('./fixtures/administration-extra.json'),
+  );
+  extra.counties.push({
+    code: '99001',
+    name: '外縣',
+    geometry: extra.counties[0].geometry,
+  });
+  extra.regions.push({
+    code: '99001010',
+    countyCode: '99001',
+    name: '丙',
+    geometry: extra.regions[0].geometry,
+  });
+  await require('../scripts/build-site-indexes.cjs').runBuild({
+    ...options,
+    regions: f.regions,
+    rulesPaths: [f.rulesPath],
+    schoolDirectoryPath: f.schoolDirectoryPath,
+    schoolDirectorySha256: f.schoolDirectorySha256,
+    allowSynthetic: true,
+    administrationExtraPath: writeJson(
+      path.join(options.outputDir, 'extra-empty.json'),
+      extra,
+    ),
+  });
+  const school = read(options.outputDir, 'schools.json').schools.find(
+    (s) => s.code === '990001',
+  );
+  assert.equal(school.completeness.label, '未確認');
+});
