@@ -1,3 +1,5 @@
+const { neighborhoodSet } = require('./neighborhood-set.cjs');
+const { scopeDefinition } = require('./scopes.cjs');
 const NOTE_TAGS = new Set([
   '總量管制', '實驗教育', '年級限定', '新生限定', '有效期間', '過渡規定', '歷史說明',
 ]);
@@ -92,21 +94,17 @@ function validateInventory(rules) {
     unmatchedFragments: [],
   };
 }
-function validateMirrors(all, region) {
+function validateMirrors(all, regionCode, neighborhoodsByVillage) {
   const { matches, key, schoolKey } = require('./resolve.cjs');
   const local = all.filter(
-    (s) => s.scope.regionCode === region.region.code && s.role === 'primary',
+    (s) => s.scope.regionCode === regionCode && s.role === 'primary',
   );
   const signature = (s) =>
     key({
       level: s.level,
-      units: Object.values(region.villages)
-        .flatMap((v) =>
-          v.neighborhoods
-            .filter((n) => matches(s, region.region.code, v.code, n.number))
-            .map((n) => v.code + '/' + n.number),
-        )
-        .sort(),
+      units: [...neighborhoodsByVillage].flatMap(([code, numbers]) => [...numbers]
+        .filter((number) => matches(s, regionCode, code, number))
+        .map((number) => code + '/' + number)).sort(),
       condition: s.condition || null,
       necessaryCondition: s.necessaryCondition || null,
       schools: schoolKey(s),
@@ -212,20 +210,8 @@ function validateStatements(rules, all, input) {
         )
           fail('invalid full address list');
       }
-    for (const range of [
-      ...(s.scope.neighborhoods || []),
-      ...(s.scope.exclude || []),
-    ]) {
-      const [a, b] = Array.isArray(range) ? range : [range, range];
-      if (
-        !Number.isSafeInteger(a) ||
-        !Number.isSafeInteger(b) ||
-        a <= 0 ||
-        b < a ||
-        (Array.isArray(range) && range.length !== 2)
-      )
-        fail('invalid neighborhood group');
-    }
+    try { neighborhoodSet(s.scope.neighborhoods, s.scope.exclude); }
+    catch (error) { fail(error.message); }
     for (const code of new Set([s.owner, ...s.schools])) {
       const school = rules.schoolDirectory.schools.find(
         (x) => x.code === code && x.level === s.level,
@@ -244,13 +230,9 @@ function validateStatements(rules, all, input) {
       continue;
     }
     if (!s.scope.regionCode) fail('scope requires regionCode');
-    if (
-      !['region', 'village', 'neighborhoods', 'local', 'unmapped'].includes(
-        s.scope.kind,
-      )
-    )
-      fail('invalid scope kind');
-    if (s.scope.kind === 'region' || s.scope.kind === 'unmapped') continue;
+    const definition = scopeDefinition(s.scope);
+    if (!definition) fail('invalid scope kind');
+    if (!definition.village) continue;
     const official = names.find(
       (v) =>
         v.villageCode === s.scope.villageCode &&
@@ -277,33 +259,14 @@ function validateStatements(rules, all, input) {
 function scopeOverlap(a, b) {
   if (a.villageCode && b.villageCode && a.villageCode !== b.villageCode)
     return false;
-  function intervals(scope) {
-    let parts = (scope.neighborhoods || [[1, Infinity]]).map((x) =>
-      Array.isArray(x) ? x : [x, x],
-    );
-    for (const value of scope.exclude || []) {
-      const [lo, hi] = Array.isArray(value) ? value : [value, value];
-      parts = parts.flatMap(([a, b]) =>
-        b < lo || a > hi
-          ? [[a, b]]
-          : [
-              ...(a < lo ? [[a, lo - 1]] : []),
-              ...(b > hi ? [[hi + 1, b]] : []),
-            ],
-      );
-    }
-    return parts;
-  }
-  return intervals(a).some(([lo, hi]) =>
-    intervals(b).some(([a, b]) => Math.max(lo, a) <= Math.min(hi, b)),
-  );
+  return neighborhoodSet(a.neighborhoods, a.exclude).overlaps(neighborhoodSet(b.neighborhoods, b.exclude));
 }
-function validateAddressDefinitions(all, region) {
+function validateAddressDefinitions(all, regionCode) {
   const { isAddressCondition, definitionsOverlap } = require('./address.cjs');
   const { rank, matches, schoolKey } = require('./resolve.cjs');
   const local = all.filter(
     (s) =>
-      s.scope.regionCode === region.region.code &&
+      s.scope.regionCode === regionCode &&
       s.role === 'primary' &&
       isAddressCondition(s.condition),
   );

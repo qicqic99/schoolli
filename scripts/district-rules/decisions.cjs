@@ -1,0 +1,176 @@
+const { createRulesReport } = require('./report.cjs');
+const { isAddressCondition, normalized } = require('./address.cjs');
+const { validateInventory, validateMirrors, validateStatements, validateAddressDefinitions } = require('./validate.cjs');
+const { matches, resolveDistrict, mergeStatements, key } = require('./resolve.cjs');
+const { isLocalScope } = require('./scopes.cjs');
+const { neighborhoodSet } = require('./neighborhood-set.cjs');
+const { compareIds, branchSources } = require('./results.cjs');
+const { buildAddressIndex } = require('./address-index.cjs');
+function buildDistricts(input, rules) {
+  const inventoryReport = validateInventory(rules);
+  const all = rules.entries.flatMap((entry) =>
+    entry.statements.map((statement) => ({
+      ...statement,
+      rowId: entry.rowId,
+      level: entry.level,
+      owner: entry.schoolCode,
+      ...(entry.branchName ? { branchName: entry.branchName } : {}),
+    })),
+  );
+  validateStatements(rules, all, input);
+  all.sort(compareIds);
+  for (const s of all) {
+    s.schools = [...s.schools].sort();
+    s.fragmentIds = [...s.fragmentIds].sort();
+  }
+  const { rowsByUnit, neighborhoodsByVillage } = buildAddressIndex(input);
+  validateMirrors(all, input.config.region.code, neighborhoodsByVillage);
+  validateAddressDefinitions(all, input.config.region.code);
+  const local = all.filter(
+    (s) => isLocalScope(s.scope, input.config.region.code),
+  );
+  const source = (s) => ({
+    announcementId: rules.announcement.id,
+    statementId: s.id,
+    rowId: s.rowId,
+    page: s.page,
+    sourceText: s.sourceText,
+  });
+  const unmappedLocalities = local
+    .filter((s) => s.scope.kind === 'unmapped')
+    .map((s) => ({ ...s, sources: [source(s)] }));
+  const districts = {},
+    addressDistricts = {};
+  const report = createRulesReport({ inventoryReport, unmappedLocalities, input, all, local, source });
+  for (const statement of local)
+    for (const number of neighborhoodSet(statement.scope.neighborhoods || []).expand())
+      if (!neighborhoodsByVillage.get(statement.scope.villageCode)?.has(number))
+        report.rulesWithoutAddresses.push({ statementId: statement.id, rowId: statement.rowId,
+          unit: statement.scope.villageCode + '/' + number });
+  for (const [villageCode, numbers] of neighborhoodsByVillage)
+    for (const number of numbers) {
+      const unit = (districts[villageCode + '/' + number] = {});
+      for (const level of ['primary', 'junior']) {
+        const statements = local.filter(
+          (s) =>
+            s.role === 'primary' &&
+            s.level === level &&
+            matches(s, input.config.region.code, villageCode, number),
+        );
+        if (!statements.length)
+          throw new Error(`${villageCode}/${number} ${level}: 公告未載明`);
+        const unitKey = villageCode + '/' + number;
+        for (const s of statements)
+          for (const c of [s.condition, s.necessaryCondition]) {
+            if (
+              isAddressCondition(c) &&
+              c.street !== undefined &&
+              !(rowsByUnit.get(unitKey) || []).some(
+                (row) => normalized(row.street) === normalized(c.street),
+              )
+            )
+              throw new Error(
+                `row ${s.rowId}: 街路段 ${c.street} 在 ${unitKey} 的門牌中不存在`,
+              );
+          }
+        if (
+          statements.some(
+            (s) => isAddressCondition(s.condition) || s.necessaryCondition,
+          )
+        ) {
+          const branches = new Map(),
+            definitions = new Map();
+          for (const s of statements.filter((s) =>
+            isAddressCondition(s.condition),
+          )) {
+            const k = key({
+              condition: s.condition,
+              schools: [...s.schools].sort(),
+            });
+            if (!definitions.has(k)) definitions.set(k, []);
+            definitions.get(k).push(s);
+          }
+          for (const group of definitions.values()) {
+            const id = group
+              .map((s) => s.id)
+              .sort()
+              .join('+');
+            branches.set(id, {
+              id,
+              condition: group[0].condition,
+              result: mergeStatements(group, source),
+            });
+          }
+          for (const row of rowsByUnit.get(unitKey) || []) {
+            const result = resolveDistrict(statements, { source, report, unit: unitKey, row });
+            const ids = result.sources.map((s) => s.statementId).sort();
+            const id = ids.join('+') || 'unmentioned';
+            if (!branches.has(id))
+              branches.set(id, {
+                id,
+                condition: statements.find(
+                  (s) => ids.includes(s.id) && isAddressCondition(s.condition),
+                )?.condition || { kind: 'otherwise' },
+                result,
+              });
+            (addressDistricts[row.key] ??= {})[level] = id;
+            const hit = statements.filter(
+              (s) => ids.includes(s.id) && isAddressCondition(s.condition),
+            );
+            if (!hit.length && result.kind !== 'pending')
+              report.fallbackRecords[level]++;
+            if (result.kind === 'pending') report.pendingRecords[level]++;
+            for (const s of hit) {
+              let count = report.branchRecords.find(
+                (x) => x.statementId === s.id,
+              );
+              if (!count)
+                report.branchRecords.push(
+                  (count = {
+                    statementId: s.id,
+                    rowId: s.rowId,
+                    level,
+                    records: 0,
+                  }),
+                );
+              count.records++;
+            }
+          }
+          const list = [...branches.values()].sort(compareIds);
+          unit[level] = {
+            kind: 'byAddress',
+            schools: [...new Set(list.flatMap((b) => b.result.schools))].sort(),
+            label: list.map((b) => b.result.label).join('；'),
+            branches: list,
+            sources: branchSources(list),
+          };
+        } else {
+          unit[level] = resolveDistrict(statements, { source, report, unit: unitKey });
+          if (unit[level].kind === 'pending')
+            report.pendingRecords[level] += (
+              rowsByUnit.get(unitKey) || []
+            ).length;
+        }
+      }
+    }
+  for (const name of [
+    'sameSchoolRefinements',
+    'crossSchoolOverrides',
+    'addressConditionFailures',
+  ])
+    report[name] = [
+      ...new Map(report[name].map((x) => [JSON.stringify(x), x])).values(),
+    ];
+  for (const s of all.filter((s) => s.scope.regionCode === input.config.region.code))
+    for (const o of s.overrides || []) {
+      if (
+        !report.crossSchoolOverrides.some(
+          (x) =>
+            x.statementId === s.id && x.replacedStatementId === o.statementId,
+        )
+      )
+        throw new Error(`row ${s.rowId}: 未使用的取代 ${o.statementId}`);
+    }
+  return { districts, addressDistricts, unmappedLocalities, local, report };
+}
+module.exports = { buildDistricts };
