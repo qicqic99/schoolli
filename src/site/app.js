@@ -82,8 +82,9 @@ async function renderPage(sequence) {
       if (a.academicYear < academicYear) app.append(element('p', '公告學年度已過期，請向主管機關確認最新公告', { role: 'status' }));
     }
     app.append(element('p', `門牌資料 ${data.sources.addresses.date}`));
-    app.append(...regionControls(data, params, changeRegion), searchForm('', true), searchForm(params.get('q') || '', false, true));
-    const view = regionView(data, summaries, params, changeRegion, invalid ? undefined : selectedSchool, invalid ? undefined : schoolIndex);
+    const controls = regionControls(data, params, changeRegion);
+    const forms = [searchForm('', true), searchForm(params.get('q') || '', false, true)];
+    const view = regionView(data, summaries, params, changeRegion, invalid ? undefined : selectedSchool, invalid ? undefined : schoolIndex, controls, forms);
     app.append(view); disposeRegion = view.dispose;
     if (selectedSchool && !invalid) app.append(element('p', `選定學校：${selectedSchool.shortName}`), element('p', '學校資料已載入'));
   } else if (pathname === '/search') {
@@ -112,12 +113,26 @@ function showError(parent, error, retry) {
   button.onclick = retry;
   parent.replaceChildren(element('p', error.message, { role: 'alert' }), button);
 }
-function changeRegion(patch) { updateRoute(patch, render); }
+function changeRegion(patch) {
+  const active = document.activeElement;
+  const focus = active?.dataset.regionFocus ? {
+    key: active.dataset.regionFocus,
+    scope: active.closest('[aria-label]') === active ? active.parentElement.closest('[aria-label]')?.getAttribute('aria-label') : active.closest('[aria-label]')?.getAttribute('aria-label'),
+  } : null;
+  updateRoute(patch, () => render(focus));
+}
 let navigation = 0, disposeRegion;
-async function render() {
+async function render(focus = null) {
   disposeRegion?.(); disposeRegion = null;
   const sequence = ++navigation;
-  try { await renderPage(sequence); }
+  try {
+    await renderPage(sequence);
+    if (sequence === navigation && focus?.key) {
+      const candidates = [...app.querySelectorAll('[data-region-focus]')].filter(node => node.dataset.regionFocus === focus.key);
+      const target = candidates.find(node => node.parentElement.closest('[aria-label]')?.getAttribute('aria-label') === focus.scope) || candidates[0] || app.querySelector('[role=tab][aria-selected=true]');
+      target?.focus();
+    }
+  }
   catch (error) { if (sequence === navigation) showError(app, error, render); }
 }
 addEventListener('hashchange', render);

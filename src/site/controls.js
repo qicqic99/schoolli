@@ -6,7 +6,7 @@ export function element(tag, text, attrs = {}) {
   return node;
 }
 function select(label, key, choices, params, update) {
-  const control = element('select', '', { 'aria-label': label });
+  const control = element('select', '', { 'aria-label': label, 'data-region-focus': key });
   for (const [value, text] of choices) control.add(new Option(text, value));
   control.value = params.get(key) ?? defaultValue(key);
   control.onchange = () => update({ [key]: control.value });
@@ -23,8 +23,17 @@ export function overviewControls(params, update) {
 export function regionControls(data, params, update) {
   const tabs = element('nav', '', { role: 'tablist', 'aria-label': '查詢角度' });
   for (const [value, label] of [['school', '學校'], ['address', '門牌'], ['area', '里鄰'], ['audit', '核對']]) {
-    const tab = element('button', label, { type: 'button', role: 'tab', 'aria-selected': String((params.get('lens') || 'school') === value) });
+    const tab = element('button', label, { type: 'button', role: 'tab', id: 'region-lens-' + value, 'aria-controls': 'region-panel', 'aria-label': label, 'data-region-focus': 'tab-' + value, tabindex: (params.get('lens') || 'school') === value ? '0' : '-1', 'aria-selected': String((params.get('lens') || 'school') === value) });
     tab.onclick = () => update({ lens: value });
+    tab.onkeydown = event => {
+      const buttons = [...tabs.children];
+      const index = buttons.indexOf(tab);
+      const next = { ArrowRight: (index + 1) % 4, ArrowLeft: (index + 3) % 4, Home: 0, End: 3 }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      buttons[next].focus();
+      buttons[next].click();
+    };
     tabs.append(tab);
   }
   const village = select('村里', 'v', [['', '全部村里'], ...Object.values(data.villages).map(v => [v.code, v.name])], params, change => update({ ...change, n: null }));
@@ -37,7 +46,7 @@ export function regionControls(data, params, update) {
   const active = new Set((params.get('layers') ?? defaultValue('layers')).split(','));
   const choices = [['area', '推估色塊'], ['dots', '門牌點'], ['marks', '核對標記'], ['pins', '校址'], ['use', 'TGOS 底圖']];
   for (const [key, label] of choices) {
-    const control = element('input', '', { type: 'checkbox' });
+    const control = element('input', '', { type: 'checkbox', 'data-region-focus': 'layer-' + key });
     control.checked = active.has(key);
     control.onchange = () => {
       if (control.checked) active.add(key); else active.delete(key);

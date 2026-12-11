@@ -1,9 +1,22 @@
+/* Shared color roles for the region, overview and search views. */
 :root {
+  --plate-blue: #1c4e8f;
+  --plate-deep: #143a6c;
+  --ink: #0f2340;
+  --panel: #f4f6f9;
+  --line: #d8dee7;
+  --selected: #f0b323;
+  --plate-tint: #eaf1fb;
+  --muted: #52627a;
+  --warning-ink: #8a3508;
+  --warning-bg: #fff0df;
   font:
-    15px/1.5 system-ui,
+    15px/1.5 'Noto Sans TC',
+    system-ui,
     sans-serif;
-  color: #243f33;
-  background: #f4f6f1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--panel);
 }
 body {
   margin: 0;
@@ -24,9 +37,9 @@ a {
   cursor: pointer;
 }
 button {
-  color: #243f33;
+  color: var(--ink);
   background: #fff;
-  border: 1px solid #aab6a8;
+  border: 1px solid var(--line);
   border-radius: 5px;
 }
 fieldset {
@@ -36,7 +49,7 @@ section[role='region'] {
   background: #fff;
   padding: 1rem;
   margin: 1rem 0;
-  border: 1px solid #aab6a8;
+  border: 1px solid var(--line);
   border-radius: 8px;
 }
 table {
@@ -48,12 +61,12 @@ th,
 td {
   text-align: left;
   padding: 0.4rem;
-  border-bottom: 1px solid #d4ddd2;
+  border-bottom: 1px solid var(--line);
 }
 .map-stage {
   position: relative;
   max-width: 1100px;
-  background: #edf1e9;
+  background: var(--panel);
 }
 .map-stage canvas {
   width: 100%;
@@ -76,13 +89,68 @@ td {
   display: block;
 }
 .versions {
-  color: #526457;
+  color: var(--muted);
   font-size: 0.9rem;
 }
-[role='tab'][aria-selected='true'] {
-  background: #243f33;
-  color: #fff;
+[aria-selected='true'],
+button[aria-pressed='true'] {
+  background: var(--selected);
+  color: var(--ink);
+  font-weight: 700;
 }
+[role='tab'][aria-selected='true']::before,
+button[aria-pressed='true']::before {
+  content: '✓ ';
+}
+:focus-visible {
+  outline: 3px solid var(--plate-blue);
+  outline-offset: 3px;
+}
+a {
+  color: var(--plate-blue);
+}
+button[type='submit'],
+.primary-action {
+  background: var(--plate-blue);
+  border-color: var(--plate-blue);
+  color: white;
+}
+nav[role='tablist'] {
+  background: var(--plate-deep);
+  padding: 0.4rem;
+  border-radius: 8px;
+}
+input,
+select {
+  color: var(--ink);
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+input[type='checkbox'] {
+  accent-color: var(--plate-blue);
+}
+summary {
+  cursor: pointer;
+}
+fieldset {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+th {
+  background: var(--panel);
+}
+header {
+  background: var(--plate-blue);
+  color: white;
+}
+header a {
+  color: white;
+}
+header :focus-visible {
+  outline-color: white;
+}
+
 .region-workspace {
   display: grid;
   grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
@@ -128,7 +196,7 @@ header {
   align-items: center;
   gap: 1rem;
   padding: 0.6rem 1rem;
-  border-bottom: 1px solid #d4ddd2;
+  border-bottom: 1px solid var(--line);
 }
 header h1 {
   font-size: 1.35rem;
@@ -147,4 +215,186 @@ main > form {
 }
 main > fieldset {
   padding: 0.25rem 0.5rem;
+}
+
+.doorplate {
+  background-color: var(--plate-blue);
+  color: white;
+  background-image:
+    radial-gradient(circle at 10px 10px, white 2px, transparent 3px),
+    radial-gradient(
+      circle at calc(100% - 10px) 10px,
+      white 2px,
+      transparent 3px
+    ),
+    radial-gradient(
+      circle at 10px calc(100% - 10px),
+      white 2px,
+      transparent 3px
+    ),
+    radial-gradient(
+      circle at calc(100% - 10px) calc(100% - 10px),
+      white 2px,
+      transparent 3px
+    );
+  border: 3px double white;
+  box-shadow: 0 0 0 2px var(--plate-blue);
+  border-radius: 9px;
+  padding: 12px 28px;
+  margin: 8px 2px 16px;
+  text-align: center;
+  max-width: 32rem;
+}
+.doorplate-neighborhood {
+  border-bottom: 1px solid white;
+  padding-bottom: 6px;
+}
+.doorplate h3 {
+  font-size: 1.5rem;
+  margin: 6px 0 0;
+}
+.district-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.6rem;
+  margin-top: 0.6rem;
+}
+.district-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.district-swatch {
+  display: inline-block;
+  width: 28px;
+  height: 18px;
+  border: 1px solid var(--muted);
+  border-radius: 3px;
+}
+.district-badge {
+  display: inline-block;
+  background: var(--plate-tint);
+  color: var(--plate-deep);
+  border-radius: 4px;
+  padding: 0.1rem 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.district-free::before {
+  content: '▧ ';
+}
+.district-byAddress::before {
+  content: '⌂ ';
+}
+.district-byStudent::before {
+  content: '☰ ';
+}
+.district-pending {
+  color: var(--warning-ink);
+  background: var(--warning-bg);
+}
+.district-pending::before {
+  content: '? ';
+}
+.map-condition {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+tr[aria-selected='true'] td:first-child::before {
+  content: '✓ ';
+  font-weight: 700;
+}
+.data-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin: 0.5rem 0;
+  color: var(--muted);
+}
+.data-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.official-boundary::before,
+.estimated-boundary::before {
+  content: '';
+  width: 24px;
+  border-top: 2px solid var(--plate-deep);
+}
+.estimated-boundary::before {
+  border-top-style: dashed;
+  border-color: var(--muted);
+}
+.registered-point::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--plate-blue);
+}
+.region-query-controls {
+  margin-bottom: 0.75rem;
+}
+.region-query-controls form {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0.5rem 0;
+}
+.region-query-controls form input {
+  width: 0;
+  min-width: 7rem;
+  flex: 1;
+}
+.region-query-controls form [role='status'] {
+  width: 100%;
+  font-size: 0.85rem;
+}
+.region-query-controls > label {
+  display: inline-flex;
+  align-items: center;
+}
+.region-query-controls nav {
+  display: flex;
+}
+.region-query-controls [role='tab'] {
+  flex: 1;
+  padding: 0.4rem;
+}
+.map-options {
+  position: absolute;
+  inset: 10px 10px auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 1rem;
+  pointer-events: none;
+}
+.map-options > * {
+  pointer-events: auto;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 2px 5px #0f234015;
+  padding: 0.3rem 0.5rem;
+  margin: 0;
+}
+.map-options fieldset {
+  display: grid;
+  font-size: 0.9rem;
+}
+.region-sidebar [aria-label='學校卡'] h3 {
+  margin-top: 0;
+}
+.region-sidebar .doorplate h3 {
+  margin: 6px 0 0;
+}
+.region-map-area .map-stage {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
 }

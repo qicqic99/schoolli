@@ -1,16 +1,12 @@
+import { districtKinds, districtLegend } from './district-style.js';
+import { doorplate } from './doorplate.js';
 import { regionMap, schoolColor } from './region-map.js';
 import { element } from './controls.js';
 const levels = [
   ['primary', '國小'],
   ['junior', '國中'],
 ];
-const kinds = {
-  single: '一般',
-  free: '自由學區',
-  pending: '待核對',
-  byAddress: '依門牌判定',
-  byStudent: '依學生條件分校',
-};
+const kinds = districtKinds;
 const rowCache = new WeakMap();
 const number = (value) => value.toLocaleString('zh-TW');
 function normalize(value) {
@@ -22,7 +18,10 @@ function normalize(value) {
     .replaceAll('路ㄧ段', '路一段');
 }
 function button(text, action) {
-  const node = element('button', text, { type: 'button' });
+  const node = element('button', text, {
+    type: 'button',
+    'data-region-focus': text,
+  });
   node.onclick = action;
   return node;
 }
@@ -60,9 +59,14 @@ function addressResult(data, row, level) {
 }
 function resultView(result) {
   const node = element('div');
-  node.append(
-    element('p', `${kinds[result.kind]} · ${result.label || '公告未載明'}`),
+  const heading = element('p');
+  heading.append(
+    element('span', kinds[result.kind], {
+      class: `district-badge district-${result.kind}`,
+    }),
+    document.createTextNode(` · ${result.label || '公告未載明'}`),
   );
+  node.append(heading);
   for (const branch of result.branches || []) {
     node.append(
       element(
@@ -88,6 +92,8 @@ export function regionView(
   update,
   selectedSchool,
   schoolIndex,
+  controls = [],
+  forms = [],
 ) {
   const root = element('section', '', { 'aria-label': '區域查詢' });
   const rows = addressRows(data);
@@ -125,6 +131,7 @@ export function regionView(
     (row, level) => addressResult(data, row, level),
     update,
   );
+  map.node.append(districtLegend());
   root.append(map.node);
   root.dispose = map.dispose;
   const scope = element('div', '', {
@@ -174,9 +181,20 @@ export function regionView(
       'p',
       params.get('color') === 'nei'
         ? '鄰別著色：同鄰同色'
-        : `${params.get('color') === 'junior' ? '國中' : '國小'}學區著色 · 自由學區與待核對以斜紋表示`,
+        : `${params.get('color') === 'junior' ? '國中' : '國小'}學區著色 · 自由學區為斜紋，依學生條件為水平條紋，待核對加灰色條紋`,
     ),
   );
+  const conditionLabels = new Set();
+  const colorLevel = params.get('color') === 'junior' ? 'junior' : 'primary';
+  for (const row of matches) {
+    const result = addressResult(data, row, colorLevel);
+    if (result.kind === 'byStudent' || result.kind === 'pending')
+      conditionLabels.add(
+        `${kinds[result.kind]}：${conditions(result) || result.label || '公告未載明'}`,
+      );
+  }
+  for (const label of conditionLabels)
+    map.node.append(element('p', label, { class: 'map-condition' }));
   if (params.get('color') !== 'nei') {
     const level = params.get('color') || 'primary',
       legend = element('div', '', {
@@ -187,6 +205,8 @@ export function regionView(
       (s) => s.level === level && data.schoolCodes.includes(s.code),
     )) {
       const choice = button(s.shortName, () => update({ school: s.code }));
+      choice.setAttribute('aria-label', s.shortName);
+      choice.setAttribute('aria-pressed', String(s.code === school?.code));
       choice.style.borderLeft = `8px solid ${schoolColor(s.code)}`;
       legend.append(choice);
     }
@@ -201,6 +221,8 @@ export function regionView(
       update({ school: s.code, color: s.level }),
     );
     choice.className = 'school-choice';
+    choice.setAttribute('aria-label', s.shortName);
+    choice.setAttribute('aria-pressed', String(s.code === school?.code));
     schoolList.append(choice);
   }
   const optionalList = element('details');
@@ -223,7 +245,15 @@ export function regionView(
       role: 'region',
       'aria-label': '學校卡',
     });
-    card.append(element('h3', school.shortName), element('p', school.address));
+    card.append(element('h3', school.shortName));
+    if (school.site?.address && school.site.villageName)
+      card.append(
+        doorplate(
+          `${school.site.villageName}第 ${school.site.neighborhood} 鄰`,
+          school.site.address,
+        ),
+      );
+    card.append(element('p', school.address));
     if (school.siteStatus?.status === 'unmatched')
       card.append(
         element('p', `校址未對應：${school.siteStatus.reason || ''}`),
@@ -371,7 +401,16 @@ export function regionView(
     head.append(element('th', label));
   ledger.append(head);
   for (const row of ledgerRows) {
-    const tr = element('tr');
+    const [focusVillage, focusNumbers = ''] = (params.get('focus') || '').split(
+      ':',
+    );
+    const tr = element('tr', '', {
+      'aria-selected': String(
+        row.regionCode === data.region.code &&
+          row.villageCode === focusVillage &&
+          focusNumbers.split(',').includes(String(row.neighborhood)),
+      ),
+    });
     const result = ledgerResult(data, schoolIndex, row, ledgerLevel);
     for (const value of [
       row.regionCode,
@@ -419,12 +458,20 @@ export function regionView(
     ),
   );
   const list = element('div', '', { 'aria-label': '門牌清單' });
-  for (const row of matches.slice(0, 100))
-    list.append(
-      button(`${data.villages[row.villageCode].name} ${row.address}`, () =>
-        update({ site: row.site, addr: row.address, focus: null }),
+  for (const row of matches.slice(0, 100)) {
+    const candidate = button(
+      `${data.villages[row.villageCode].name} ${row.address}`,
+      () => update({ site: row.site, addr: row.address, focus: null }),
+    );
+    candidate.setAttribute('aria-label', candidate.textContent);
+    candidate.setAttribute(
+      'aria-pressed',
+      String(
+        row.site === params.get('site') && row.address === params.get('addr'),
       ),
     );
+    list.append(candidate);
+  }
   if (!matches.length) list.append(element('p', '查無已收錄的門牌'));
   if (matches.length > 100)
     list.append(
@@ -445,7 +492,10 @@ export function regionView(
       'aria-label': '門牌答案',
     });
     card.append(
-      element('h3', selected.address),
+      doorplate(
+        `${data.villages[selected.villageCode].name}第 ${selected.neighborhood} 鄰`,
+        selected.address,
+      ),
       element(
         'p',
         `門牌登記：${data.villages[selected.villageCode].name}第 ${selected.neighborhood} 鄰`,
@@ -453,6 +503,16 @@ export function regionView(
     );
     for (const [level, label] of levels) {
       const result = addressResult(data, selected, level);
+      if (
+        data.districts[`${selected.villageCode}/${selected.neighborhood}`][
+          level
+        ].kind === 'byAddress'
+      )
+        card.append(
+          element('p', `${label}依門牌判定`, {
+            class: 'district-badge district-byAddress',
+          }),
+        );
       card.append(
         element('h4', label),
         resultView(result),
@@ -503,6 +563,7 @@ export function regionView(
           `${data.villages[row.villageCode].name} ${row.address} · 第 ${row.neighborhood} 鄰 · ${levels.map(([level, label]) => label + ' ' + addressResult(data, row, level).label).join(' · ')}`,
           () => update({ site: row.site, addr: row.address, focus: null }),
         );
+        b.setAttribute('aria-label', b.textContent);
         b.setAttribute(
           'aria-pressed',
           String(
@@ -525,11 +586,11 @@ export function regionView(
       'aria-label': '選取資訊',
     });
     card.append(
-      element(
-        'h3',
+      doorplate(
         `推估鄰別：${data.villages[code].name} ${list.split(',').join('、')} 鄰`,
+        '推估鄰界，非官方界線',
+        '推估鄰別',
       ),
-      element('p', '推估鄰界，非官方界線'),
     );
     for (const n of list.split(','))
       for (const [level, label] of levels) {
@@ -545,7 +606,37 @@ export function regionView(
   const audit = auditView(data, rows, update);
   const workspace = element('div', '', { class: 'region-workspace' });
   const sidebar = element('aside', '', { class: 'region-sidebar' });
-  const mapArea = element('div', '', { class: 'region-map-area' });
+  const mapArea = element('div', '', {
+    class: 'region-map-area',
+    role: 'tabpanel',
+    id: 'region-panel',
+    'aria-labelledby': 'region-lens-' + (params.get('lens') || 'school'),
+  });
+  const [
+    tabs,
+    villageControl,
+    neighborhoodControl,
+    colorControl,
+    ledgerControl,
+    auditControl,
+    layersControl,
+  ] = controls;
+  if (tabs) {
+    const queryControls = element('div', '', {
+      class: 'region-query-controls',
+    });
+    queryControls.append(
+      tabs,
+      ...forms,
+      villageControl,
+      neighborhoodControl,
+      auditControl,
+    );
+    sidebar.append(queryControls);
+    const mapOptions = element('div', '', { class: 'map-options' });
+    mapOptions.append(colorControl, layersControl);
+    map.node.querySelector('.map-stage').append(mapOptions);
+  }
   const schoolCard = root.querySelector('[aria-label="學校卡"]');
   const answer = root.querySelector('[aria-label="門牌答案"]');
   const selection = root.querySelector('[aria-label="選取資訊"]');
@@ -565,6 +656,7 @@ export function regionView(
   workspace.append(sidebar, mapArea);
   root.insertBefore(workspace, ledger);
   root.insertBefore(element('h3', '學區里鄰一覽表'), ledger);
+  if (ledgerControl) root.insertBefore(ledgerControl, ledger);
   root.insertBefore(
     element(
       'p',

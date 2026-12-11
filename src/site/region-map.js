@@ -1,37 +1,19 @@
 import { element } from './controls.js';
 import { defaultValue } from './route.js';
+import { schoolColor, districtColors } from './district-style.js';
+export { schoolColor } from './district-style.js';
 const geometryCache = new WeakMap();
-const palette = [
-  '#cf715f',
-  '#39a49b',
-  '#a392da',
-  '#d9b157',
-  '#6c9eca',
-  '#bd86ab',
-  '#95b361',
-  '#689d82',
-  '#d09461',
-  '#929ac5',
-  '#b89b62',
-  '#77b6cf',
-  '#cd778c',
-  '#8b9f61',
-  '#b18bbb',
-  '#63a899',
-  '#df9978',
-  '#819dc2',
-  '#b1b65f',
-  '#bd8c77',
-  '#a59bce',
+const neighborhoodPalette = [
+  '#83acc7',
+  '#81b4a4',
+  '#b49ac7',
+  '#c993a4',
+  '#a9b880',
+  '#9ca9cc',
+  '#c4a48f',
 ];
 let previousView,
   tgosFailed = false;
-export function schoolColor(key) {
-  let hash = 0;
-  for (const letter of String(key))
-    hash = (hash * 31 + letter.charCodeAt(0)) >>> 0;
-  return palette[hash % palette.length];
-}
 function polygonPath(rings) {
   const path = new Path2D();
   for (const ring of rings) {
@@ -87,11 +69,17 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
     height: '520',
   });
   stage.append(canvas);
-  node.append(
-    element('p', '官方里界：實線 · 門牌登記：圓點 · 推估鄰界，非官方界線'),
-    status,
-    stage,
+  const levels = element('div', '', {
+    role: 'group',
+    'aria-label': '資料等級圖例',
+    class: 'data-legend',
+  });
+  levels.append(
+    element('span', '官方里界', { class: 'official-boundary' }),
+    element('span', '門牌登記', { class: 'registered-point' }),
+    element('span', '推估鄰界，非官方界線', { class: 'estimated-boundary' }),
   );
+  node.append(stage, levels, status);
   const context = canvas.getContext('2d'),
     width = 900,
     height = 520;
@@ -190,15 +178,13 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
   }
   const patterns = new Map();
   function fill(result) {
-    const colors = result.schools.map(schoolColor);
-    if (result.kind === 'pending' || !colors.length) colors.push('#9ba49d');
-    if (result.kind === 'pending' && colors.length === 1)
-      colors.push('#edf1e9');
+    const colors = districtColors(result, params.get('school'));
     if (colors.length === 1) return colors[0];
-    const key = colors.join('|');
+    const rotation = result.kind === 'byStudent' ? 90 : 45;
+    const key = rotation + ':' + colors.join('|');
     if (patterns.has(key)) {
       const pattern = patterns.get(key);
-      pattern.setTransform(context.getTransform().inverse().rotate(45));
+      pattern.setTransform(context.getTransform().inverse().rotate(rotation));
       return pattern;
     }
     const tile = document.createElement('canvas');
@@ -209,7 +195,7 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
       c.fillRect(i * 6, 0, 6, tile.height);
     });
     const pattern = context.createPattern(tile, 'repeat');
-    pattern.setTransform(context.getTransform().inverse().rotate(45));
+    pattern.setTransform(context.getTransform().inverse().rotate(rotation));
     patterns.set(key, pattern);
     return pattern;
   }
@@ -244,18 +230,24 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
             members[0],
             mode === 'junior' ? 'junior' : 'primary',
           );
-          const mixed = Object.keys(cell.registration.addresses).some(
+          const decisions = Object.keys(cell.registration.addresses).map(
             (key) =>
               resultFor(
                 { ...members[0], key },
                 mode === 'junior' ? 'junior' : 'primary',
-              ).label !== result.label,
+              ),
           );
+          const mixed = decisions.some(
+            (decision) => decision.label !== result.label,
+          );
+          const mixedSchools = [
+            ...new Set(decisions.flatMap((decision) => decision.schools)),
+          ];
           context.fillStyle =
             mode === 'nei'
-              ? schoolColor(cell.n)
+              ? neighborhoodPalette[cell.n % neighborhoodPalette.length]
               : fill(
-                  mixed ? { kind: 'pending', schools: result.schools } : result,
+                  mixed ? { kind: 'pending', schools: mixedSchools } : result,
                 );
           context.globalAlpha = 0.55;
           context.fill(cell.path);
@@ -267,12 +259,12 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
             focusVillage === village.code &&
             focusNumbers.split(',').includes(String(cell.n))
           ) {
-            context.fillStyle = 'rgba(23,43,36,.3)';
+            context.fillStyle = 'rgba(15,35,64,.2)';
             context.fill(cell.path);
           }
-          if (scale < 7) {
+          {
             context.lineWidth = scale;
-            context.strokeStyle = '#fff';
+            context.strokeStyle = '#52627a';
             context.setLineDash([scale * 5, scale * 3]);
             for (const edge of cell.registration.edges || []) {
               context.beginPath();
@@ -284,7 +276,7 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
           }
         }
       context.restore();
-      context.strokeStyle = '#40584b';
+      context.strokeStyle = '#143a6c';
       context.lineWidth = scale * 1.2;
       context.stroke(outline);
     }
@@ -295,7 +287,7 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
         const [x, y] = screen(p.xy);
         if (x < 0 || x > width || y < 0 || y > height) continue;
         if (layers.has('dots')) {
-          context.fillStyle = '#29483a';
+          context.fillStyle = '#1c4e8f';
           context.beginPath();
           context.arc(
             x,
@@ -325,11 +317,11 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
         const [x, y] = screen([school.site.x, school.site.y]);
         context.fillStyle = schoolColor(school.code);
         context.fillRect(x - 5, y - 5, 10, 10);
-        context.fillStyle = '#172b24';
-        context.font = '12px sans-serif';
+        context.fillStyle = '#0f2340';
+        context.font = '12px "Noto Sans TC", system-ui, sans-serif';
         context.fillText(school.shortName, x + 7, y + 3);
       }
-    context.font = '600 12px sans-serif';
+    context.font = '600 12px "Noto Sans TC", system-ui, sans-serif';
     context.textAlign = 'center';
     const placed = [];
     for (const { village } of paths(data).values()) {
@@ -337,7 +329,7 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
         params.get('v') === village.code && layers.has('area')
           ? Object.entries(village.labels).map(([n, position]) => [
               position,
-              n + '鄰',
+              n + '鄰 · 推估',
             ])
           : [
               [
@@ -362,7 +354,7 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
         context.lineWidth = 3;
         context.strokeStyle = '#fff';
         context.strokeText(label, x, y);
-        context.fillStyle = '#243f33';
+        context.fillStyle = '#0f2340';
         context.fillText(label, x, y);
       }
     }
@@ -370,7 +362,7 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
       const [x, y] = screen(
         params.get('site').split('~')[0].split('_').map(Number),
       );
-      context.strokeStyle = '#172b24';
+      context.strokeStyle = '#0f2340';
       context.lineWidth = 3;
       context.beginPath();
       context.arc(x, y, 10, 0, Math.PI * 2);
@@ -541,6 +533,8 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
     bounds = previousView.bounds;
     paint();
   } else fitPoints(scopePoints());
+  // Repaint canvas labels after the stylesheet's on-demand font slices settle.
+  document.fonts.ready.then(paint);
   if (layers.has('use') && !tgosFailed) {
     frame = element('iframe', '', {
       title: 'TGOS 街道底圖',
