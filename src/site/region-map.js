@@ -256,8 +256,10 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
             focus?.villageCode === village.code &&
             focus.neighborhoods.includes(String(cell.n))
           ) {
-            context.fillStyle = 'rgba(15,35,64,.2)';
+            context.fillStyle = colors['ink'];
+            context.globalAlpha = 0.2;
             context.fill(cell.path);
+            context.globalAlpha = 1;
           }
           {
             context.lineWidth = scale;
