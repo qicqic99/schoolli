@@ -1,0 +1,101 @@
+/* Mobile uses the same query state and data roles as the desktop views. */
+.mobile-search-angles { display: none; }
+@media (max-width: 860px) {
+  *, *::before, *::after { box-sizing: border-box; }
+  body { overflow-wrap: anywhere; }
+  header, body.is-overview > header { flex-wrap: wrap; gap: 8px; padding: 10px 12px; }
+  header h1, body.is-overview > header h1 { font-size: 17px; }
+  header > a, body.is-overview > header > a { margin-left: auto; order: 0; display: inline-flex; align-items: center; }
+  #national-search, body.is-overview #national-search { width: 100%; flex-basis: 100%; max-width: none; }
+  .national-search, body.is-overview .national-search { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0; background: transparent; }
+  .national-search label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .national-search input, body.is-overview .national-search input { flex: 1; min-width: 0; width: 0; margin: 0; }
+  .national-search button { flex-shrink: 0; margin: 0; }
+  .national-search [role=status], body.is-overview .national-search [role=status] { position: static; width: 100%; color: white; background: transparent; padding: 0; }
+  .national-search [role=status]:empty { display: none; }
+  main { padding: 12px; }
+  button, input:not([type=checkbox]), select, summary, a { min-height: 44px; min-width: 44px; }
+  button, select { max-width: 100%; }
+  summary { padding: 10px 4px; }
+  a { display: inline-flex; align-items: center; }
+  fieldset { min-width: 0; }
+  fieldset label { display: inline-flex; align-items: center; min-height: 44px; }
+  input[type=checkbox] { width: 24px; height: 24px; }
+  .mobile-search-angles, .overview-nav { display: flex; flex-direction: row; gap: 4px; padding: 6px; background: var(--plate-deep); border-radius: 8px; }
+  .mobile-search-angles button, .overview-nav > *, .region-query-controls [role=tab] { flex: 1; min-width: 44px; margin: 0; }
+  .overview { display: flex; flex-direction: column; padding: 12px; gap: 12px; min-height: 0; }
+  .overview-nav a, .overview-nav button { padding: 6px 2px; }
+  .overview-nav svg { width: 20px; height: 20px; }
+  .coverage-panel, .overview-map-panel { margin: 0; padding: 12px; width: 100%; }
+  .overview-map { min-height: 0; }
+  .overview-card { position: static; width: 100%; margin-top: 12px; }
+  .overview table, table[aria-label='學區里鄰一覽表'] { display: block; width: 100%; }
+  .overview table thead, .overview table tbody { display: block; }
+  .overview table tr, table[aria-label='學區里鄰一覽表'] tr { display: flex; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .overview table td, .overview table th, table[aria-label='學區里鄰一覽表'] td, table[aria-label='學區里鄰一覽表'] th { display: block; min-width: 0; max-width: 100%; border: 0; }
+  .overview table td:last-child { flex-basis: 100%; }
+  .overview table td:first-child { white-space: normal; }
+  .overview table th button, .overview table td button { min-height: 44px; min-width: 44px; }
+  .region-workspace { display: flex; flex-direction: column; gap: 12px; }
+  .region-sidebar { display: contents; }
+  .region-query-controls { order: -2; width: 100%; }
+  .region-map-area { order: -1; width: 100%; }
+  .region-query-controls nav { gap: 4px; }
+  .region-workspace > *, .region-sidebar > * { max-width: 100%; }
+  section[role=region] { padding: 12px; }
+  .map-options { position: static; flex-wrap: wrap; gap: 8px; }
+  .map-options fieldset { display: flex; flex-wrap: wrap; }
+  .map-options label { flex-wrap: wrap; }
+  .national-results { padding: 12px; }
+  .doorplate { padding: 12px 18px; }
+}
+.mobile-answer-back, .mobile-answer-summary { display: none; }
+@media (max-width: 860px) {
+  .address-answer[role=region] {
+    position: fixed; inset: auto 0 0; z-index: 10;
+    margin: 0; max-height: 55dvh; overflow-y: auto;
+    border-radius: 18px 18px 0 0; padding: 12px 16px max(16px, env(safe-area-inset-bottom));
+    box-shadow: 0 -4px 18px #0f234026;
+  }
+  .address-answer.answer-collapsed { display: none; }
+  .mobile-answer-back { display: block; margin: 0 auto 8px; }
+  .mobile-answer-summary { display: block; position: fixed; inset: auto 12px 12px; z-index: 9; background: var(--plate-blue); color: white; padding: 12px; }
+  body:has(.address-answer) { padding-bottom: 56dvh; }
+  .address-answer [aria-label='同點門牌候選'] { display: grid; gap: 6px; }
+  .address-answer [aria-label='同點門牌候選'] button { text-align: left; margin: 0; }
+}
+.mobile-answer-actions { display: none; }
+@media (max-width: 860px) {
+  .answer-district-row { border: 1px solid var(--line); padding: 10px; border-radius: 8px; margin: 8px 0; }
+  .answer-district-row h4 { margin: 0; }
+  .answer-district-row p { margin: 6px 0; }
+  .answer-district-row button { color: var(--plate-blue); text-decoration: underline; }
+  .answer-desktop-actions { display: none; }
+  .mobile-answer-actions { display: flex; gap: 8px; margin: 12px 0 0; }
+  .mobile-answer-actions button { flex: 1; margin: 0; }
+}
+.mobile-query-toggle, .mobile-region-versions { display: none; }
+@media (max-width: 860px) {
+  main > .region-version { display: none; }
+  .mobile-region-versions { display: block; }
+  .region-query-controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: start; margin: 0; }
+  .region-query-controls > nav { flex: 1; }
+  .region-query-controls > :not(nav):not(.mobile-query-toggle) { display: none; }
+  .region-query-controls.query-expanded > :not(nav):not(.mobile-query-toggle) { display: flex; }
+  .region-query-controls > form { flex-basis: 100%; }
+  .mobile-query-toggle { display: block; order: -1; padding: 4px; margin: 6px 0; }
+  .region-query-controls > nav { order: -2; }
+  .map-section { display: flex; flex-direction: column; }
+  .map-stage { order: -1; }
+}
+@media (max-width: 860px) {
+  .overview table td, table[aria-label='學區里鄰一覽表'] td { flex-basis: 50%; }
+  .overview table td::before, table[aria-label='學區里鄰一覽表'] td::before { content: attr(data-column); display: block; font-size: 12px; color: var(--muted); font-weight: 700; }
+  table[aria-label='學區里鄰一覽表'] td:nth-child(4), table[aria-label='學區里鄰一覽表'] td:last-child { flex-basis: 100%; }
+  table[aria-label='學區里鄰一覽表'] tr:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table[aria-label='學區里鄰一覽表'] tr[aria-selected=true] td:first-child::before { content: '✓ ' attr(data-column); }
+}
+.mobile-school-choices { display: none; }
+@media (max-width: 860px) {
+  .mobile-school-choices { display: block; }
+}

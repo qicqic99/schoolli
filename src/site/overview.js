@@ -1,4 +1,4 @@
-import { element, overviewControls } from './controls.js';
+import { element, overviewControls, labelTableColumns } from './controls.js';
 import { overviewMap } from './overview-map.js';
 const labels = { collected: '已收錄', partial: '部分收錄', uncollected: '尚未收錄' };
 function badge(status) { return element('span', labels[status], { class: 'coverage-badge ' + status }); }
@@ -65,7 +65,7 @@ export function overview(coverage, params, update, countyBoundaries, regionBound
     row.append(name, status, element('td', years(regions) || '—'), element('td', `${county.collectedCount} / ${county.regionCount}`), element('td', county.reasons.join('；') || '—'));
     body.append(row);
   }
-  table.append(body); panel.append(table);
+  table.append(body); labelTableColumns(table); panel.append(table);
   if (!counties.length) panel.append(element('p', '沒有符合收錄狀態的縣市', { role: 'status' }));
   root.append(panel);
   const mapPanel = element('section', '', { class: 'overview-map-panel', 'aria-label': '各縣市收錄地圖' });

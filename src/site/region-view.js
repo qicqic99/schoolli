@@ -1,7 +1,7 @@
 import { districtKinds, districtLegend } from './district-style.js';
 import { doorplate } from './doorplate.js';
 import { regionMap, schoolColor } from './region-map.js';
-import { element } from './controls.js';
+import { element, labelTableColumns } from './controls.js';
 const levels = [
   ['primary', '國小'],
   ['junior', '國中'],
@@ -57,16 +57,25 @@ function addressResult(data, row, level) {
     (branch) => branch.id === data.addressDistricts?.[row.key]?.[level],
   )?.result;
 }
-function resultView(result) {
+function resultView(result, schoolLink) {
   const node = element('div');
   const heading = element('p');
   heading.append(
     element('span', kinds[result.kind], {
       class: `district-badge district-${result.kind}`,
     }),
-    document.createTextNode(` · ${result.label || '公告未載明'}`),
+    document.createTextNode(schoolLink && result.schools.length && !result.branches?.length ? ' · ' : ` · ${result.label || '公告未載明'}`),
   );
+  const linkedNames = [];
+  if (schoolLink && !result.branches?.length) for (const code of result.schools) {
+    const link = schoolLink(code);
+    linkedNames.push(link.textContent);
+    heading.append(link);
+  }
   node.append(heading);
+  // Labels can include branch-campus names or other wording beyond school names.
+  if (linkedNames.length && result.label && result.label !== linkedNames.join('、'))
+    node.append(element('p', result.label));
   for (const branch of result.branches || []) {
     node.append(
       element(
@@ -74,7 +83,7 @@ function resultView(result) {
         `${conditionLabel(branch.condition)}：${branch.result.label || '公告未載明'}`,
       ),
     );
-    node.append(resultView(branch.result));
+    node.append(resultView(branch.result, schoolLink));
   }
   for (const source of result.sources || [])
     node.append(
@@ -443,6 +452,7 @@ export function regionView(
     tr.append(action);
     ledger.append(tr);
   }
+  labelTableColumns(ledger);
   for (const item of district?.unmappedLocalities || [])
     root.append(element('p', `對不到村里的公告範圍：${item.sourceText}`));
   root.append(
@@ -486,6 +496,7 @@ export function regionView(
       row.site === params.get('site') &&
       (!params.get('addr') || row.address === params.get('addr')),
   );
+  const needsCandidate = selected && !params.get('addr') && matches.some(row => row.positionKey === selected.positionKey && row.key !== selected.key);
   if (selected) {
     const card = element('section', '', {
       role: 'region',
@@ -513,11 +524,14 @@ export function regionView(
             class: 'district-badge district-byAddress',
           }),
         );
-      card.append(
-        element('h4', label),
-        resultView(result),
-        schoolActions(result, level, schools, update),
-      );
+      const row = element('div', '', { class: 'answer-district-row' });
+      const actions = schoolActions(result, level, schools, update);
+      actions.className = 'answer-desktop-actions';
+      row.append(element('h4', label), resultView(result, code => button(
+        schools.find(s => s.code === code && s.level === level)?.shortName || code,
+        () => update({ school: code, color: level, site: null, addr: null, focus: null }),
+      )), actions);
+      card.append(row);
     }
     const flags = [
       [1, '登記里界外'],
@@ -549,6 +563,7 @@ export function regionView(
     for (const s of optional.values())
       choices.append(element('p', `${s.label} · ${s.sourceText}`));
     card.append(choices);
+    card.append(element('p', '官方里界：實線 · 鄰別：門牌登記 · 色塊：推估鄰界，非官方界線'));
     card.append(element('p', '實際入學與總量管制以教育處與學校公告為準'));
     const candidates = matches.filter(
       (row) => row.positionKey === selected.positionKey,
@@ -573,7 +588,7 @@ export function regionView(
         );
         group.append(b);
       }
-      if (!params.get('addr'))
+      if (needsCandidate)
         card.replaceChildren(element('h3', '請選擇同點門牌'));
       card.prepend(group);
     }
@@ -632,6 +647,14 @@ export function regionView(
       neighborhoodControl,
       auditControl,
     );
+    const toggleQuery = button('條件', () => {
+      const expanded = queryControls.classList.toggle('query-expanded');
+      toggleQuery.setAttribute('aria-expanded', String(expanded));
+    });
+    toggleQuery.className = 'mobile-query-toggle';
+    toggleQuery.setAttribute('aria-label', '查詢條件');
+    toggleQuery.setAttribute('aria-expanded', 'false');
+    queryControls.append(toggleQuery);
     sidebar.append(queryControls);
     const mapOptions = element('div', '', { class: 'map-options' });
     mapOptions.append(colorControl, layersControl);
@@ -651,7 +674,56 @@ export function regionView(
     sidebar.append(details);
   }
   mapArea.append(map.node);
-  if (answer) mapArea.append(answer);
+  if (answer) {
+    const summary = button(needsCandidate ? '展開同點門牌候選' : `展開門牌答案：${data.villages[selected.villageCode].name} ${selected.address}`, () => {
+      answer.classList.remove('answer-collapsed');
+      summary.hidden = true;
+      back.focus();
+    });
+    summary.className = 'mobile-answer-summary';
+    summary.hidden = true;
+    const back = button('回到地圖', () => {
+      answer.classList.add('answer-collapsed');
+      summary.hidden = false;
+      summary.focus();
+      map.node.scrollIntoView({ block: 'start' });
+    });
+    back.className = 'mobile-answer-back';
+    answer.prepend(back);
+    const actions = element('div', '', { class: 'mobile-answer-actions' });
+    const schoolChoices = element('div', '', { role: 'group', 'aria-label': '選擇學校學區', class: 'mobile-school-choices' });
+    schoolChoices.hidden = true;
+    for (const [level, label] of levels) {
+      const result = addressResult(data, selected, level);
+      if (!result.schools.length) continue;
+      schoolChoices.append(element('h4', label));
+      appendSchoolChoices(schoolChoices, result, level, schools, update);
+    }
+    const primary = addressResult(data, selected, 'primary');
+    const primarySchool = primary.schools.length === 1 ? schools.find(s => s.code === primary.schools[0] && s.level === 'primary') : null;
+    const showDistrict = button(primarySchool ? `看${primarySchool.shortName}學區` : '看學區地圖', () => {
+      if (primarySchool) update({ school: primarySchool.code, color: 'primary', site: null, addr: null, focus: null });
+      else {
+        schoolChoices.hidden = false;
+        showDistrict.setAttribute('aria-expanded', 'true');
+        schoolChoices.querySelector('button')?.focus();
+        schoolChoices.scrollIntoView({ block: 'nearest' });
+      }
+    });
+    showDistrict.className = 'primary-action';
+    if (!primarySchool) showDistrict.setAttribute('aria-expanded', 'false');
+    const showLedger = button('學區里鄰一覽表', () => {
+      answer.classList.add('answer-collapsed');
+      summary.hidden = false;
+      ledger.tabIndex = -1;
+      ledger.focus({ preventScroll: true });
+      ledger.scrollIntoView({ block: 'start' });
+    });
+    actions.append(showDistrict, showLedger);
+    if (!needsCandidate) answer.append(actions, schoolChoices);
+    answer.classList.add('address-answer');
+    mapArea.append(answer, summary);
+  }
   if (selection) mapArea.append(selection);
   workspace.append(sidebar, mapArea);
   root.insertBefore(workspace, ledger);
@@ -664,7 +736,26 @@ export function regionView(
     ),
     ledger,
   );
+  const mobileVersions = versions(data, summaries, false);
+  mobileVersions.classList.add('mobile-region-versions');
+  root.append(mobileVersions);
   return root;
+}
+
+function appendSchoolChoices(parent, result, level, schools, update) {
+  parent.append(element('span', kinds[result.kind], { class: `district-badge district-${result.kind}` }));
+  if (result.branches?.length) {
+    for (const branch of result.branches) {
+      if (!branch.result.schools.length) continue;
+      parent.append(element('p', conditionLabel(branch.condition)));
+      appendSchoolChoices(parent, branch.result, level, schools, update);
+    }
+    return;
+  }
+  for (const code of result.schools) parent.append(button(
+    schools.find(s => s.code === code && s.level === level)?.shortName || code,
+    () => update({ school: code, color: level, site: null, addr: null, focus: null }),
+  ));
 }
 
 function membership(result, code) {
@@ -679,7 +770,7 @@ function membership(result, code) {
   return 'belonging';
 }
 
-function versions(data, summaries) {
+function versions(data, summaries, showExpiration = true) {
   const node = element('div', '', { class: 'versions' });
   const year = academicYearAt(new Date());
   for (const { announcement: a } of summaries) {
@@ -689,7 +780,7 @@ function versions(data, summaries) {
         `${a.academicYear} 學年度 · 學區公告 ${a.date} · 門牌資料 ${data.sources.addresses.date}`,
       ),
     );
-    if (a.academicYear < year)
+    if (showExpiration && a.academicYear < year)
       node.append(element('p', '公告學年度已過期，請向主管機關確認最新公告'));
   }
   return node;
