@@ -396,3 +396,161 @@ test('registry-only school is rejected by the region summary without loading glo
   assert.deepEqual(requests.filter(path => /\/(schools|villages|addresses)\.json$/.test(path)), []);
   assert.equal(requests.filter(path => path.startsWith('/school-districts/')).length, 0);
 });
+
+test('selected school pin remains prominent and fitted for Zhendong and cross-town Yunlin junior', async t => {
+  for (const [region, school] of [['10009010', '094602'], ['10009070', '094516']]) {
+    const { page, requests } = await open(t, `#/r/${region}?school=${school}&layers=area,pins`);
+    const canvas = page.getByLabel('區域地圖', { exact: true });
+    await canvas.waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    const count = () => canvas.evaluate(el => {
+      const pixels = el.getContext('2d').getImageData(0, 0, el.width, el.height).data;
+      let deep = 0;
+      for (let i = 0; i < pixels.length; i += 4)
+        if (pixels[i] === 20 && pixels[i + 1] === 58 && pixels[i + 2] === 108 && pixels[i + 3] === 255) deep++;
+      return deep;
+    });
+    const withPin = await count();
+    await page.getByLabel('校址', { exact: true }).uncheck();
+    const pinPixels = withPin - await count();
+    assert.ok(pinPixels >= 150, `selected pin has a visible deep-blue body even outside the loaded region: ${pinPixels}`);
+    const legend = page.getByRole('group', { name: '資料等級圖例', exact: true });
+    assert.match(await legend.innerText(), /選定學校校址/);
+    assert.match(await legend.innerText(), /官方里界.*門牌登記.*推估鄰界，非官方界線/s);
+    assert.deepEqual(packages(requests), [`/regions/${region}.json`], 'cross-town pin requires no second region package');
+  }
+});
+
+test('selected Zhendong district retains neutral context and an amber estimated-range outline', async t => {
+  const { page } = await open(t, '#/r/10009010?school=094602&layers=area');
+  const canvas = page.getByLabel('區域地圖', { exact: true });
+  await canvas.waitFor();
+  const pixels = await canvas.evaluate(el => {
+    const p = el.getContext('2d').getImageData(0, 0, el.width, el.height).data;
+    let gray = 0, outline = 0;
+    for (let i = 0; i < p.length; i += 4) {
+      if (p[i + 3] > 15 && p[i + 3] < 110 && Math.abs(p[i] - p[i + 1]) <= 1 && Math.abs(p[i + 1] - p[i + 2]) <= 1) gray++;
+      if (p[i] === 240 && p[i + 1] === 179 && p[i + 2] === 35 && p[i + 3] === 255) outline++;
+    }
+    return { gray, outline };
+  });
+  assert.ok(pixels.gray > 3000, `outside district is painted in translucent neutral gray: ${JSON.stringify(pixels)}`);
+  assert.ok(pixels.outline > 500, 'selected range has a solid amber outline in addition to translucent fill');
+  const legend = page.getByRole('group', { name: '資料等級圖例', exact: true });
+  const muted = legend.getByText('學區外（淡化）', { exact: true });
+  assert.equal(await muted.evaluate(el => getComputedStyle(el, '::before').backgroundColor), 'rgb(150, 150, 150)');
+  assert.match(await legend.innerText(), /選定學區外框（非官方界線）/);
+});
+
+test('selected district labels have white halos, avoid overlap, and reveal neighborhoods only at 4 metres per CSS pixel or closer', async t => {
+  const { page } = await open(t, '#/r/10009010?school=094602&layers=area,pins');
+  // Observe the browser's public Canvas text operations, then check the rendered
+  // pixels in their bounding boxes. No application functions or state are read.
+  await page.addInitScript(() => {
+    window.canvasLabels = [];
+    window.canvasStrokes = [];
+    const stroke = CanvasRenderingContext2D.prototype.stroke;
+    CanvasRenderingContext2D.prototype.stroke = function(...args) {
+      if (this.canvas.getAttribute('aria-label') === '區域地圖') {
+        const m = this.getTransform(), ratio = this.canvas.getBoundingClientRect().width / this.canvas.width;
+        window.canvasStrokes.push({ dash: this.getLineDash().length, color: this.strokeStyle, width: this.lineWidth * Math.abs(m.a) * ratio });
+        if (m.d < 0) window.mapMetresPerPixel = 1 / Math.abs(m.a) / ratio;
+      }
+      return stroke.apply(this, args);
+    };
+    const fill = CanvasRenderingContext2D.prototype.fillText;
+    const clear = CanvasRenderingContext2D.prototype.clearRect;
+    CanvasRenderingContext2D.prototype.clearRect = function(...args) {
+      if (this.canvas.getAttribute('aria-label') === '區域地圖') { window.canvasLabels = []; window.canvasStrokes = []; }
+      return clear.apply(this, args);
+    };
+    CanvasRenderingContext2D.prototype.fillText = function(text, x, y, ...args) {
+      if (this.canvas.getAttribute('aria-label') === '區域地圖') {
+        const transform = this.getTransform();
+        const w = this.measureText(text).width;
+        window.canvasLabels.push({ text, x: x * transform.a + transform.e - (this.textAlign === 'center' ? w / 2 : 0), y: y * transform.d + transform.f, width: w, font: this.font });
+      }
+      return fill.call(this, text, x, y, ...args);
+    };
+  });
+  await page.reload();
+  const canvas = page.getByLabel('區域地圖', { exact: true });
+  await canvas.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  await page.getByRole('button', { name: '縮小', exact: true }).click();
+  assert.ok(await page.evaluate(() => window.mapMetresPerPixel > 4));
+  assert.equal(await page.evaluate(() => window.canvasStrokes.filter(s => s.dash).length), 0);
+  const widths = await page.evaluate(() => window.canvasStrokes.filter(s => s.color === '#143a6c').map(s => s.width));
+  assert.ok(widths.some(w => Math.abs(w - 2.25) < 0.01));
+  assert.ok(widths.some(w => Math.abs(w - 1.25) < 0.01));
+  let labels = await page.evaluate(() => window.canvasLabels);
+  assert.ok(labels.some(l => /里$/.test(l.text)), 'official village names remain present');
+  assert.equal(labels.filter(l => /^\d+ 鄰$/.test(l.text)).length, 0, 'wide view hides neighborhood labels');
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: '放大', exact: true }).click();
+  assert.ok(await page.evaluate(() => window.mapMetresPerPixel <= 4));
+  assert.ok(await page.evaluate(() => window.canvasStrokes.some(s => s.dash)));
+  labels = await page.evaluate(() => window.canvasLabels);
+  assert.ok(labels.some(l => /^\d+ 鄰$/.test(l.text)), 'close view reveals neighborhood numbers');
+  const names = labels.filter(l => /里$|^\d+ 鄰$/.test(l.text));
+  for (let i = 0; i < names.length; i++) for (const b of names.slice(i + 1)) {
+    const a = names[i];
+    assert.ok(a.x + a.width + 3 <= b.x || b.x + b.width + 3 <= a.x || Math.abs(a.y - b.y) >= 17, `${a.text} overlaps ${b.text}`);
+  }
+  const visiblePixels = await canvas.evaluate((el, names) => names.map(label => {
+    const x = Math.max(0, Math.floor(label.x - 2)), y = Math.max(0, Math.floor(label.y - 15));
+    const p = el.getContext('2d').getImageData(x, y, Math.min(el.width - x, Math.ceil(label.width + 4)), 20).data;
+    let white = 0, ink = 0;
+    for (let i = 0; i < p.length; i += 4) {
+      if (p[i] > 240 && p[i + 1] > 240 && p[i + 2] > 240 && p[i + 3] > 200) white++;
+      if (p[i] < 35 && p[i + 1] < 80 && p[i + 2] < 130 && p[i + 3] > 200) ink++;
+    }
+    return { white, ink };
+  }), names);
+  assert.ok(visiblePixels.every(p => p.white > 10 && p.ink > 5), 'labels contain both readable dark text and white halos');
+  assert.equal(labels.at(-1).text, '鎮東國小', 'selected pin label is painted above every other label');
+});
+
+
+test('selected district keeps outside registration and audit marks neutral while gestures defer paint', async t => {
+  const { page } = await open(t, '#/r/10009010?school=094602&layers=dots,marks');
+  const canvas = page.getByLabel('區域地圖', { exact: true });
+  await canvas.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  await page.getByRole('button', { name: '放大', exact: true }).click();
+  const colors = await canvas.evaluate(el => {
+    const p = el.getContext('2d').getImageData(0, 0, el.width, el.height).data;
+    let gray = 0, blue = 0;
+    for (let i = 0; i < p.length; i += 4) {
+      if (Math.abs(p[i] - 150) < 3 && Math.abs(p[i + 1] - 150) < 3 && Math.abs(p[i + 2] - 150) < 3 && p[i + 3] > 30 && p[i + 3] < 110) gray++;
+      if (p[i] === 28 && p[i + 1] === 78 && p[i + 2] === 143 && p[i + 3] === 255) blue++;
+    }
+    return { gray, blue };
+  });
+  assert.ok(colors.gray > 100 && colors.blue > 100, JSON.stringify(colors));
+  await page.evaluate(() => performance.clearMeasures('region-map:paint'));
+  const box = await canvas.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  for (let i = 1; i <= 20; i++) await page.mouse.move(box.x + box.width / 2 + i * 2, box.y + box.height / 2 + i);
+  assert.equal(await page.evaluate(() => performance.getEntriesByName('region-map:paint').length), 0);
+  await page.mouse.up();
+  await page.waitForTimeout(250);
+  assert.equal(await page.evaluate(() => performance.getEntriesByName('region-map:paint').length), 1);
+});
+
+test('mobile cross-town school fit leaves room above the complete pin', async t => {
+  const { page } = await open(t, '#/r/10009070?school=094516&layers=area,pins', { width: 390, height: 844 });
+  const canvas = page.getByLabel('區域地圖', { exact: true });
+  await canvas.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const pin = await canvas.evaluate(el => {
+    const image = el.getContext('2d').getImageData(280, 0, 300, 150);
+    let minY = Infinity, pixels = 0;
+    for (let y = 0; y < image.height; y++) for (let x = 0; x < image.width; x++) {
+      const i = (y * image.width + x) * 4, p = image.data;
+      if (p[i] === 20 && p[i + 1] === 58 && p[i + 2] === 108 && p[i + 3] === 255) { minY = Math.min(minY, y); pixels++; }
+    }
+    return { minY, pixels };
+  });
+  assert.ok(pin.pixels > 180 && pin.minY > 6, `complete cross-town pin has top padding: ${JSON.stringify(pin)}`);
+});
