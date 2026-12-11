@@ -43,27 +43,35 @@ def official_units(files, sources, village_rows):
     by_code = defaultdict(list)
     for index,row,rings in raw:
         by_code[row['LIE_CODE']].append((index,row,rings))
-    nlsc = {(r['TOWNNAME'],r['VILLNAME']):r for r in village_rows}
-    if len(nlsc)!=len(village_rows):
-        raise ValueError('nonunique NLSC district/village names')
+    nlsc = defaultdict(dict)
+    for row in village_rows:
+        nlsc[(row['TOWNNAME'],row['VILLNAME'])][row['VILLCODE']] = row
     exceptions = defaultdict(list)
     crosswalk, records, raw_keys = [], [], defaultdict(list)
     for code,rows in sorted(by_code.items()):
         # Codes establish identity; names verify its NLSC correspondence.
         names = Counter(r['LIE_NAME'] for _,r,_ in rows)
         district_names = {r['SECT_NAME'] for _,r,_ in rows if r['SECT_NAME']}
-        if len(district_names)!=1:
-            raise ValueError(f'{code}: ambiguous district names {district_names}')
-        district_name = next(iter(district_names))
         village_name = names.most_common(1)[0][0]
-        canonical = nlsc.get((district_name,village_name))
-        if canonical is None:
-            raise ValueError(f'{code}: no NLSC match {district_name}/{village_name}')
+        candidates = {target:row for district_name in sorted(district_names)
+                      for target,row in nlsc[(district_name,village_name)].items()}
+        if len(district_names)!=1 or len(candidates)!=1:
+            category = 'crosswalkAmbiguous' if len(candidates)>1 or len(district_names)>1 else 'crosswalkUnmatched'
+            for index,row,_ in rows:
+                exceptions[category].append({'sourceRow':index,**row,
+                    'candidateVillageCodes':sorted(candidates), 'action':'excluded from comparison'})
+            continue
+        district_name = next(iter(district_names))
+        canonical = next(iter(candidates.values()))
         # Independently verify the documented 10-digit vs 11-digit code layout.
         # NLSC has an extra district trailing zero before village suffix.
         expected_code = code[:3]+'00'+code[3:5]+'0'+code[7:]
         if canonical['VILLCODE'] != expected_code:
-            raise ValueError(f'{code}: code/name crosswalk disagreement: {canonical["VILLCODE"]}')
+            for index,row,_ in rows:
+                exceptions['crosswalkUnmatched'].append({'sourceRow':index,**row,
+                    'candidateVillageCodes':[canonical['VILLCODE']], 'expectedVillageCode':expected_code,
+                    'action':'excluded from comparison: code/name disagreement'})
+            continue
         target = canonical['VILLCODE']
         crosswalk.append({'officialVillageCode':code,'villageCode':target,
             'districtCode':canonical['TOWNCODE'],'districtName':district_name,'villageName':village_name,
@@ -311,8 +319,8 @@ def write_markdown(report,file):
         'intersectingNeighborhoodLists':('鄰清單交集遞移合併','組','同一推估鄰只引用一次'),
         'villageNameMismatch':('同代碼里名不一致','筆','以代碼及同碼其他紀錄核對'),
         'blankDistrictName':('區名空白','筆','同里碼其他紀錄補區名'),
-        'crosswalkUnmatched':('無法對到 NLSC 村里','筆','停止並定位，不猜對應'),
-        'crosswalkAmbiguous':('NLSC 對應不唯一','筆','停止並定位，不猜對應'),
+        'crosswalkUnmatched':('無法對到 NLSC 村里','筆','保留來源列與候選代碼，排除比對'),
+        'crosswalkAmbiguous':('NLSC 對應不唯一','筆','保留來源列與候選代碼，排除比對'),
         'excludedAddressRecord':('鄰別空白，無法推估','筆','只允許已批准且完整內容相符的排除列；其他無效鄰停止')}
     for key,(label,unit,action) in exception_labels.items():
         lines.append(f"| {label} | {len(report['exceptions'].get(key,[]))} {unit} | {action} |")
@@ -334,6 +342,9 @@ def write_markdown(report,file):
             elif key=='excludedAddressRecord':
                 r = row['record'];code=f"CSV {row['sourceRow']}；{row['districtCode']}／{row['villageCode']}"
                 detail=f"{row['districtName']}{r['村里']}{r['街路段']}{r['地區']}{r['巷']}{r['弄']}{r['號']}；鄰空白；({r['橫座標']}, {r['縱座標']})"
+            elif key in ['crosswalkUnmatched','crosswalkAmbiguous']:
+                code=f"SHP {row['sourceRow']}；{row['LIE_CODE']}／{row['LI_NO']}"
+                detail=f"{row['SECT_NAME']} {row['LIE_NAME']}；候選 {literal(row['candidateVillageCodes'])}；排除比對"
             else:
                 code=f"SHP {row['sourceRow']}；{row['LIE_CODE']}／{row['LI_NO']}"
                 detail=f"{row['SECT_NAME']} {row['LIE_NAME']} {row['SDFNAME']}；NLSC {row['villageCode']}"
