@@ -20,7 +20,7 @@ const { sha256 } = require('../region-builder/input.cjs');
 const { serialize } = require('../region-builder/package.cjs');
 function loadRules(file) {
   const rules = JSON.parse(fs.readFileSync(file));
-  for (const key of ['rowInventory', 'fragmentInventory']) {
+  for (const key of ['rowInventory', 'fragmentInventory', 'schoolDirectory']) {
     const bytes = fs.readFileSync(
       path.resolve(path.dirname(file), rules[key].file),
     );

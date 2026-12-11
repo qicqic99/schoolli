@@ -32,7 +32,7 @@ const neighbors = (...numbers) => ({
   neighborhoods: numbers,
 });
 function fixture() {
-  return {
+  const rules = {
     formatVersion: 1,
     announcement: {
       id: 'test-115',
@@ -80,6 +80,8 @@ function fixture() {
       },
     ],
   };
+  rules.schoolDirectory = { formatVersion: 1, schools: copy(rules.directory), sources: [] };
+  return rules;
 }
 async function build(
   rules,
@@ -106,6 +108,7 @@ async function build(
     for (const [key, value] of [
       ['rowInventory', rows],
       ['fragmentInventory', fragments],
+      ['schoolDirectory', rules.schoolDirectory],
     ]) {
       const bytes = Buffer.from(JSON.stringify(value));
       const file = key + '.json';
@@ -186,6 +189,13 @@ test('school notes require plural tags from the fixed set and validate statement
   rules.entries[0].notes.push({ tags: ['總量管制', '實驗教育', '年級限定', '新生限定', '有效期間', '過渡規定', '歷史說明'], sourceText: '學校附註', page: 1 });
   const result = await build(rules);
   assert.equal(result.region.districts['99000010001/1'].primary.kind, 'single');
+});
+test('school identities are checked against the independent derived directory', async () => {
+  const rules = fixture();
+  rules.directory.push({ code: 'invented', level: 'primary', countyCode: '99000', shortName: '虛構國小' });
+  rules.entries[0].schoolCode = 'invented';
+  rules.entries[0].statements[0].schools = ['invented'];
+  await assert.rejects(build(rules), /row P.*school.*invented/);
 });
 test('smaller scopes refine broad rules and mirrored common/free districts absorb member schools', async () => {
   const rules = fixture();
@@ -268,14 +278,14 @@ test('school level/county, county-role and official village mappings are validat
     ],
     [
       (r) =>
-        (r.directory = r.directory.filter(
+        (r.schoolDirectory.schools = r.schoolDirectory.schools.filter(
           (s) => s.code !== 'A' || s.level !== 'primary',
         )),
       /P.*school/i,
     ],
     [
       (r) =>
-        (r.directory.find(
+        (r.schoolDirectory.schools.find(
           (s) => s.code === 'A' && s.level === 'primary',
         ).countyCode = '10001'),
       /P.*跨縣市/,
@@ -296,7 +306,7 @@ test('school level/county, county-role and official village mappings are validat
     await assert.rejects(build(r), error);
   }
   const r = fixture();
-  r.directory.find((s) => s.code === 'A' && s.level === 'primary').countyCode =
+  r.schoolDirectory.schools.find((s) => s.code === 'A' && s.level === 'primary').countyCode =
     '10001';
   r.entries[0].statements[0].crossCounty = { sourceText: '跨縣市原文' };
   const { region } = await build(r);

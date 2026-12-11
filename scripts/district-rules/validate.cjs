@@ -227,7 +227,7 @@ function validateStatements(rules, all, input) {
         fail('invalid neighborhood group');
     }
     for (const code of new Set([s.owner, ...s.schools])) {
-      const school = rules.directory.find(
+      const school = rules.schoolDirectory.schools.find(
         (x) => x.code === code && x.level === s.level,
       );
       if (!school) fail(`unknown school code or level ${code}`);
