@@ -101,6 +101,9 @@ def official_units(files, sources, village_rows):
         if len(keys)>1:
             exceptions['intersectingNeighborhoodLists'].append({'unit':unit['id'],
                 'officialKeys':[list(k) for k in sorted(keys)],'sourceRows':unit['sourceIds']})
+    district_by_village = {r['villageCode']:r['districtCode'] for r in crosswalk}
+    for unit in units:
+        unit['districtCode'] = district_by_village[unit['members'][0].split(':')[0]]
     return units,crosswalk,dict(exceptions),{'records':len(raw),'rawKeys':len(raw_keys),
         'expandedNeighborhoods':len({m for u in units for m in u['members']}),'units':len(units)}
 
@@ -180,35 +183,29 @@ def run(cache,work,output):
     shared = {r['villageCode'] for r in crosswalk} & {key.split(':')[0] for key in address_keys}
     mask = union_all([masks[v] for v in sorted(shared)])
     included_units = [u for u in units if u['members'][0].split(':')[0] in shared]
-    overall = annotate(metrics.compare(included_units,estimated,mask),included_units,address_keys,seeds)
-    print('Overall metrics complete',flush=True)
-    # Remove global overlaps even if the second participant belongs to another district.
-    official_multiple = metrics.multi_coverage([u['geometry'] for u in units])
-    estimated_multiple = metrics.multi_coverage(list(estimated.values()))
-    global_multiple = union_all([official_multiple, estimated_multiple])
+    district_masks = {code:union_all([masks[v] for v in sorted(shared) if metadata[v]['districtCode']==code])
+                      for code in sorted({v['districtCode'] for v in metadata.values()})}
+    overall = annotate(metrics.compare(included_units,estimated,mask,district_masks=district_masks),
+                       included_units,address_keys,seeds)
+    print('Overall and geographic district metrics complete',flush=True)
+    district_results = overall.pop('districts')
+    district_partition = overall.pop('districtPartition')
     districts = []
-    for district in sorted({v['districtCode'] for v in metadata.values()}):
+    unit_districts = {u['id']:u['districtCode'] for u in units}
+    for district,result in sorted(district_results.items()):
         villages = {v for v in shared if metadata[v]['districtCode']==district}
-        local_units = [u for u in units if u['members'][0].split(':')[0] in villages]
-        local_estimates = {k:g for k,g in estimated.items() if k.split(':')[0] in villages}
-        # Foreign estimates can enter a district's village mask. Keep them in
-        # coverage and multi-coverage, while member matching remains by full key.
-        local_mask = union_all([masks[v] for v in sorted(villages)])
-        relevant = {k:g for k,g in estimated.items() if g.intersects(local_mask)}
-        result = annotate(metrics.compare(local_units,relevant,local_mask,global_multi=global_multiple),
-            local_units,{k for k in address_keys if k.split(':')[0] in villages},
-            {k for k in seeds if k.split(':')[0] in villages})
-        # Outside-D area is attributed by registered district (not by geometry).
-        local_domain = union_all([u['geometry'] for u in local_units]).intersection(local_mask).difference(global_multiple)
-        result['estimatedOutsideDomainArea'] = union_all(list(local_estimates.values())).difference(local_domain).area
-        for key in ['officialMultiCoverageArea','estimatedMultiCoverageArea','multiCoverageArea']:
-            overlaps = {'officialMultiCoverageArea':official_multiple,
-                'estimatedMultiCoverageArea':estimated_multiple,
-                'multiCoverageArea':global_multiple}
-            result[key] = metrics.clipped_area(overlaps[key],local_mask)
+        local_units = [u for u in units if u['districtCode']==district]
+        result['units'] = [r for r in overall['units'] if unit_districts[r['id']]==district]
+        result = annotate(result,local_units,{k for k in address_keys if k.split(':')[0] in villages},
+                          {k for k in seeds if k.split(':')[0] in villages})
         result.pop('units')
         districts.append({'code':district,'name':next(v['districtName'] for v in metadata.values() if v['districtCode']==district),**result})
-        print('District complete',district,flush=True)
+    district_partition['previousDefinition'] = {
+        'description':'official units belonging to district intersect its NLSC masks',
+        'measuredGapAreaM2':832301.652766943,
+        'previousReportSha256':'a43d057b73646551da1ab06a29eaecc4e2f002213e32eacab95561610b5f75ee'}
+    district_partition['estimatedOutsideDomainUnassignedToDistrictMasksM2'] = (
+        overall['estimatedOutsideDomainArea']-sum(d['estimatedOutsideDomainArea'] for d in districts))
     extraction = json.loads((work/'extraction.json').read_text())
     for exclusion in extraction['excludedRecords']:
         row = exclusion['record']
@@ -231,7 +228,7 @@ def run(cache,work,output):
             'geometryRepair':'only authorized set_precision valid_output, after clip before union','precisionPolicy':geometry.POLICY,'ratesDenominator':'D area'},
         'officialCounts':official_counts,'sharedVillageCount':len(shared),'builds':builds,
         'extraction':extraction,'crosswalk':crosswalk,'exceptions':exceptions,'precision':precision,
-        'overall':overall,'districts':districts,'top20SymmetricDifference':top}
+        'overall':overall,'districts':districts,'districtPartition':district_partition,'top20SymmetricDifference':top}
     output.mkdir(parents=True,exist_ok=True)
     (output/'taipei-official-comparison.json').write_text(json.dumps(report,ensure_ascii=False,sort_keys=True,indent=2,allow_nan=False)+'\n')
     write_markdown(report,output/'taipei-official-comparison.md')
@@ -262,7 +259,8 @@ def write_markdown(report,file):
         '- D = 兩邊都有資料的村里遮罩內之官方鄰聯集，扣除被至少兩個官方比對單位或至少兩個不同推估鄰覆蓋的區域。不同推估鄰以完整村里代碼＋鄰識別；三重覆蓋只扣一份區域面積。同一官方合併單位內的重複部件不算多重覆蓋。',
         '- 一致面積為 D 內官方單位與其對應推估聯集的交集總和；錯鄰面積為 D 內有推估的面積減一致面積；未覆蓋面積為 D 減推估覆蓋。三率都除以 D 面積，因此相加為 1。全部面積在 EPSG:3826，以平方公尺計。',
         '- IoU 的官方與對應推估均先裁到 D。只有至少一個鄰有可用種子的單位進分布；部分缺種子的合併單位仍納入，缺種子逐鄰列出。四分位數採最近秩法 `ceil(p*n)`，零分母／空分布用 JSON null、表中「—」。',
-        '- 各區用該區村里遮罩及官方單位形成當區 D，同樣扣除全市的多重覆蓋。界線附近的外區推估也參與覆蓋判斷，以完整鍵判不同鄰。區外推估面積按登記行政區歸屬。',
+        '- 各區採「全市 D ∩ 各區 NLSC 里界」，不限制官方片段原 SECT_CODE，讓 12 區的 D 分割全市 D。界線附近的異區官方片段及推估照常計入，並另列官方 SECT_CODE 屬其他區的片段在一致、錯鄰及未覆蓋的面積。D 外推估依各區地理遮罩分列。IoU 仍先裁到全市 D，再按官方比對單位所屬行政區分組。',
+        '- 曾考慮「該區官方單位聯集 ∩ 該區 NLSC 里界」：同來源的先前實測會少分配 832,301.652767 m²。因官方鄰界與 NLSC 里界版本的區界不同，2026-12-11 協調代理決定採全市 D 的地理分割，保留異區官方片段的差異讓讀者檢查。',
         '- D 外推估是推估聯集減 D，包含被移除的多重覆蓋區及不在官方鄰聯集內的範圍。前三類缺資料計數可重疊，例如有門牌但沒有種子的鄰，也可能沒有官方鄰。', '',
         '## 全市面積與 IoU', '',
         '| 項目 | 平方公尺 |', '|---|---:|']
@@ -280,6 +278,13 @@ def write_markdown(report,file):
         '## 各行政區', '', '| 行政區 | D m² | 一致率 | 錯鄰率 | 未覆蓋率 | D 外推估 m² |', '|---|---:|---:|---:|---:|---:|']
     for r in report['districts']:
         lines.append(f"| {r['name']} | {area(r['domainArea'])} | {rate(r['agreementRate'])} | {rate(r['wrongRate'])} | {rate(r['uncoveredRate'])} | {area(r['estimatedOutsideDomainArea'])} |")
+    partition = report['districtPartition']
+    lines += ['', f"分區加總檢查：D、一致、錯鄰、未覆蓋各面積與全市的絕對容差 **{partition['absoluteToleranceM2']} m²**。實際「各區加總−全市」依序為 "+'、'.join(f"{partition['sumMinusCitywideM2'][k]:.12f}" for k in ['domainArea','agreementArea','wrongArea','uncoveredArea'])+' m²。此容差只用於浮點套疊量測核對，不改座標、不裁掉細片。', '',
+        '| 行政區 | 異區官方片段 m² | 其中一致 m² | 其中錯鄰 m² | 其中未覆蓋 m² |', '|---|---:|---:|---:|---:|']
+    for r in report['districts']:
+        f=r['foreignOfficialFragments']
+        lines.append(f"| {r['name']} | "+' | '.join(area(f[k]) for k in ['domainArea','agreementArea','wrongArea','uncoveredArea'])+' |')
+    lines += ['', '異區官方片段表示此處官方 SECT_CODE 與 NLSC 地理分區不一致；它量測來源邊界版本的差異，並不判定哪一邊正確。正規化推估可在 NLSC 外界留下極細範圍，D 外推估未分入任何區遮罩的量測殘差為 '+area(partition['estimatedOutsideDomainUnassignedToDistrictMasksM2'])+' m²，單列而不重分配。']
     lines += ['', '| 行政區 | 官方多重覆蓋 m² | 推估多重覆蓋 m² | 聯集 m² | 實扣 m² |', '|---|---:|---:|---:|---:|']
     for r in report['districts']:
         lines.append(f"| {r['name']} | "+' | '.join(area(r[k]) for k in ['officialMultiCoverageArea','estimatedMultiCoverageArea','multiCoverageArea','removedMultiCoverageArea'])+' |')

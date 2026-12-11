@@ -96,5 +96,26 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual(result['agreementRate'],1)
         self.assertEqual(result['units'][0]['iou'],1)
 
+    def test_districts_partition_citywide_domain_and_expose_foreign_official_fragments(self):
+        # Official A crosses the NLSC boundary at x=5. Its last column is
+        # administratively foreign to district B, including correct/wrong/blank.
+        units = [{'id':'a','members':['v:1'],'districtCode':'A','geometry':box(0,0,6,6)},
+                 {'id':'b','members':['w:1'],'districtCode':'B','geometry':box(6,0,10,6)}]
+        result = m.compare(units,{'v:1':box(0,0,6,2),'w:1':box(5,2,10,4)},box(0,0,10,6),
+                           district_masks={'A':box(0,0,5,6),'B':box(5,0,10,6)})
+        for key in ['domainArea','agreementArea','wrongArea','uncoveredArea']:
+            self.assertLessEqual(abs(sum(d[key] for d in result['districts'].values())-result[key]),
+                                 m.DISTRICT_AREA_TOLERANCE_M2)
+        foreign = result['districts']['B']['foreignOfficialFragments']
+        self.assertEqual(foreign,{'domainArea':6,'agreementArea':2,'wrongArea':2,'uncoveredArea':2})
+        self.assertEqual(result['districts']['A']['domainArea'],30)
+        self.assertEqual(result['districts']['B']['domainArea'],30)
+
+    def test_overlapping_district_masks_fail_the_partition_check(self):
+        unit = {'id':'a','members':['v:1'],'districtCode':'A','geometry':box(0,0,10,6)}
+        with self.assertRaisesRegex(ValueError,'district partition'):
+            m.compare([unit],{'v:1':box(0,0,10,6)},box(0,0,10,6),
+                      district_masks={'A':box(0,0,6,6),'B':box(5,0,10,6)})
+
 if __name__ == '__main__':
     unittest.main()

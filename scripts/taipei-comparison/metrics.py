@@ -6,6 +6,8 @@ mask. It returns areas, nullable rates and per-unit IoU clipped to domain D.
 """
 from shapely import union_all, STRtree
 
+DISTRICT_AREA_TOLERANCE_M2 = .01
+
 
 def multi_coverage(geometries):
     """Union of area covered by at least two input units (not multiplicity excess)."""
@@ -28,7 +30,7 @@ def clipped_area(geometry, mask):
     return sum(parts[i].intersection(mask).area for i in tree.query(mask,predicate='intersects'))
 
 
-def compare(units, estimated, shared_mask, global_multi=None):
+def compare(units, estimated, shared_mask, global_multi=None, district_masks=None):
     """Compare area partitions, indexing disjoint official pieces for overlays.
 
     D is represented by its official-unit pieces after global overlap removal.
@@ -61,6 +63,8 @@ def compare(units, estimated, shared_mask, global_multi=None):
     estimate_tree = STRtree(predicted_geometries)
     coverage = union_all(predicted_geometries)
     rows, covered = [], 0
+    district_areas = {code: {key:0.0 for key in ['domainArea','agreementArea','coveredArea']} for code in (district_masks or {})}
+    foreign_areas = {code: {key:0.0 for key in ['domainArea','agreementArea','coveredArea']} for code in (district_masks or {})}
     for unit, actual in zip(units, domains):
         predicted = union_all([estimated[k] for k in unit['members'] if k in estimated])
         # Each D piece is disjoint in positive area. Sum local intersections,
@@ -71,6 +75,17 @@ def compare(units, estimated, shared_mask, global_multi=None):
         combined = actual.area+predicted_area-intersection
         local_coverage = relevant_union(predicted_geometries, estimate_tree, actual)
         covered += actual.intersection(local_coverage).area
+        for code, mask in (district_masks or {}).items():
+            if not actual.intersects(mask):
+                continue
+            fragment = actual.intersection(mask)
+            fragment_values = {'domainArea':fragment.area,
+                'agreementArea':fragment.intersection(predicted).area,
+                'coveredArea':fragment.intersection(local_coverage).area}
+            for key,value in fragment_values.items():
+                district_areas[code][key] += value
+                if unit['districtCode'] != code:
+                    foreign_areas[code][key] += value
         rows.append({'id': unit['id'], 'intersectionArea': intersection,
                      'symmetricDifferenceArea': actual.area+predicted_area-2*intersection,
                      'iou': intersection/combined if combined else None})
@@ -80,7 +95,7 @@ def compare(units, estimated, shared_mask, global_multi=None):
     uncovered = area-covered
     candidate = official.intersection(shared_mask)
     removed = clipped_area(multiple,candidate)
-    return {'candidateDomainArea': candidate.area, 'removedMultiCoverageArea': removed,
+    result = {'candidateDomainArea': candidate.area, 'removedMultiCoverageArea': removed,
             'officialMultiCoverageArea': official_multi.area,
             'estimatedMultiCoverageArea': estimated_multi.area,
             'multiCoverageArea': multiple.area, 'domainArea': area,
@@ -89,6 +104,28 @@ def compare(units, estimated, shared_mask, global_multi=None):
             'wrongRate': wrong/area if area else None,
             'uncoveredRate': uncovered/area if area else None,
             'estimatedOutsideDomainArea': coverage.area-covered, 'units': rows}
+    if district_masks is not None:
+        for code, values in district_areas.items():
+            for counts in [values,foreign_areas[code]]:
+                counts['wrongArea'] = counts['coveredArea']-counts['agreementArea']
+                counts['uncoveredArea'] = counts['domainArea']-counts.pop('coveredArea')
+            area = values['domainArea']
+            for field in ['agreement','wrong','uncovered']:
+                values[field+'Rate'] = values[field+'Area']/area if area else None
+            mask = district_masks[code]
+            values['estimatedOutsideDomainArea'] = clipped_area(coverage,mask)-values['agreementArea']-values['wrongArea']
+            values['officialMultiCoverageArea'] = clipped_area(official_multi,mask)
+            values['estimatedMultiCoverageArea'] = clipped_area(estimated_multi,mask)
+            values['multiCoverageArea'] = clipped_area(multiple,mask)
+            values['removedMultiCoverageArea'] = clipped_area(multiple,candidate.intersection(mask))
+            values['foreignOfficialFragments'] = foreign_areas[code]
+        result['districts'] = district_areas
+        residuals = {key:sum(d[key] for d in district_areas.values())-result[key]
+                     for key in ['domainArea','agreementArea','wrongArea','uncoveredArea']}
+        if any(abs(v)>DISTRICT_AREA_TOLERANCE_M2 for v in residuals.values()):
+            raise ValueError(f'district partition exceeds {DISTRICT_AREA_TOLERANCE_M2} m²: {residuals}')
+        result['districtPartition'] = {'absoluteToleranceM2':DISTRICT_AREA_TOLERANCE_M2,'sumMinusCitywideM2':residuals}
+    return result
 
 def merge_units(records):
     """Merge repeated keys and transitively intersecting member lists.
