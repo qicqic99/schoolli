@@ -1,0 +1,93 @@
+"""Area comparison in EPSG:3826. No I/O and no geometry repair.
+
+compare accepts disjoint official units (id, member keys, geometry), estimated
+neighbourhood geometry keyed by village:neighbourhood, and a shared village
+mask. It returns areas, nullable rates and per-unit IoU clipped to domain D.
+"""
+from shapely import union_all, STRtree
+
+
+def multi_coverage(geometries):
+    """Union of area covered by at least two input units (not multiplicity excess)."""
+    tree = STRtree(geometries)
+    overlaps = []
+    for i, geometry in enumerate(geometries):
+        for j in tree.query(geometry, predicate="intersects"):
+            if j > i:
+                overlap = geometry.intersection(geometries[j])
+                if overlap.area > 0:
+                    overlaps.append(overlap)
+    return union_all(overlaps)
+
+
+def compare(units, estimated, shared_mask, excluded=None):
+    official = union_all([u['geometry'] for u in units])
+    official_multi = multi_coverage([u['geometry'] for u in units])
+    estimated_multi = multi_coverage(list(estimated.values()))
+    multiple = union_all([official_multi, estimated_multi])
+    if excluded is not None:
+        multiple = multiple.union(excluded)
+    domain = official.intersection(shared_mask).difference(multiple)
+    coverage = union_all(list(estimated.values()))
+    rows = []
+    for unit in units:
+        actual = unit['geometry'].intersection(domain)
+        predicted = union_all([estimated[k] for k in unit['members'] if k in estimated]).intersection(domain)
+        intersection = actual.intersection(predicted).area
+        combined = actual.union(predicted).area
+        rows.append({'id': unit['id'], 'intersectionArea': intersection,
+                     'symmetricDifferenceArea': actual.symmetric_difference(predicted).area,
+                     'iou': intersection/combined if combined else None})
+    area = domain.area
+    agreement = sum(r['intersectionArea'] for r in rows)
+    covered = domain.intersection(coverage).area
+    wrong = covered-agreement
+    uncovered = area-covered
+    return {'officialMultiCoverageArea': official_multi.area,
+            'estimatedMultiCoverageArea': estimated_multi.area,
+            'multiCoverageArea': multiple.area, 'domainArea': area, 'agreementArea': agreement, 'wrongArea': wrong,
+            'uncoveredArea': uncovered,
+            'agreementRate': agreement/area if area else None,
+            'wrongRate': wrong/area if area else None,
+            'uncoveredRate': uncovered/area if area else None,
+            'estimatedOutsideDomainArea': coverage.difference(domain).area, 'units': rows}
+
+
+def merge_units(records):
+    """Merge repeated keys and transitively intersecting member lists.
+
+    Member keys include the village code. Overlapping geometries alone never
+    merge units. Source ids remain available for the exception report.
+    """
+    parent = list(range(len(records)))
+    def root(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+    owner = {}
+    for i, record in enumerate(records):
+        for key in record['members']:
+            if key in owner:
+                parent[root(i)] = root(owner[key])
+            owner[key] = i
+    groups = {}
+    for i, record in enumerate(records):
+        groups.setdefault(root(i), []).append(record)
+    result = []
+    for group in groups.values():
+        members = sorted({key for r in group for key in r['members']})
+        result.append({'id': ','.join(members), 'members': members,
+                       'sourceIds': sorted(r['id'] for r in group),
+                       'geometry': union_all([r['geometry'] for r in group])})
+    return sorted(result, key=lambda r: r['id'])
+
+
+def distribution(values):
+    """Nearest-rank order statistics; null values represent zero denominators."""
+    from math import ceil
+    ordered = sorted(v for v in values if v is not None)
+    def rank(p):
+        return ordered[max(0, ceil(p*len(ordered))-1)] if ordered else None
+    return {'count': len(ordered), 'min': rank(0), 'q1': rank(.25),
+            'median': rank(.5), 'q3': rank(.75), 'max': rank(1)}

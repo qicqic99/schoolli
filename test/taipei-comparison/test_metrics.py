@@ -1,0 +1,59 @@
+"""Hand-worked metric examples at the comparison API seam."""
+import importlib.util
+from pathlib import Path
+import unittest
+from shapely.geometry import box
+
+spec = importlib.util.spec_from_file_location('metrics', Path(__file__).resolve().parents[2]/'scripts/taipei-comparison/metrics.py')
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+
+class ComparisonTests(unittest.TestCase):
+    def test_domain_clips_both_sides_to_shared_villages_and_official_union(self):
+        result = m.compare([{'id': 'a', 'members': ['v:1'], 'geometry': box(0,0,10,10)}],
+                           {'v:1': box(0,0,5,20), 'v:2': box(5,0,8,10)}, box(0,0,10,5))
+        self.assertEqual(result['domainArea'], 50)
+        self.assertEqual(result['agreementArea'], 25)
+        self.assertEqual(result['wrongArea'], 15)
+        self.assertEqual(result['uncoveredArea'], 10)
+        self.assertEqual(result['estimatedOutsideDomainArea'], 90)
+        self.assertEqual(result['units'][0]['iou'], .5)
+
+    def test_multi_coverage_removes_union_once_including_different_estimated_neighbours(self):
+        units = [{'id': 'a', 'members': ['v:1'], 'geometry': box(0,0,7,10)},
+                 {'id': 'b', 'members': ['v:2'], 'geometry': box(5,0,10,10)}]
+        result = m.compare(units, {'v:1': box(0,0,4,10), 'v:2': box(3,0,6,10),
+                                   'w:1': box(3,0,4,10)}, box(0,0,10,10))
+        self.assertEqual(result['officialMultiCoverageArea'], 20)
+        self.assertEqual(result['estimatedMultiCoverageArea'], 10)
+        self.assertEqual(result['multiCoverageArea'], 30)
+        self.assertEqual(result['domainArea'], 70)
+        self.assertEqual(result['agreementArea'], 30)
+        self.assertEqual(result['wrongArea'], 10)
+        self.assertEqual(result['uncoveredArea'], 30)
+
+    def test_duplicate_keys_and_intersecting_member_lists_merge_transitively(self):
+        rows = [{'id': 'a', 'members': ['v:1'], 'geometry': box(0,0,1,1)},
+                {'id': 'b', 'members': ['v:1','v:2'], 'geometry': box(1,0,2,1)},
+                {'id': 'c', 'members': ['v:2','v:3'], 'geometry': box(2,0,3,1)},
+                {'id': 'd', 'members': ['w:1'], 'geometry': box(0,0,1,1)}]
+        merged = m.merge_units(rows)
+        self.assertEqual(len(merged), 2)
+        self.assertEqual(merged[0]['members'], ['v:1','v:2','v:3'])
+        self.assertEqual(merged[0]['geometry'].area, 3)
+        self.assertEqual(merged[0]['sourceIds'], ['a','b','c'])
+
+    def test_quartiles_use_nearest_rank_and_empty_denominators_are_null(self):
+        self.assertEqual(m.distribution([.9, .2, .7, .1, .5, .3]),
+                         {'count': 6, 'min': .1, 'q1': .2, 'median': .3, 'q3': .7, 'max': .9})
+        self.assertEqual(m.distribution([]),
+                         {'count': 0, 'min': None, 'q1': None, 'median': None, 'q3': None, 'max': None})
+        result = m.compare([{'id': 'a', 'members': ['v:1'], 'geometry': box(0,0,1,1)}],
+                           {}, box(2,2,3,3))
+        self.assertIsNone(result['agreementRate'])
+        self.assertIsNone(result['wrongRate'])
+        self.assertIsNone(result['uncoveredRate'])
+        self.assertIsNone(result['units'][0]['iou'])
+
+if __name__ == '__main__':
+    unittest.main()
