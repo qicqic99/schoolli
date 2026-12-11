@@ -107,13 +107,71 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
     timer,
     online = false,
     disposed = false,
-    drag;
+    drag,
+    gestureTimer,
+    animationFrame,
+    fitFrame,
+    snapshotBounds;
+  const snapshot = document.createElement('canvas');
+  snapshot.width = width;
+  snapshot.height = height;
+  const snapshotContext = snapshot.getContext('2d');
   const send = (type, payload = {}) =>
     frame?.contentWindow?.postMessage(
       { channel: 'wenhua-map', type, ...payload },
       '*',
     );
+  function requestFit() {
+    if (!online || fitFrame || disposed) return;
+    fitFrame = requestAnimationFrame(() => {
+      fitFrame = null;
+      if (online && !disposed) send('fit', { bounds });
+    });
+  }
+  function beginGesture() {
+    clearTimeout(gestureTimer);
+    if (snapshotBounds) return;
+    snapshotContext.clearRect(0, 0, width, height);
+    snapshotContext.drawImage(canvas, 0, 0);
+    snapshotBounds = [...bounds];
+  }
+  function previewGesture() {
+    if (animationFrame || disposed) return;
+    animationFrame = requestAnimationFrame(() => {
+      animationFrame = null;
+      if (!snapshotBounds || disposed) return;
+      const scale = width / (bounds[2] - bounds[0]);
+      context.resetTransform();
+      context.clearRect(0, 0, width, height);
+      context.drawImage(
+        snapshot,
+        (snapshotBounds[0] - bounds[0]) * scale,
+        (bounds[1] - snapshotBounds[1]) * scale,
+        (snapshotBounds[2] - snapshotBounds[0]) * scale,
+        (snapshotBounds[1] - snapshotBounds[3]) * scale,
+      );
+    });
+  }
+  function finishGesture() {
+    // Wheel input can arrive while dragging; pointer release owns that repaint.
+    if (drag) return;
+    clearTimeout(gestureTimer);
+    cancelAnimationFrame(animationFrame);
+    animationFrame = null;
+    snapshotBounds = null;
+    if (disposed) return;
+    save();
+    paint();
+  }
+  function settleGesture() {
+    clearTimeout(gestureTimer);
+    gestureTimer = setTimeout(finishGesture, 120);
+  }
   function fitPoints(points) {
+    clearTimeout(gestureTimer);
+    cancelAnimationFrame(animationFrame);
+    snapshotBounds = null;
+    animationFrame = null;
     if (!points.length)
       points = Object.values(data.villages).flatMap((v) => [
         [v.box[0], v.box[1]],
@@ -143,7 +201,7 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
       y - (height * scale) / 2,
     ];
     save();
-    if (online) send('fit', { bounds });
+    requestFit();
     paint();
   }
   function scopePoints() {
@@ -175,6 +233,10 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
       bounds[1] - (y * (bounds[1] - bounds[3])) / height,
     ];
   }
+  // This map instance owns fixed data, filtered rows, coloring and school selection.
+  // Route/filter changes dispose it, so styles cannot leak into another scope.
+  const styles = new Map();
+  const focus = parseFocus(params.get('focus'));
   const patterns = new Map();
   function fill(result) {
     const colors = districtColors(result, params.get('school'));
@@ -182,9 +244,7 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
     const rotation = result.kind === 'byStudent' ? 90 : 45;
     const key = rotation + ':' + colors.join('|');
     if (patterns.has(key)) {
-      const pattern = patterns.get(key);
-      pattern.setTransform(context.getTransform().inverse().rotate(rotation));
-      return pattern;
+      return patterns.get(key).pattern;
     }
     const tile = document.createElement('canvas');
     tile.width = tile.height = colors.length * 6;
@@ -195,11 +255,12 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
     });
     const pattern = context.createPattern(tile, 'repeat');
     pattern.setTransform(context.getTransform().inverse().rotate(rotation));
-    patterns.set(key, pattern);
+    patterns.set(key, { pattern, rotation });
     return pattern;
   }
   function paint() {
     if (!bounds || disposed) return;
+    performance.mark('region-map:paint:start');
     context.resetTransform();
     context.clearRect(0, 0, width, height);
     const scale = (bounds[2] - bounds[0]) / width;
@@ -211,6 +272,9 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
       -bounds[0] / scale,
       bounds[1] / scale,
     );
+    const inverse = context.getTransform().inverse();
+    for (const { pattern, rotation } of patterns.values())
+      pattern.setTransform(inverse.rotate(rotation));
     for (const { village, outline, cells } of paths(data).values()) {
       if (
         village.box[0] > bounds[2] ||
@@ -225,33 +289,34 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
         for (const cell of cells) {
           const members = grouped.get(cell.site);
           if (!members) continue;
-          const result = resultFor(
-            members[0],
-            mode === 'junior' ? 'junior' : 'primary',
-          );
-          const decisions = Object.keys(cell.registration.addresses).map(
-            (key) =>
-              resultFor(
-                { ...members[0], key },
-                mode === 'junior' ? 'junior' : 'primary',
-              ),
-          );
-          const mixed = decisions.some(
-            (decision) => decision.label !== result.label,
-          );
-          const mixedSchools = [
-            ...new Set(decisions.flatMap((decision) => decision.schools)),
-          ];
-          context.fillStyle =
-            mode === 'nei'
-              ? neighborhoodPalette[cell.n % neighborhoodPalette.length]
-              : fill(
-                  mixed ? { kind: 'pending', schools: mixedSchools } : result,
-                );
+          if (!styles.has(cell)) {
+            if (mode === 'nei') {
+              styles.set(
+                cell,
+                neighborhoodPalette[cell.n % neighborhoodPalette.length],
+              );
+            } else {
+              const level = mode === 'junior' ? 'junior' : 'primary';
+              const result = resultFor(members[0], level);
+              const decisions = Object.keys(cell.registration.addresses).map(
+                (key) => resultFor({ ...members[0], key }, level),
+              );
+              const mixed = decisions.some(
+                (decision) => decision.label !== result.label,
+              );
+              const mixedSchools = [
+                ...new Set(decisions.flatMap((decision) => decision.schools)),
+              ];
+              styles.set(
+                cell,
+                fill(mixed ? { kind: 'pending', schools: mixedSchools } : result),
+              );
+            }
+          }
+          context.fillStyle = styles.get(cell);
           context.globalAlpha = 0.55;
           context.fill(cell.path);
           context.globalAlpha = 1;
-          const focus = parseFocus(params.get('focus'));
           if (
             focus?.villageCode === village.code &&
             focus.neighborhoods.includes(String(cell.n))
@@ -367,6 +432,12 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
       context.arc(x, y, 10, 0, Math.PI * 2);
       context.stroke();
     }
+    performance.mark('region-map:paint:end');
+    performance.measure(
+      'region-map:paint',
+      'region-map:paint:start',
+      'region-map:paint:end',
+    );
   }
   function pick(x, y) {
     const scale = (bounds[2] - bounds[0]) / width,
@@ -416,7 +487,14 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
       }
     update({ site: null, addr: null, focus: null });
   }
-  function zoom(delta) {
+  function zoom(delta, transient = false) {
+    if (transient) beginGesture();
+    else {
+      clearTimeout(gestureTimer);
+      cancelAnimationFrame(animationFrame);
+      snapshotBounds = null;
+      animationFrame = null;
+    }
     const [l, t, r, b] = bounds,
       x = (l + r) / 2,
       y = (t + b) / 2,
@@ -427,9 +505,14 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
       x + ((r - l) * scale) / 2,
       y - ((t - b) * scale) / 2,
     ];
-    save();
-    if (online) send('fit', { bounds });
-    paint();
+    requestFit();
+    if (transient) {
+      previewGesture();
+      settleGesture();
+    } else {
+      save();
+      paint();
+    }
   }
   const controls = element('div');
   for (const [label, action] of [
@@ -444,6 +527,7 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
   node.append(controls);
   canvas.onpointerdown = (event) => {
     canvas.setPointerCapture(event.pointerId);
+    beginGesture();
     drag = { x: event.clientX, y: event.clientY, bounds: [...bounds] };
   };
   canvas.onpointermove = (event) => {
@@ -461,13 +545,15 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
       drag.bounds[2] - dx,
       drag.bounds[3] + dy,
     ];
-    save();
-    paint();
+    previewGesture();
+    requestFit();
   };
   canvas.onpointerup = (event) => {
     if (!drag) return;
     const moved = Math.hypot(event.clientX - drag.x, event.clientY - drag.y);
     drag = null;
+    save();
+    settleGesture();
     if (moved < 4) {
       const rect = canvas.getBoundingClientRect();
       pick(
@@ -477,11 +563,14 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
     }
   };
   canvas.onpointercancel = () => {
+    if (!drag) return;
     drag = null;
+    save();
+    settleGesture();
   };
   canvas.onwheel = (event) => {
     event.preventDefault();
-    zoom(event.deltaY < 0 ? 1 : -1);
+    zoom(event.deltaY < 0 ? 1 : -1, true);
   };
   function offline() {
     clearTimeout(timer);
@@ -504,7 +593,7 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
     if (m.type === 'ready') {
       online = true;
       canvas.style.pointerEvents = 'none';
-      send('fit', { bounds });
+      requestFit();
     }
     if (m.type === 'tiles') {
       clearTimeout(timer);
@@ -519,9 +608,10 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
       m.bounds[2] > m.bounds[0] &&
       m.bounds[1] > m.bounds[3]
     ) {
+      beginGesture();
       bounds = m.bounds;
-      save();
-      paint();
+      previewGesture();
+      settleGesture();
     }
     if (m.type === 'pick' && online) {
       const [x, y] = screen([m.x, m.y]);
@@ -533,7 +623,10 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
     paint();
   } else fitPoints(scopePoints());
   // Repaint canvas labels after the stylesheet's on-demand font slices settle.
-  document.fonts.ready.then(paint);
+  document.fonts.ready.then(() => {
+    if (snapshotBounds) return; // The settled repaint will use the loaded fonts.
+    paint();
+  });
   if (layers.has('use') && !tgosFailed) {
     frame = element('iframe', '', {
       title: 'TGOS 街道底圖',
@@ -554,6 +647,9 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
     dispose() {
       disposed = true;
       clearTimeout(timer);
+      clearTimeout(gestureTimer);
+      cancelAnimationFrame(animationFrame);
+      cancelAnimationFrame(fitFrame);
       removeEventListener('message', message);
       frame?.remove();
     },

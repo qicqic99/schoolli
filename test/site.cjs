@@ -1585,3 +1585,63 @@ test('missing address branch is reported with region and address context instead
   await alert.waitFor();
   assert.match(await alert.innerText(), /99000010 .* primary: missing address branch/);
 });
+
+// Observe browser gestures and the renderer's public performance entries, never its state.
+test('map drag defers full painting and returns to exactly the same settled pixels', async t => {
+  const { page } = await open(t, '#/r/10009010?layers=area,dots,marks,pins');
+  const canvas = page.getByLabel('區域地圖', { exact: true });
+  await canvas.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const before = await canvas.evaluate(el => el.toDataURL());
+  const route = page.url(), historyLength = await page.evaluate(() => history.length);
+  assert.ok(await page.evaluate(() => performance.getEntriesByName('region-map:paint').length) > 0);
+  await page.evaluate(() => performance.clearMeasures('region-map:paint'));
+  const box = await canvas.boundingBox(), x = box.x + box.width / 2, y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  // A wheel idle timeout must not discard the bitmap while the pointer is held.
+  await canvas.evaluate(el => {
+    el.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, cancelable: true }));
+    el.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, cancelable: true }));
+  });
+  await page.waitForTimeout(200);
+  assert.equal(await page.evaluate(() => performance.getEntriesByName('region-map:paint').length), 0);
+  for (let i = 1; i <= 20; i++) await page.mouse.move(x + i * 4, y + i * 2);
+  const paints = await page.evaluate(() => performance.getEntriesByName('region-map:paint').length);
+  // Return while still holding the pointer: final coordinates equal the original exactly.
+  await page.mouse.move(x, y);
+  // A browser pointercancel ends a drag without treating this as a click.
+  await canvas.dispatchEvent('pointercancel', { pointerId: 1 });
+  await page.mouse.up();
+  await page.waitForTimeout(250);
+  assert.equal(await canvas.evaluate(el => el.toDataURL()), before, 'settled pixels retain original strokes, stripes and labels');
+  assert.equal(page.url(), route);
+  assert.equal(await page.evaluate(() => history.length), historyLength);
+  assert.ok(paints <= 2, `${paints} full paints during twenty pointer moves`);
+});
+
+test('map wheel bursts paint once after settling and zoom buttons retain the final pixels', async t => {
+  const { page } = await open(t, '#/r/10009010?school=094602&layers=area,dots,marks,pins');
+  const canvas = page.getByLabel('區域地圖', { exact: true });
+  await canvas.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const before = await canvas.evaluate(el => el.toDataURL());
+  const route = page.url(), historyLength = await page.evaluate(() => history.length);
+  await page.evaluate(() => performance.clearMeasures('region-map:paint'));
+  // Same-frame wheel bursts exercise coalescing independently of machine speed.
+  await canvas.evaluate(el => {
+    for (let i = 0; i < 10; i++) {
+      el.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, cancelable: true }));
+      el.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, cancelable: true }));
+    }
+  });
+  assert.equal(await page.evaluate(() => performance.getEntriesByName('region-map:paint').length), 0);
+  await page.waitForFunction(() => performance.getEntriesByName('region-map:paint').length === 1);
+  assert.equal(await canvas.evaluate(el => el.toDataURL()), before);
+  await page.getByRole('button', { name: '放大', exact: true }).click();
+  assert.notEqual(await canvas.evaluate(el => el.toDataURL()), before);
+  await page.getByRole('button', { name: '縮小', exact: true }).click();
+  assert.equal(await canvas.evaluate(el => el.toDataURL()), before);
+  assert.equal(page.url(), route);
+  assert.equal(await page.evaluate(() => history.length), historyLength);
+});
