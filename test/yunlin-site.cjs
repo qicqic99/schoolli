@@ -128,7 +128,7 @@ test('Yunlin Junior school card is complete and its real cross-town ledger links
   await page.getByRole('region', { name: '區域學校' }).getByRole('button', { name: '雲林國中', exact: true }).click();
   const card = page.getByRole('region', { name: '學校卡' });
   await card.waitFor();
-  assert.match(await card.innerText(), /\n完整：/);
+  assert.match(await card.innerText(), /\n完整\n/);
   const rows = page.getByRole('table', { name: '學區里鄰一覽表' }).getByRole('row').filter({ has: page.getByRole('cell', { name: '田心村', exact: true }) });
   assert.equal(await rows.count(), 9);
   for (let n = 1; n <= 9; n++) {

@@ -292,7 +292,7 @@ test('region school list is usable before search and selected school filters sou
   const card = page.getByRole('region', { name: '學校卡' });
   assert.match(await card.innerText(), /文化路205號/);
   assert.match(await card.innerText(), /屬於 7,088.*待核對 0/s);
-  assert.match(await card.innerText(), /\n完整：/);
+  assert.match(await card.innerText(), /\n完整\n/);
   await page.getByRole('button', { name: '移除條件：鎮東國小學區', exact: true }).click();
   await page.getByText('56,579 筆門牌 · 45,797 個位置', { exact: true }).waitFor();
 });

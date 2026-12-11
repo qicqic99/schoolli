@@ -298,7 +298,7 @@ export function regionView(
     card.append(versions(data, summaries));
     const completeness = district?.completeness || school.completeness;
     card.append(
-      element('p', `${completeness.label}：${completeness.reasons.join('、')}`),
+      element('p', completeness.label + (completeness.reasons.length ? '：' + completeness.reasons.join('、') : '')),
     );
     const counts = (district?.rows || []).reduce(
       (sum, row) => ({
