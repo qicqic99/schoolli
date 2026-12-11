@@ -6,13 +6,13 @@ import { loadJson, loadSearch } from './data.js';
 import { searchResults } from './search.js';
 import { overview } from './overview.js';
 const app = document.querySelector('#app');
-function searchForm(value = '', school = false, regional = false) {
+function searchForm({ value = '', mode = 'national' } = {}) {
   const sequence = navigation;
   const current = () => sequence === navigation;
   const form = element('form');
-  if (!school && !regional) { form.className = 'national-search'; form.setAttribute('role', 'search'); form.setAttribute('aria-label', '全國搜尋'); }
-  const input = element('input', '', { type: 'search', 'aria-label': school ? '搜尋學校' : regional ? '區域內搜尋' : '搜尋', value });
-  if (!school && !regional) {
+  if (mode === 'national') { form.className = 'national-search'; form.setAttribute('role', 'search'); form.setAttribute('aria-label', '全國搜尋'); }
+  const input = element('input', '', { type: 'search', 'aria-label': mode === 'school' ? '搜尋學校' : mode === 'regional' ? '區域內搜尋' : '搜尋', value });
+  if (mode === 'national') {
     input.id = 'national-query';
     input.placeholder = '搜尋全國地址、學校或村里';
     form.append(element('label', '全國搜尋', { for: input.id }));
@@ -24,14 +24,14 @@ function searchForm(value = '', school = false, regional = false) {
     catch (error) { if (current()) showError(status, error, prepareSearch); }
   }
   input.onfocus = prepareSearch;
-  if (school) input.oninput = () => {
+  if (mode === 'school') input.oninput = () => {
     const query = input.value.normalize('NFKC').trim();
     for (const choice of app.querySelectorAll('.school-choice')) choice.hidden = !choice.textContent.includes(query);
   };
-  form.append(input, element('button', school ? '選定學校' : regional ? '搜尋區域' : '搜尋', { type: 'submit' }), status);
+  form.append(input, element('button', mode === 'school' ? '選定學校' : mode === 'regional' ? '搜尋區域' : '搜尋', { type: 'submit' }), status);
   async function submit() {
-    if (regional) { changeRegion({ q: input.value }); return; }
-    if (!school) {
+    if (mode === 'regional') { changeRegion({ q: input.value }); return; }
+    if (mode === 'national') {
       history.pushState(null, '', '#/search?q=' + encodeURIComponent(input.value));
       render();
       return;
@@ -53,7 +53,7 @@ async function renderPage(sequence) {
   const json = (file, version) => loadJson(file, version, current);
   const { path: pathname, params } = readRoute();
   document.body.classList.toggle('is-overview', pathname === '/');
-  document.querySelector('#national-search').replaceChildren(searchForm(params.get('q') || ''));
+  document.querySelector('#national-search').replaceChildren(searchForm({ value: params.get('q') || '' }));
   loading(app, '資料載入中…');
   if (pathname.startsWith('/r/')) {
     const coverage = await json('coverage.json');
@@ -104,7 +104,7 @@ async function renderPage(sequence) {
     const displayParams = new URLSearchParams(params);
     if (!displayParams.has('color') && selectedSchool && !invalid) displayParams.set('color', selectedSchool.level);
     const controls = regionControls(data, displayParams, changeRegion);
-    const forms = [searchForm('', true), searchForm(params.get('q') || '', false, true)];
+    const forms = [searchForm({ mode: 'school' }), searchForm({ value: params.get('q') || '', mode: 'regional' })];
     const view = regionView({ data, summaries, params: displayParams, update: changeRegion,
       selectedSchool: invalid ? undefined : selectedSchool, schoolIndex: invalid ? undefined : schoolIndex, controls, forms });
     app.append(view); disposeRegion = view.dispose;
