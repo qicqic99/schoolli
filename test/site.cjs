@@ -426,7 +426,7 @@ test('audit lists address-pending records and school cards preserve notes, branc
   });
   const { page } = await open(t, '#/r/99000010?lens=audit', async (route, url) => {
     if (url.pathname === '/schools.json') {
-      const registry = { formatVersion: 1, schools: [{ code: '990001', countyCode: '99000', level: 'primary', regionCode: '99000010', regionName: '甲', shortName: '合成甲國小', address: '名錄校址原文', branchNames: ['甲分校'], site: null, siteStatus: { status: 'unmatched', label: '校址未對應', reason: '名錄地址無門牌符合' }, completeness: { label: '完整', reasons: [] } }] };
+      const registry = { formatVersion: 1, schools: [{ code: '990001', countyCode: '99000', level: 'primary', regionCode: '99000010', regionName: '甲', name: '合成甲國小', shortName: '合成甲國小', address: '名錄校址原文', branchNames: ['甲分校'], site: null, siteStatus: { status: 'unmatched', label: '校址未對應', reason: '名錄地址無門牌符合' }, completeness: { label: '完整', reasons: [] } }] };
       await route.fulfill({ json: registry }); return true;
     }
     return intercept(route, url);
