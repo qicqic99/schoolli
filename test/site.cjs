@@ -1564,3 +1564,27 @@ test('CSV missing cross-region result uses announcement-not-specified for both r
   const row = csv.split('\r\n').find(line => line.includes('村里B'));
   assert.match(row, /公告未載明,公告未載明/);
 });
+
+test('student branches without selected-school membership do not become pending addresses', async t => {
+  const intercept = await syntheticAssets(t, () => {}, (payload, path) => {
+    if (path === '/regions/99000010.json') payload.districts['99000010001/1'].primary = {
+      kind: 'byStudent', schools: ['990001', '990002'], label: '依學生條件',
+      branches: [{ condition: { kind: 'student', gender: 'male' }, result: { kind: 'single', schools: ['990002'], label: '合成乙' } }],
+    };
+    return payload;
+  });
+  const { page } = await open(t, '#/r/99000010?school=990001&v=99000010001&n=1', intercept);
+  await page.getByRole('region', { name: '學校卡' }).waitFor();
+  assert.equal(await page.getByLabel('門牌清單', { exact: true }).getByRole('button').count(), 0);
+});
+
+test('missing address branch is reported with region and address context instead of a rendering exception', async t => {
+  const intercept = await syntheticAssets(t, conditionalRegion, (payload, path) => {
+    if (path === '/regions/99000010.json') payload.addressDistricts = {};
+    return payload;
+  });
+  const { page } = await open(t, '#/r/99000010', intercept);
+  const alert = page.getByRole('alert');
+  await alert.waitFor();
+  assert.match(await alert.innerText(), /99000010 .* primary: missing address branch/);
+});

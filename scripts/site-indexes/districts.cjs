@@ -1,16 +1,4 @@
-function membership(result, code) {
-  if (!result.schools.includes(code)) return null;
-  if (result.kind === 'pending') return 'pending';
-  if (result.kind === 'byStudent') {
-    const states = result.branches.map((b) => membership(b.result, code));
-    return states.includes('belonging')
-      ? 'belonging'
-      : states.includes('pending')
-        ? 'pending'
-        : null;
-  }
-  return 'belonging';
-}
+const { membership, addressResult } = require('../../src/site/district-results.js');
 function buildSchoolDistricts(registry, packages, rules) {
   const schools = new Map(
     registry.schools.map((s) => [
@@ -39,15 +27,7 @@ function buildSchoolDistricts(registry, packages, rules) {
           registration.addresses,
         ))
           for (const level of ['primary', 'junior']) {
-            let result = p.districts[unit][level];
-            if (result.kind === 'byAddress') {
-              const branchId = p.addressDistricts?.[addressKey]?.[level];
-              result = result.branches.find((b) => b.id === branchId)?.result;
-              if (!result)
-                throw new Error(
-                  `${p.region.code} ${addressKey} ${level}: missing address branch ${branchId}`,
-                );
-            }
+            const result = addressResult(p, { villageCode, neighborhood: number, key: addressKey }, level);
             for (const code of result.schools) {
               const key = code + '/' + level;
               if (!totals.has(key))

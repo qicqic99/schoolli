@@ -1,3 +1,4 @@
+import { membership, addressResult } from './district-results.js';
 import { districtKinds, districtLegend } from './district-style.js';
 import { doorplate } from './doorplate.js';
 import { regionMap, schoolColor } from './region-map.js';
@@ -48,14 +49,6 @@ function addressRows(data) {
   }
   rowCache.set(data, rows);
   return rows;
-}
-function addressResult(data, row, level) {
-  const result =
-    data.districts[`${row.villageCode}/${row.neighborhood}`][level];
-  if (result.kind !== 'byAddress') return result;
-  return result.branches.find(
-    (branch) => branch.id === data.addressDistricts?.[row.key]?.[level],
-  )?.result;
 }
 function resultView(result, schoolLink) {
   const node = element('div');
@@ -766,18 +759,6 @@ function appendSchoolChoices(parent, result, level, schools, update) {
     schools.find(s => s.code === code && s.level === level)?.shortName || code,
     () => update({ school: code, color: level, site: null, addr: null, focus: null }),
   ));
-}
-
-function membership(result, code) {
-  if (!result?.schools.includes(code)) return null;
-  if (result.kind === 'pending') return 'pending';
-  if (result.kind === 'byStudent')
-    return result.branches.some(
-      (b) => membership(b.result, code) === 'belonging',
-    )
-      ? 'belonging'
-      : 'pending';
-  return 'belonging';
 }
 
 function versions(data, summaries, showExpiration = true) {
