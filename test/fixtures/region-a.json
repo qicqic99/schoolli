@@ -1,0 +1,179 @@
+{
+  "formatVersion": 1,
+  "config": {
+    "region": {
+      "code": "99000010",
+      "name": "甲",
+      "countyCode": "99000",
+      "countyName": "合成縣"
+    },
+    "addressRegionCode": "9900001",
+    "coordinateReferenceSystem": "EPSG:3826",
+    "aliases": [
+      {
+        "from": "別名A",
+        "to": "村里A",
+        "reason": "test alias",
+        "expectedCount": 1
+      }
+    ]
+  },
+  "sources": {
+    "addresses": {
+      "filename": "synthetic.json",
+      "date": "2026-12-11",
+      "downloadDate": "2026-12-11",
+      "url": "https://example.invalid/synthetic",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "version": "synthetic-v1"
+    },
+    "villages": {
+      "filename": "synthetic.json",
+      "date": "2026-12-11",
+      "downloadDate": "2026-12-11",
+      "url": "https://example.invalid/synthetic",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "version": "synthetic-v1"
+    }
+  },
+  "villages": [
+    {
+      "code": "99000010001",
+      "name": "村里A",
+      "regionCode": "99000010",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                121.49299335267999,
+                24.40530889074015
+              ],
+              [
+                121.50285292510216,
+                24.405276469700365
+              ],
+              [
+                121.50288868873731,
+                24.414305213065948
+              ],
+              [
+                121.49302841515787,
+                24.414337647633097
+              ],
+              [
+                121.49299335267999,
+                24.40530889074015
+              ]
+            ],
+            [
+              [
+                121.49695131882787,
+                24.40890750125855
+              ],
+              [
+                121.49695838741611,
+                24.4107132515614
+              ],
+              [
+                121.49893038603393,
+                24.410706765730172
+              ],
+              [
+                121.4989232893994,
+                24.40890101596841
+              ],
+              [
+                121.49695131882787,
+                24.40890750125855
+              ]
+            ]
+          ],
+          [
+            [
+              [
+                121.51271248002212,
+                24.405243406737267
+              ],
+              [
+                121.51567034303388,
+                24.405233362673965
+              ],
+              [
+                121.51568134368847,
+                24.407941981423594
+              ],
+              [
+                121.51272341758418,
+                24.407952026744063
+              ],
+              [
+                121.51271248002212,
+                24.405243406737267
+              ]
+            ]
+          ]
+        ]
+      }
+    }
+  ],
+  "addresses": [
+    {
+      "sourceRow": 2,
+      "countyCode": "99000",
+      "regionCode": "9900001",
+      "village": "別名A",
+      "neighborhood": "1",
+      "street": "太平路",
+      "locality": "",
+      "lane": "",
+      "alley": "",
+      "number": "1號",
+      "x": "300100",
+      "y": "2700100"
+    },
+    {
+      "sourceRow": 3,
+      "countyCode": "99000",
+      "regionCode": "9900001",
+      "village": "村里A",
+      "neighborhood": "2",
+      "street": "太平路",
+      "locality": "",
+      "lane": "",
+      "alley": "",
+      "number": "2號",
+      "x": "300500",
+      "y": "2700500"
+    },
+    {
+      "sourceRow": 4,
+      "countyCode": "99000",
+      "regionCode": "9900001",
+      "village": "村里A",
+      "neighborhood": "3",
+      "street": "太平路",
+      "locality": "",
+      "lane": "",
+      "alley": "",
+      "number": "3號",
+      "x": "302150",
+      "y": "2700150"
+    },
+    {
+      "sourceRow": 5,
+      "countyCode": "99000",
+      "regionCode": "9900001",
+      "village": "村里A",
+      "neighborhood": "4",
+      "street": "",
+      "locality": "保竹",
+      "lane": "",
+      "alley": "",
+      "number": "4號",
+      "x": "301500",
+      "y": "2700500"
+    }
+  ]
+}

@@ -160,6 +160,7 @@ async function checkSchoolLens(browser){
 await checkAddressPicking(b);
 await checkSchoolLens(b);
 const page=await b.newPage({viewport:{width:1440,height:900}}),errors=[];page.on('pageerror',e=>errors.push(String(e)));const time=Date.now();
+await page.route(/^https?:\/\//,route=>route.abort());
 await page.goto(mapURL,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.querySelector('#total')?.textContent.includes('56,579'));
 await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('離線')||document.querySelector('#status').textContent.includes('街道底圖'),{},{timeout:25000});
 console.log('Opened city overview',Date.now()-time,'ms',await page.locator('#total').innerText(),await page.locator('#status').innerText());assert.equal(await page.locator('#village option').count(),41);

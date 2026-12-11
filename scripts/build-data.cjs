@@ -1,36 +1,12 @@
-const fs=require('node:fs'),assert=require('node:assert/strict');
-const raw=require('../data/addresses.json'), rings=require('../data/villages.json');
-const degrees=require('./projection.cjs');
-fs.mkdirSync('.build',{recursive:true});
-function project([lon,lat]){let x=204500,y=2623000;for(let i=0;i<3;i++){const a=degrees(x,y),b=degrees(x+1,y),c=degrees(x,y+1),dx=b[0]-a[0],dy=b[1]-a[1],ex=c[0]-a[0],ey=c[1]-a[1],det=dx*ey-ex*dy,u=lon-a[0],v=lat-a[1];x+=(u*ey-v*ex)/det;y+=(v*dx-u*dy)/det}return [x,y]}
-function inside(x,y,p){let ok=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [a,b]=p[j],[c,d]=p[i];if((b>y)!=(d>y)&&x<(c-a)*(y-b)/(d-b)+a)ok=!ok}return ok}
-const groups=Object.fromEntries(Object.entries(rings).map(([name,g])=>{assert.equal(g.length,1);return [name,{name,ring:g[0].map(project),sites:[],cells:[],edges:[],labels:{}}]}));
-const norm=s=>s.normalize('NFKC').replaceAll('G-','巷').replaceAll('H-','弄').replaceAll('I-','號').replace('路ㄧ段','路一段');
-let alias=0;const loc=new Map(),siteByGroup=new Map();
-for(const r of raw){let name=r[2],n=Number(r[3]),x=+r[9],y=+r[10];assert(x&&y&&n);if(name==='崙?里'){assert(inside(x,y,groups['崙峯里'].ring));name='崙峯里';alias++}assert(groups[name]);const k=x+','+y,kn=name+':'+n+':'+k;
-if(!loc.has(k))loc.set(k,new Set);loc.get(k).add(name+':'+n);let s=siteByGroup.get(kn);
-if(!s){s=[x,y,n,0,[],null];siteByGroup.set(kn,s);groups[name].sites.push(s)}s[4].push(norm(r.slice(4,9).join('')))}
-function cut(poly,dx,dy,limit){const out=[];for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[j],b=poly[i],da=a[0]*dx+a[1]*dy-limit,db=b[0]*dx+b[1]*dy-limit;if((da<=0)!=(db<=0)){const t=da/(da-db);out.push([a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])])}if(db<=0)out.push(b)}return out}
-const disk=Array.from({length:40},(_,i)=>[50*Math.cos(i*Math.PI/20),50*Math.sin(i*Math.PI/20)]);
-let valid=0,outs=new Set,mis=0,ambiguity=0,neiCount=0,paintN=0;
-for(const g of Object.values(groups)){
- const ss=g.sites, bins=new Map, nk=new Set; const colorsUsed=new Set;
- for(const [i,s] of ss.entries()){const [x,y,n]=s,k=x+','+y,bin=Math.floor(x/100)+','+Math.floor(y/100);nk.add(n);if(!inside(x,y,g.ring)){s[3]|=1;outs.add(k)}if(loc.get(k).size>1)s[3]|=2;if(!bins.has(bin))bins.set(bin,[]);bins.get(bin).push(i)}
- for(const [i,s] of ss.entries()){const [x,y,n]=s,near=[];const bx=Math.floor(x/100),by=Math.floor(y/100);let best=Infinity,nearest=-1,tie=false;
- function inspect(j){if(i===j)return;const t=ss[j],dx=t[0]-x,dy=t[1]-y,d=dx*dx+dy*dy;if(!(t[3]&2)){if(d<best-1e-7){best=d;nearest=j;tie=false}else if(Math.abs(d-best)<1e-7&&t[2]!==ss[nearest][2])tie=true}if(d<=10000&&!(t[3]&1)&&d>0)near.push([dx,dy,d,t[3]&2?0:t[2],j])}
- for(let u=bx-1;u<=bx+1;u++)for(let v=by-1;v<=by+1;v++)for(const j of bins.get(u+','+v)||[])inspect(j);
- if(best>=10000){best=Infinity;nearest=-1;tie=false;for(let j=0;j<ss.length;j++){if(j===i||ss[j][3]&2)continue;const t=ss[j],d=(x-t[0])**2+(y-t[1])**2;if(d<best-1e-7){best=d;nearest=j;tie=false}else if(Math.abs(d-best)<1e-7&&t[2]!==ss[nearest][2])tie=true}}
- if(!(s[3]&2)&&nearest>=0){if(tie){s[3]|=8;ambiguity++}else if(ss[nearest][2]!==n){s[3]|=4;s[5]=nearest;mis++}}
- if(s[3]&3)continue;valid++;colorsUsed.add(n);near.sort((a,b)=>a[2]-b[2]);let poly=disk;
- for(const [dx,dy,d] of near)poly=cut(poly,dx,dy,d/2);
- const compact=poly.flatMap(([a,b])=>[Math.round(a*100),Math.round(b*100)]);
- g.cells.push([i,compact]);for(let k=0;k<poly.length;k++){const a=poly[k],b=poly[(k+1)%poly.length],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;if(Math.hypot(a[0]-b[0],a[1]-b[1])<.02)continue;const t=near.find(([dx,dy,d,nn,j])=>j>i&&nn&&nn!==n&&Math.abs(mx*dx+my*dy-d/2)<.00001);if(t)g.edges.push([n,t[3],Math.round((x+a[0])*100)/100,Math.round((y+a[1])*100)/100,Math.round((x+b[0])*100)/100,Math.round((y+b[1])*100)/100])}}
- for(const n of nk){const list=ss.filter(s=>s[2]===n&&!(s[3]&3));if(!list.length)continue;const x=list.reduce((v,s)=>v+s[0],0)/list.length,y=list.reduce((v,s)=>v+s[1],0)/list.length;const p=list.reduce((a,b)=>Math.hypot(a[0]-x,a[1]-y)<Math.hypot(b[0]-x,b[1]-y)?a:b);g.labels[n]=p.slice(0,2)}
- neiCount+=nk.size;paintN+=colorsUsed.size;g.ring=g.ring.map(p=>p.map(x=>Math.round(x*100)/100));g.neis=[...nk].sort((a,b)=>a-b);
- const xs=g.ring.map(p=>p[0]),ys=g.ring.map(p=>p[1]);g.box=[Math.min(...xs),Math.max(...ys),Math.max(...xs),Math.min(...ys)];
-}
-const stats={villages:Object.keys(groups).length,neiCount,paintN,records:raw.length,coords:loc.size,valid,out:outs.size,mis,ties:ambiguity,conflicts:[...loc.values()].filter(s=>s.size>1).length,alias};console.log(stats);
-const culture=groups['文化里'];assert.equal(culture.sites.filter(s=>!(s[3]&1)).length,982);console.log('文化里同址異鄰或跨里',culture.sites.filter(s=>s[3]&2).length,'可上色',culture.cells.length,'最近鄰異鄰',culture.sites.filter(s=>s[3]&4).length);
-const previous=require('../test/wenhua-baseline.json');const old=new Set(previous.map(r=>[+r[3],norm(r.slice(4,9).join('')),+r[9],+r[10]].join('|')));assert.equal(culture.sites.flatMap(s=>s[4].map(a=>old.has([s[2],a,s[0],s[1]].join('|')))).filter(Boolean).length,1269);
-fs.writeFileSync('.build/city-data.json',JSON.stringify({groups:Object.values(groups),stats}));
+const fs = require('node:fs');
+const path = require('node:path');
+const { loadInput } = require('./region-builder/input.cjs');
+const { compute } = require('./region-builder/compute.cjs');
 
+// Compatibility adapter for the single-file map and the existing export/experiment contracts.
+// The pinned gzip is verified before use; the shared computation has no region-specific rules.
+const input = loadInput(path.join(__dirname, '../data/regions/10009010/input.json.gz'));
+const { cityData } = compute(input);
+fs.mkdirSync('.build', { recursive: true });
+fs.writeFileSync('.build/city-data.json', JSON.stringify(cityData));
+console.log(cityData.stats);

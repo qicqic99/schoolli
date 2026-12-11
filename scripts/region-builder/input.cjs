@@ -7,6 +7,7 @@ const normalizeAddress = s => s.normalize('NFKC').replaceAll('G-', '巷').replac
 function loadInput(inputPath) {
   const manifest = JSON.parse(fs.readFileSync(path.join(path.dirname(inputPath), 'input-manifest.json')));
   const bytes = fs.readFileSync(inputPath);
+  if (manifest.formatVersion !== 1 || manifest.file !== path.basename(inputPath) || manifest.bytes !== bytes.length || !/^[a-f0-9]{64}$/.test(manifest.sha256)) throw new Error(`${path.basename(inputPath)}: normalized input manifest mismatch (formatVersion, file, bytes or SHA-256)`);
   if (sha256(bytes) !== manifest.sha256) throw new Error(`${manifest.file}: normalized input SHA-256 mismatch`);
   return JSON.parse(zlib.gunzipSync(bytes));
 }

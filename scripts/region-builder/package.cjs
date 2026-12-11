@@ -1,21 +1,20 @@
 const { sha256, coordinateText, normalizeAddress } = require('./input.cjs');
 function ordered(value) {
+  if (typeof value === 'number' && !Number.isFinite(value)) throw new Error('Serialization rejects non-finite computed coordinates');
   if (Array.isArray(value)) return value.map(ordered);
   if (value && typeof value === 'object') return Object.fromEntries(Object.keys(value).sort().map(k => [k, ordered(value[k])]));
   return value;
 }
 function serialize(value) { return Buffer.from(JSON.stringify(ordered(value)) + '\n'); }
-function packageRegion(input, { cityData, boundaries, rows }) {
+function packageRegion(input, { cityData, boundaries, rows, sitePositions, edgeSites, labelPositions }) {
   const positions = {}, registrations = {}, addresses = {}, villages = {};
   const villageByName = new Map(input.villages.map(v => [v.name, v]));
   const aliases = new Map(input.config.aliases.map(a => [a.from, a.to]));
-  const registrationKeys = new Map();
   for (const row of rows) {
     const village = villageByName.get(aliases.get(row.village) ?? row.village);
     const position = `${coordinateText(row.x)}_${coordinateText(row.y)}`;
-    const key = `${position}~${village.code}~${Number(row.neighborhood)}`;
+    const key = `${position}~${village.code}~${Number(row.neighborhood.normalize('NFKC'))}`;
     positions[position] = [Number(row.x), Number(row.y)];
-    registrationKeys.set(`${village.name}:${Number(row.neighborhood)}:${Number(row.x)},${Number(row.y)}`, key);
     const text = normalizeAddress([row.street, row.locality, row.lane, row.alley, row.number].join(''));
     const addressKey = `${key}~${text}`;
     if (!addresses[addressKey]) addresses[addressKey] = { registration: key, text, recordCount: 0 };
@@ -23,7 +22,7 @@ function packageRegion(input, { cityData, boundaries, rows }) {
   }
   for (const g of cityData.groups) {
     const village = villageByName.get(g.name);
-    const keys = g.sites.map(s => registrationKeys.get(`${g.name}:${s[2]}:${s[0]},${s[1]}`));
+    const keys = g.sites.map(s => `${sitePositions.get(s)}~${village.code}~${s[2]}`);
     for (const [i, s] of g.sites.entries()) {
       registrations[keys[i]] = { position: keys[i].split('~')[0], village: village.code, neighborhood: s[2], flags: s[3], nearest: s[5] === null ? null : keys[s[5]] };
     }
@@ -32,10 +31,10 @@ function packageRegion(input, { cityData, boundaries, rows }) {
     villages[village.code] = {
       code: village.code, name: village.name,
       geometry: polygons.length === 1 ? { type: 'Polygon', coordinates: polygons[0] } : { type: 'MultiPolygon', coordinates: polygons },
-      box: g.box, edges: g.edges, labels: g.labels,
+      box: g.box, edges: g.edges.map((edge,i)=>[...edgeSites[g.name][i].map(j=>keys[j]),...edge.slice(2)]), labels: labelPositions[g.name],
       neighborhoods: g.neis.map(number => {
         const sites = g.sites.filter(s => s[2] === number);
-        return { number, records: sites.reduce((n, s) => n+s[4].length, 0), positions: new Set(sites.map(s => `${s[0]},${s[1]}`)).size, painted: !!g.labels[number] };
+        return { number, records: sites.reduce((n, s) => n+s[4].length, 0), positions: new Set(sites.map(s => sitePositions.get(s))).size, painted: !!g.labels[number] };
       }),
     };
   }
@@ -54,6 +53,14 @@ function packageRegion(input, { cityData, boundaries, rows }) {
     const registration = registrations[address.registration];
     nestedPositions[registration.position].registrations[address.registration].addresses[key] = address.recordCount;
   }
+  for (const village of Object.values(villages)) {
+    for (const [from, ...edge] of village.edges) {
+      const registration = nestedPositions[from.split('~')[0]].registrations[from];
+      (registration.edges ??= []).push(edge);
+    }
+    delete village.edges;
+  }
+  result.aliases = input.config.aliases.map(alias => ({ ...alias, actualCount: rows.filter(r => r.village === alias.from).length }));
   delete result.registrations;
   delete result.addresses;
   result.positions = nestedPositions;
