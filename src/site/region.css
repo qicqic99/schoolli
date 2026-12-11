@@ -10,6 +10,7 @@
   --muted: #52627a;
   --audit: #8b3566;
   --pending: #808996;
+  --outside: #969696;
   --warning-ink: #8a3508;
   --warning-bg: #fff0df;
   font:
@@ -399,4 +400,29 @@ tr[aria-selected='true'] td:first-child::before {
   border: 1px solid var(--line);
   border-radius: 8px;
   overflow: hidden;
+}
+
+.selected-school-pin::before {
+  content: '';
+  width: 12px;
+  height: 16px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: var(--plate-deep);
+  border: 2px solid white;
+  outline: 3px solid var(--selected);
+  margin: 3px;
+}
+
+.outside-district::before {
+  content: '';
+  width: 24px;
+  height: 14px;
+  background: var(--outside);
+  opacity: 0.3;
+}
+.selected-district-boundary::before {
+  content: '';
+  width: 24px;
+  border-top: 2.5px solid var(--selected);
 }
