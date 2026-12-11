@@ -24,7 +24,8 @@
     "build:legacy": "node scripts/build-data.cjs && node scripts/render.cjs",
     "preview": "node scripts/preview-site.cjs",
     "test:site": "node --test --test-concurrency=1 test/site-build.cjs test/site.cjs",
-    "test:county": "node --test --test-concurrency=1 test/source-exceptions.cjs test/yunlin-county.cjs"
+    "test:county": "node --test --test-concurrency=1 test/source-exceptions.cjs test/yunlin-county.cjs",
+    "test:yunlin": "node --test --test-concurrency=1 test/yunlin-site.cjs"
   },
   "devDependencies": {
     "@fontsource/noto-sans-tc": "5.3.2",
