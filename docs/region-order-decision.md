@@ -33,6 +33,8 @@
 2. 以排序後的兩個登記點鍵識別同一配對，不計儲存在哪一側。每對線段分別嘗試同向與反向配對端點，取兩種配法中較小的最大歐式距離，單位為公尺。距離非零即記為幾何改變；未配對的鍵另計消失／新增，不混入位移統計。
 3. `test/region-builder/edge-evidence.cjs` 實作此量測；測試透過公開 `runBuild` 取得實際寫出的資料包，與凍結參考比對。改變、消失、新增筆數及最大位移不得超出上表；新資料包的完整邊線鍵／方向／座標另以 SHA-256 固定。
 4. `test/fixtures/douliu-canonical-edges.json` 固定逐里新邊線雜湊、完整鍵參照邊線雜湊、忽略 cell 起點後的原始 cell 雜湊，以及舊格式 city-data 移除邊線後的完整位元組雜湊。除了邊線，原基準的里界、位置、登記點與旗標、鄰、最近鄰、cell 幾何、標籤與統計全部維持原斷言。
-5. 舊單檔相容轉接器保留原登記點／門牌／cell／標籤順序，只替換固定內容排序產生的邊線；因此單檔只因邊線改變。新 HTML 為 **7,939,846 bytes**，SHA-256 `b3d6f622bddce59fdadb36bfd5abb87e97b0e0ef0c172f9ae0c702383df6cc24`。移除邊線後的完整 city-data 雜湊必須與原版相同，防止其他欄位偷偷換序。
+5. 舊單檔相容轉接器保留原登記點／門牌／cell／標籤順序，只替換固定內容排序產生的邊線；因此單檔只因邊線改變。第 01 票當時的 HTML 為 **7,939,846 bytes**，SHA-256 `b3d6f622bddce59fdadb36bfd5abb87e97b0e0ef0c172f9ae0c702383df6cc24`。移除邊線後的完整 city-data 雜湊必須與原版相同，防止其他欄位偷偷換序。
+
+第 02 票加入公告判讀後的現行 HTML 基準另見 [README](../README.md#驗證指令與基準) 與[正式資料包基準](../test/fixtures/douliu-region-package.json)；上述舊 HTML 雜湊只保留邊線改版時的歷史證據。
 
 執行 `npm run build`、`npm run build:region`、`npm run test:regions` 與 `npm test` 可重跑驗證。原始下載檔不參與，也沒有重新擷取或換版。

@@ -2,7 +2,9 @@
 
 `taiwan-school-district-map`：以門牌或學校查公告學區，並檢視官方未公告鄰界時的推估範圍。目標擴大至全國，目前資料已收錄雲林縣全縣 20 個鄉鎮市的 115 學年度公告。
 
-開啟 `dist/Douliu-TGOS-Map.html` 即可查詢（目前單檔 **8,520,739 bytes**）。門牌、官方里界、推估鄰界、學區與校址資料都內建在檔案中。TGOS 街道底圖需要網路。
+全國網站以 HTTP 提供：執行 `npm run build`、`npm run preview`，開啟 `http://127.0.0.1:4173/`，根目錄為全國總覽，可搜尋地址、學校或村里；區域入口 `#/r/<區域代碼>` 預設學校角度。已載入資料可在同一分頁斷網後繼續使用；沒有 service worker，不保證重整或重開後離線可用，不支援 file://。
+
+斗六離線版可直接開啟 `dist/Douliu-TGOS-Map.html`（**8,520,739 bytes**），內建斗六門牌、官方里界、推估鄰界、學區與校址。此單檔繼續建置與測試，直到另一份規格提供替代離線交付；全國版達成功能等價不會自動停用它。兩種交付的 TGOS 街道底圖都需要網路，線上圖磚仍待實機查驗。
 
 頁面分「學校／門牌／里鄰／核對」四個查詢角度，預設為學校。各角度的條件會疊加，並以地圖左上角的可移除標籤顯示。地圖可依國小學區、國中學區或鄰別著色，推估色塊、門牌點、核對標記、校址與 TGOS 底圖各自可開關。地圖下方的學區里鄰一覽表跟隨選定的學校與里，可下載每列一個登記里鄰的 CSV。
 
@@ -14,14 +16,15 @@
 
 ## 建置與測試
 
-從專案根目錄執行。已在 Windows、Node 26 與 Chrome 驗證。
+從專案根目錄執行。此次全國版驗證環境為 Linux、Node 24.14.0 與 Playwright Chromium；既有 Windows 單檔紀錄不代表全國版已完成 Windows 實機驗收。
 
 ```sh
 npm ci
 npm run build
+npm run preview
 ```
 
-`npm run build` 現在一併產生網站外殼、所有已設定區域資料包、全站索引及舊單檔；以 `npm run preview` 在 HTTP 預覽，`npm run test:site` 驗證新網站接縫。區域畫面已遷移地圖、門牌答案、學校卡、核對、一覽表與 CSV；全國搜尋與門牌藍視覺仍在後續票。指令與路由契約見[網站主程式](docs/site-shell.md)。只重建舊單檔改用 `npm run build:legacy`，產生舊單檔 `dist/Douliu-TGOS-Map.html`，只用 Node.js 內建模組，不需安裝套件。區域資料包另以 `npm run build:region` 建置全部 20 區至 `dist/regions/<code>.json`，其幾何驗證使用鎖版 JSTS，先執行 `npm ci`。建置皆從隨附且經 SHA-256 驗證的正規化 gzip 快照離線重建，不需原始檔；區域 CLI 另輸出固定格式的別名預期／實際筆數、統計與學區建置報告（`.build/region-reports/<code>.json`）。`npm run build:region` 與舊單檔共讀[公告規則資料](docs/district-rules.md)；835 個里鄰的學校代碼集合、類型與顯示文字逐項等於舊判讀，社口里第 12 鄰的 129 筆門牌保留南北側待核對分支。正規化輸入、擷取與鍵參照契約見[區域建置說明](docs/region-builder.md)。來源列依完整門牌鍵固定排序，列號不參與；2026-12-11 批准的邊線基準差異與舊單檔相容限制見[順序決策報告](docs/region-order-decision.md)。瀏覽器測試另外需要 Playwright 與 Chromium；匯出測試另依下方「推估鄰界匯出」建立鎖版 GEOS 環境：
+`npm run build` 現在一併產生全國網站、所有已設定區域資料包、全站索引及舊單檔；以 `npm run preview` 在 HTTP 預覽，`npm run test:site` 驗證新網站接縫。網站已完成全國總覽與搜尋、門牌藍視覺、區域地圖／門牌答案／學校卡／核對／一覽表／CSV，以及手機底部答案卡。指令與路由契約見[網站主程式](docs/site-shell.md)。只重建舊單檔改用 `npm run build:legacy`，產生舊單檔 `dist/Douliu-TGOS-Map.html`，只用 Node.js 內建模組，不需安裝套件。區域資料包另以 `npm run build:region` 建置全部 20 區至 `dist/regions/<code>.json`，其幾何驗證使用鎖版 JSTS，先執行 `npm ci`。建置皆從隨附且經 SHA-256 驗證的正規化 gzip 快照離線重建，不需原始檔；區域 CLI 另輸出固定格式的別名預期／實際筆數、統計與學區建置報告（`.build/region-reports/<code>.json`）。`npm run build:region` 與舊單檔共讀[公告規則資料](docs/district-rules.md)；835 個里鄰的學校代碼集合、類型與顯示文字逐項等於舊判讀，社口里第 12 鄰的 129 筆門牌保留南北側待核對分支。正規化輸入、擷取與鍵參照契約見[區域建置說明](docs/region-builder.md)。來源列依完整門牌鍵固定排序，列號不參與；2026-12-11 批准的邊線基準差異與舊單檔相容限制見[順序決策報告](docs/region-order-decision.md)。瀏覽器測試另外需要 Playwright 與 Chromium；匯出測試另依下方「推估鄰界匯出」建立鎖版 GEOS 環境：
 
 ```sh
 npm ci
@@ -29,7 +32,26 @@ npx playwright install chromium
 npm test
 ```
 
-若要用已安裝的 Chrome，可將 `CHROME_PATH` 設為瀏覽器執行檔路徑。測試涵蓋 40 里切換、學區、同址不同里鄰、界外點、地址搜尋、學校搜尋與學區卡、門牌點圖層開關、一覽表國小／國中切換、CSV 下載及 16 所校址。測試接受離線顯示；線上 TGOS 圖磚仍待在可連線環境驗收。
+若要用已安裝的 Chrome，可將 `CHROME_PATH` 設為瀏覽器執行檔路徑。既有單檔測試涵蓋 40 里切換、學區、同址不同里鄰、界外點、地址搜尋、學校搜尋與學區卡、門牌點圖層開關、一覽表國小／國中切換、CSV 下載及 16 所校址。測試接受離線顯示；線上 TGOS 圖磚仍待在可連線環境驗收。
+
+## 驗證指令與基準
+
+新功能沿用兩個接縫：公開建置 CLI／產物，以及 HTTP 瀏覽器操作／請求。既有匯出、邊界實驗與 file:// 單檔回歸另保留；`npm test` 不會代跑網站 HTTP 套件。
+
+```sh
+npm run build
+npm run build:legacy
+npm run build:region
+npm run build:indexes
+npm run test:site
+npm run test:yunlin
+npm test
+npm run test:taipei
+```
+
+2026-12-11 在本版程式重跑：四項建置成功（20 區），`test:site` **77/77**（建置 CLI 1、HTTP 76）、`test:yunlin` **15/15**；`npm test` **142/142**、邊界實驗 **7/7**、舊單檔三段離線瀏覽器流程通過；`test:taipei` **15/15**。匯出相關測試需要下節的鎖版 Python 環境，可用 `DOULIU_GEOJSON_PYTHON` 指定；瀏覽器可用 `CHROME_PATH` 指定。詳細執行證據見 [13 Comments](.scratch/nationwide-ui/issues/13-docs-sync.md#comments)。臺北完整實驗、重型 GeoJSON 獨立稽核及原始來源擷取另有命令，未包含於此一般回歸。
+
+斗六單檔重建後與 Git 版本逐位元組相同，SHA-256 `91566468039fd77055046b995c8ebf7e702225aa350fbf3533afb82fcb3c8efe`；正式區域包 SHA-256 `d689eb84df08c153d74bc11726ef008b99b60d0b590ac57a3d1a138bb8e78939`，仍符合[凍結基準](test/fixtures/douliu-region-package.json)。歷史票的測試數與早期格式雜湊只適用於當時提交，不作目前基準。自動瀏覽器測試攔截外部網路，**TGOS 線上圖磚與實際套疊尚未實機查驗**。
 
 ## 全站索引
 
@@ -39,7 +61,7 @@ npm test
 
 斗六地址索引有 384 個街路段、9 個地名（1,173 筆門牌）；學校登錄有全國 3,579 筆校級。斗六舊單檔原 19 所學區相關學校只標 16 所市內校址；全國名錄另包含私校，因此已收錄斗六的校址登錄共 19 筆。全縣收錄後雲林國中為「完整」，東和國中為「不完整：有對不到村里的範圍」。加入區域只更新全站索引，斗六正式包仍符合第 02 票凍結基準。
 
-地址索引全國預算的換算來源固定為戶政司 113 年路名檔（35,224／1,981，來源 SHA 與衍生筆數在 `data/road-counts/`）；雲林已收錄 20／20 區，含排除門牌揭露的真實地址索引 gzip 為 16,867 bytes，全國換算約 299,911 bytes，低於 1 MB。完整首頁大小由網站建置另行量測，TGOS 圖磚仍待實機查驗。
+地址索引全國預算的換算來源固定為戶政司 113 年路名檔（35,224／1,981，來源 SHA 與衍生筆數在 `data/road-counts/`）；雲林已收錄 20／20 區，含排除門牌揭露的真實地址索引 gzip 為 16,867 bytes，全國換算約 299,911 bytes，低於 1 MB。首頁首次載入依實際 HTTP 請求核對：20 個非字型資產逐檔 gzip level 9 合計 **317,165 bytes**，低於 500,000 bytes；區域包與搜尋索引請求均為 0。字型 CSS 計入，woff2 與 TGOS 不計入此預算。TGOS 圖磚仍待實機查驗。
 
 ## 目前進度
 
@@ -67,7 +89,8 @@ npm test
 | `data/district-rules/yunlin-115/`、`scripts/district-rules/` | 一份公告一個規則檔、固定列號與來源片段；共用學區判讀與交叉檢查 |
 | `src/city-schools.js` | 舊單檔讀取共用判讀結果的轉接器，沒有寫死里鄰或校名規則 |
 | `scripts/region-builder/compute.cjs` | 共用的同址與界外核對、最近鄰與推估鄰界幾何 |
-| `scripts/school-sites.cjs` | 將名錄校址對到唯一門牌座標；對不到或多筆時建置失敗 |
+| `scripts/school-sites.cjs` | 斗六舊單檔的固定校址比對；全國校址狀態與對照契約見 [全站索引](docs/site-indexes.md#全縣校址與排除門牌契約) |
+| `src/site/`、`scripts/build-site.cjs`、`scripts/site-fonts.cjs` | 全國網站、三種路由、門牌藍樣式與隨站字型；視覺契約見 [DESIGN.md](DESIGN.md) |
 | `src/city-app.js`、`src/tgos-*`、`src/head.html`、`src/body.html` | 查詢、地圖、TGOS 介接、樣式與頁面文案 |
 | `scripts/render.cjs` | HTML 組裝，填入無色塊鄰與市外學校清單 |
 | `test/` | 文化里對照資料及全市瀏覽器測試 |
@@ -77,8 +100,49 @@ npm test
 - 雲林縣民政處「雲林縣門牌座標資料」，115/09/01 分檔 01、02；斗六戶政代碼為 1000901。[官方來源](https://opendata.yunlin.gov.tw/OpenDataContent.aspx?n=8350&s=1788)
 - 國土測繪中心「村里界圖（TWD97 經緯度）」，VILLAGE_NLSC_1151126，斗六市代碼 10009010。[官方來源](https://data.gov.tw/dataset/7438)
 - 雲林縣教育處 115 學年度學區劃分表，115/01/19 修正版。[官方來源](https://education.ylc.edu.tw/News_Content.aspx?n=1334&s=355382)
-- 教育部統計處「國民小學名錄」115 學年（[e1_new.csv](https://stats.moe.gov.tw/files/school/115/e1_new.csv)，[資料集](https://data.gov.tw/dataset/6087)）與「國民中學名錄」取 115 學年列（[j1_new.csv](https://stats.moe.gov.tw/files/opendata/j1_new.csv)，[資料集](https://data.gov.tw/dataset/6088)），2026-12-09 擷取。規則另核對教育部[附設國中部名錄](https://data.gov.tw/dataset/28590)的 115 學年列；三份名錄 2026-12-11 的 URL、SHA-256 與經審查欄位記在公告規則檔。16 所斗六市內學校依名錄地址對到唯一門牌座標；重光國小（斗南鎮）、東和國中（古坑鄉）、林內國中（林內鄉）在斗六舊單檔不標校址，全站索引已取得這三所校址。公誠國小名錄寫鎮北里，同址門牌登記為公誠里第 19 鄰，學校卡兩者並列。
+- 教育部統計處「國民小學名錄」115 學年（[e1_new.csv](https://stats.moe.gov.tw/files/school/115/e1_new.csv)，[資料集](https://data.gov.tw/dataset/6087)）與「國民中學名錄」取 115 學年列（[j1_new.csv](https://stats.moe.gov.tw/files/opendata/j1_new.csv)，[資料集](https://data.gov.tw/dataset/6088)），2026-12-09 擷取。規則另核對教育部[附設國中部名錄](https://data.gov.tw/dataset/28590)的 115 學年列；三份名錄 2026-12-11 的 URL、SHA-256 與衍生欄位記在 `data/school-directory/moe-115/`，公告規則檔參照該快照。16 所斗六市內學校依名錄地址對到唯一門牌座標；重光國小（斗南鎮）、東和國中（古坑鄉）、林內國中（林內鄉）在斗六舊單檔不標校址，全站索引已取得這三所校址。公誠國小名錄寫鎮北里，同址門牌登記為公誠里第 19 鄰，學校卡兩者並列。
 - TGOS MAP API Lite 推廣版。[官方說明](https://api.tgos.tw/TGOS_MAP_API/docs/site/web/LiteIntro)
+
+### 來源與雜湊追溯
+
+以下是本版原始來源檔 SHA-256，與正規化 gzip 或建置產物雜湊不同。本次直接核對 repo 外快取的原始檔；一般建置只讀正規化快照，不需這些原檔。
+
+| 來源 | 版本／日期 | SHA-256 |
+| --- | --- | --- |
+| 雲林門牌分檔 01 | 115/09/01 分檔 01 | `3c58d6088c21fdbf428021ce2ef88e173a546dace7189e8528b94fd9a9ff3160` |
+| 雲林門牌分檔 02 | 115/09/01 分檔 02 | `116ef5d86c64dce204849fc700c62213e8e68d2bb9a5c8ef33e4f470c7a64d98` |
+| 全國縣市界 | COUNTY_MOI_1090820 | `0c6fca34a92b92ef3e9a41957e403cb89e814bb64942ca7c7e51c746f913d49d` |
+| 全國鄉鎮市區界 | TOWN_MOI_1120317 | `e028e5a750eee48cf7913330655e5e5c5bb1f176868fbd0afdfc661fca60557c` |
+| 全國村里界 | VILLAGE_NLSC_1151126 | `7bc55401f57c4e942639b97bfcae4dbfa356de43437c71b30454f773d4ae98cb` |
+| 雲林學區公告 | 115 學年度／2026-01-19 修正版 | `2f509fed3ded76ffab91a8012a5c1c5bd04e2b5b2de917809499ff829ca1010a` |
+| 北港新街里附件 | 2026-01-01 起調整鄰別 | `b99802287ea2850236a338f036e74114c831b3fdb0d79bffac3eecd7132e25a3` |
+
+每個區域的來源 URL、檔名、來源／下載日期、原檔 SHA 記於 `data/regions/<code>/config.json`；同目錄 `input-manifest.json` 記正規化 gzip 的 SHA 與長度，建置時逐一驗證。全部區域共用上述村里與公告版本，門牌分檔依下表；兩份分檔不能當作不同日期。全站行政來源見 [sources.json](data/administration/sources.json)，正規化快照雜湊見 [input-manifest.json](data/administration/input-manifest.json)；教育部 115 學年三份名錄的原檔來源／SHA 見[名錄來源清單](data/school-directory/moe-115/sources.json)，公告與北港附件見[規則檔](data/district-rules/yunlin-115/rules.json)。全國路名預算來源見 [data/road-counts/](data/road-counts/)。
+
+| 區域設定（同目錄含輸入 manifest） | 門牌分檔 |
+| --- | --- |
+| [10009010 斗六市](data/regions/10009010/config.json) | 01 |
+| [10009020 斗南鎮](data/regions/10009020/config.json) | 01 |
+| [10009030 虎尾鎮](data/regions/10009030/config.json) | 01 |
+| [10009040 西螺鎮](data/regions/10009040/config.json) | 01 |
+| [10009050 土庫鎮](data/regions/10009050/config.json) | 01 |
+| [10009060 北港鎮](data/regions/10009060/config.json) | 01 |
+| [10009070 古坑鄉](data/regions/10009070/config.json) | 01 |
+| [10009080 大埤鄉](data/regions/10009080/config.json) | 01 |
+| [10009090 莿桐鄉](data/regions/10009090/config.json) | 01 |
+| [10009100 林內鄉](data/regions/10009100/config.json) | 01 |
+| [10009110 二崙鄉](data/regions/10009110/config.json) | 02 |
+| [10009120 崙背鄉](data/regions/10009120/config.json) | 02 |
+| [10009130 麥寮鄉](data/regions/10009130/config.json) | 02 |
+| [10009140 東勢鄉](data/regions/10009140/config.json) | 02 |
+| [10009150 褒忠鄉](data/regions/10009150/config.json) | 02 |
+| [10009160 臺西鄉](data/regions/10009160/config.json) | 02 |
+| [10009170 元長鄉](data/regions/10009170/config.json) | 02 |
+| [10009180 四湖鄉](data/regions/10009180/config.json) | 02 |
+| [10009190 口湖鄉](data/regions/10009190/config.json) | 02 |
+| [10009200 水林鄉](data/regions/10009200/config.json) | 02 |
+
+教育部衍生名錄快照 SHA-256 為 `f1ec60224d98a9d2f9b4471f8f8ac6ff9d0089ea31cefac6effbbed2e97132ae`，含 3,579 筆校級；雲林 197 筆中 179 筆校址已對應、18 筆未對應。全站資產由實際區域包重建；`build:indexes` 標準輸出列每份資產的 SHA／bytes／gzip bytes，`coverage.json` 列各區域包的來源版本、SHA 與 generation。建置契約版本為區域輸入 v1、區域資料包 v2／`region-builder-v2`、全站索引 v1。不同層的雜湊不可互換。
 
 若要重做這一版的正規化輸入，依[區域建置說明](docs/region-builder.md#擷取與來源追溯)把官方原始檔放在 repo 外的獨立快取目錄，再執行 `python3 -I scripts/extract-region.py --config data/regions/10009010/config.json`。來源檔 SHA-256 不符即停止；相同快照重做的 gzip 位元組固定。舊 `scripts/extract.py` 僅保留給既有匯出來源快照的重做。更新年度時一併核對 SHP 檔名、學區規則、校址名錄、地圖內文與測試基準。
 
@@ -89,6 +153,8 @@ npm test
 ## 鄰別推估比較實驗
 
 `npm run experiment:boundaries` 使用隨附的門牌與里界快照重跑兩組五折空間留出實驗，輸出 JSON 明細及 Markdown 摘要到 `experiments/results/`。`npm run test:boundaries` 可單獨驗證實驗規則及現行 50 公尺色塊的一致性。實驗比較未知位置的鄰別推估，詳細設定、結果與限制見[留出實驗說明](docs/boundary-experiment.md)及[結果表](experiments/results/boundary-experiment.md)。
+
+臺北官方鄰界對照僅作研究，未收錄為網站區域。固定報告的全市比較範圍 D 為 267,811,631.174735 m²，一致率 **34.1973%**、錯鄰率 **5.9236%**、未覆蓋率 **59.8791%**；9,561 個有效單位的 IoU 中位數為 **70.8690%**。三率同以扣除多重覆蓋的 D 為分母，未覆蓋也計入；不是門牌查詢正確率。來源日期不同，差異不能全歸因於推估；臺北是密集都市，不能直接套用到鄉村。完整定義、例外與逐區結果見[臺北報告](experiments/results/taipei-official-comparison.md)及[機器可讀結果](experiments/results/taipei-official-comparison.json)。
 
 臺北官方鄰界對照另用 `npm run experiment:taipei` 從外部官方快取重跑，`npm run test:taipei` 驗證其 Python 契約；兩者沿用下節的鎖版環境與 `DOULIU_GEOJSON_PYTHON`。來源、比對方法及歷史方法紀錄見[臺北報告](experiments/results/taipei-official-comparison.md)。
 
@@ -131,3 +197,14 @@ raw／normalized 量測副本先經 WKB 重讀清除 precision model，分列 wo
 本版實際輸出 829 筆 Feature（313 Polygon／516 MultiPolygon）、2,833 部件及 5,284 洞；835 登記鍵由 829 有面鍵與 6 個無種子鍵核銷。有種子卻裁後無面的鍵為 0。型別按部件數正規化：單一部件輸出 Polygon，即使 GEOS 原回傳單部件 MultiPolygon。實測與交付雜湊見 [02 驗證](.scratch/estimated-neighborhood-geojson/02-validation.md)及[交付清單](.scratch/estimated-neighborhood-geojson/02-delivery.json)。文化里 1 鄰示例及其三份小附檔隨 Git 保留；全市主檔與大型附檔為忽略的本機產物。
 
 全市獨立驗收入口為 `npm run audit:neighborhoods`，公開 CLI 從原始 city-data 重算 raw／normalized 參考並核對實際 GeoJSON 及全部附檔。完整逐鄰、逐里與真正全市空間聯集報告在 `.build/neighborhood-audit/validation.json` 與相鄰 Markdown；可用 `npm run test:neighborhoods:audit` 重跑故障注入。重型驗收未併入一般 `npm test`，依賴、重跑方式與量測限制見[獨立驗收說明](docs/independent-neighborhood-audit.md)。[04 工作票](.scratch/estimated-neighborhood-geojson/issues/04-citywide-validation.md)的獨立審查與必要修正已完成，最終程式碼／來源／附檔校驗及重驗結果見[審查修正紀錄](.scratch/estimated-neighborhood-geojson/review-fixes.md)。TGOS 線上圖磚仍待實機查驗。
+
+## 設計稿與實作差異
+
+[DESIGN.md](DESIGN.md) 記錄已落地的 CSS、元件與學區畫法。OpenPencil v2 `全國版設計稿.fig` 位於 repo 外的 Windows `Documents\OpenPencil\taiwan-school-district-map`；本次不修改或複製設計稿、匯出圖與繪圖原始檔，以下是交付採用的差異紀錄：
+
+- 設計稿的收錄狀態與學校卡為斗六先行示意；網站依真實全縣資料顯示雲林已收錄，雲林國中清單完整，東和國中仍揭露未對應地名。西螺示意門牌與固定校數不作正式答案。
+- 總覽預設不選斗六，依網址還原；狀態表顯示公告學年度，詳細版本放在卡片。篩選與排序使用原生選單／欄頭；官方快照的遠方島嶼部件保留、另框標示比例，不照示意圖省略。
+- 學校代碼固定指派顏色、跨區保持同色；選定學校只替換該校色帶。推估選取無單一門牌時顯示「推估鄰界，非官方界線」。收錄與自由學區不用琥珀。
+- 查詢角度沿用「門牌／里鄰」名稱；手機提供明示的全國總覽連結、搜尋按鈕與條件收合。未採用設計稿未定義操作的漢堡選單與拖曳把手。
+- 手機答案卡可捲動保留完整候選與原文，以「回到地圖」與門牌摘要收合／展開；表格換行保留欄名，觸控控制項至少 44px。校名與主要按鈕依單校／多校結果導覽，開合不寫網址，遵循 2026-12-11 裁示。
+- 字型已按後續裁示隨站提供，不再只有系統備援：400／700 兩字重共 **216 個 woff2、4,643,676 bytes**；本次首頁下載 **22 個切片、728,744 bytes**，全部同源。此為固定首頁的實測，其他文字與路由可能下載不同切片。
