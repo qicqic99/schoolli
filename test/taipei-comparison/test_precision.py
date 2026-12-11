@@ -3,6 +3,7 @@ import importlib.util
 from pathlib import Path
 import unittest
 from shapely.geometry import Polygon, box
+from shapely.errors import GEOSException
 
 spec = importlib.util.spec_from_file_location('geometry',Path(__file__).resolve().parents[2]/'scripts/taipei-comparison/geometry.py')
 g = importlib.util.module_from_spec(spec)
@@ -21,7 +22,7 @@ class PrecisionTests(unittest.TestCase):
 
     def test_invalid_overlay_fails_without_unapproved_repair(self):
         raw = Polygon([(0,0),(4,4),(0,4),(4,0)])
-        with self.assertRaises(Exception):
+        with self.assertRaises((GEOSException, ValueError)):
             g.clip_and_normalize(raw,box(0,0,4,4))
 
     def test_recorded_taipei_cell_retains_evidence_and_clips_to_valid_geometry(self):

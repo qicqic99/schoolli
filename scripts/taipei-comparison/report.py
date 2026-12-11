@@ -195,7 +195,7 @@ def run(cache,work,output):
         # coverage and multi-coverage, while member matching remains by full key.
         local_mask = union_all([masks[v] for v in sorted(villages)])
         relevant = {k:g for k,g in estimated.items() if g.intersects(local_mask)}
-        result = annotate(metrics.compare(local_units,relevant,local_mask,excluded=global_multiple),
+        result = annotate(metrics.compare(local_units,relevant,local_mask,global_multi=global_multiple),
             local_units,{k for k in address_keys if k.split(':')[0] in villages},
             {k for k in seeds if k.split(':')[0] in villages})
         # Outside-D area is attributed by registered district (not by geometry).
@@ -205,7 +205,7 @@ def run(cache,work,output):
             overlaps = {'officialMultiCoverageArea':official_multiple,
                 'estimatedMultiCoverageArea':estimated_multiple,
                 'multiCoverageArea':global_multiple}
-            result[key] = overlaps[key].intersection(local_mask).area
+            result[key] = metrics.clipped_area(overlaps[key],local_mask)
         result.pop('units')
         districts.append({'code':district,'name':next(v['districtName'] for v in metadata.values() if v['districtCode']==district),**result})
         print('District complete',district,flush=True)

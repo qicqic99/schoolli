@@ -1,6 +1,6 @@
 """Area comparison in EPSG:3826. No I/O and no geometry repair.
 
-compare accepts disjoint official units (id, member keys, geometry), estimated
+compare accepts merged official units (id, member keys, geometry), estimated
 neighbourhood geometry keyed by village:neighbourhood, and a shared village
 mask. It returns areas, nullable rates and per-unit IoU clipped to domain D.
 """
@@ -20,7 +20,15 @@ def multi_coverage(geometries):
     return union_all(overlaps)
 
 
-def compare(units, estimated, shared_mask, excluded=None):
+def clipped_area(geometry, mask):
+    """Measure disjoint components separately to avoid city-wide noding."""
+    from shapely import get_parts
+    parts = list(get_parts(geometry))
+    tree = STRtree(parts)
+    return sum(parts[i].intersection(mask).area for i in tree.query(mask,predicate='intersects'))
+
+
+def compare(units, estimated, shared_mask, global_multi=None):
     """Compare area partitions, indexing disjoint official pieces for overlays.
 
     D is represented by its official-unit pieces after global overlap removal.
@@ -33,8 +41,10 @@ def compare(units, estimated, shared_mask, excluded=None):
     official_multi = multi_coverage(official_geometries)
     estimated_multi = multi_coverage(predicted_geometries)
     multiple = union_all([official_multi, estimated_multi])
-    if excluded is not None:
-        multiple = multiple.union(excluded)
+    if global_multi is not None:
+        # The caller supplies the full-city union, a superset of this subset's
+        # overlaps. Re-unioning that complex geometry is unnecessary.
+        multiple = global_multi
     # Index components: disconnected microscopic overlaps otherwise give a
     # city-sized bounding box and defeat the spatial index.
     from shapely import get_parts
@@ -69,7 +79,7 @@ def compare(units, estimated, shared_mask, excluded=None):
     wrong = covered-agreement
     uncovered = area-covered
     candidate = official.intersection(shared_mask)
-    removed = candidate.intersection(multiple).area
+    removed = clipped_area(multiple,candidate)
     return {'candidateDomainArea': candidate.area, 'removedMultiCoverageArea': removed,
             'officialMultiCoverageArea': official_multi.area,
             'estimatedMultiCoverageArea': estimated_multi.area,
