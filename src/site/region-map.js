@@ -533,6 +533,8 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
     bounds = previousView.bounds;
     paint();
   } else fitPoints(scopePoints());
+  // Repaint canvas labels after the stylesheet's on-demand font slices settle.
+  document.fonts.ready.then(paint);
   if (layers.has('use') && !tgosFailed) {
     frame = element('iframe', '', {
       title: 'TGOS 街道底圖',

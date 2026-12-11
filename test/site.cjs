@@ -633,6 +633,7 @@ test('doorplate blue roles and selected tabs meet AA with a non-color selection 
   });
   assert.equal(styles.header, 'rgb(28, 78, 143)');
   assert.equal(styles.text, 'rgb(15, 35, 64)');
+  assert.equal(await page.getByRole('search', { name: '全國搜尋' }).getByRole('searchbox').evaluate(el => getComputedStyle(el).color), 'rgb(15, 35, 64)');
   assert.equal(styles.background, 'rgb(240, 179, 35)');
   assert.match(styles.font, /Noto Sans TC/);
   assert.equal(styles.numeric, 'tabular-nums');
