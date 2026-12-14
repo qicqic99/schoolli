@@ -1,4 +1,4 @@
-import { auditFlags } from './query-state.js';
+import { auditOptions } from './query-state.js';
 import { defaultValue } from './route.js';
 export function element(tag, text, attrs = {}) {
   const node = document.createElement(tag);
@@ -23,8 +23,8 @@ export function overviewControls(params, update) {
 }
 export function regionControls(data, params, update) {
   const tabs = element('nav', '', { role: 'tablist', 'aria-label': '查詢角度' });
-  for (const [value, label] of [['school', '學校'], ['address', '門牌'], ['area', '村里'], ['audit', '核對']]) {
-    const tab = element('button', label, { type: 'button', role: 'tab', id: 'region-lens-' + value, 'aria-controls': 'region-panel', 'aria-label': label, 'data-region-focus': 'tab-' + value, tabindex: (params.get('lens') || 'school') === value ? '0' : '-1', 'aria-selected': String((params.get('lens') || 'school') === value) });
+  for (const [value, title] of [['school', '找學校'], ['address', '查門牌'], ['area', '看村里'], ['audit', '核對']]) {
+    const tab = element('button', title, { type: 'button', role: 'tab', id: 'region-lens-' + value, 'aria-controls': 'region-panel', 'aria-label': title, 'data-region-focus': 'tab-' + value, tabindex: (params.get('lens') || 'school') === value ? '0' : '-1', 'aria-selected': String((params.get('lens') || 'school') === value) });
     tab.onclick = () => update({ lens: value });
     tab.onkeydown = event => {
       const buttons = [...tabs.children];
@@ -41,11 +41,11 @@ export function regionControls(data, params, update) {
   const neighborhood = select('鄰', 'n', [['', '全部鄰'], ...(data.villages[params.get('v')]?.neighborhoods || []).map(n => [String(n.number), `${n.number} 鄰`])], params, update);
   const color = select('著色', 'color', [['primary', '國小學區'], ['junior', '國中學區'], ['nei', '鄰別']], params, update);
   const ledger = select('一覽表學級', 'ledger', [['primary', '國小'], ['junior', '國中']], params, update);
-  const audit = select('核對篩選', 'audit', [['0', '全部'], ...auditFlags.map(([flag, label]) => [String(flag), label])], params, update);
+  const audit = select('核對篩選', 'audit', [['0', '全部'], ...auditOptions(data).map(([flag, label]) => [String(flag), label])], params, update);
   const layers = element('fieldset');
   layers.append(element('legend', '圖層'));
   const active = new Set((params.get('layers') ?? defaultValue('layers')).split(','));
-  const choices = [['area', '推估色塊'], ['dots', '門牌點'], ['marks', '核對標記'], ['pins', '校址'], ['use', 'TGOS 底圖']];
+  const choices = [['area', data.neighborhoodSource === 'official' ? '官方鄰界' : '推估色塊'], ['dots', '門牌點'], ['marks', '核對標記'], ['pins', '校址'], ['use', 'TGOS 底圖']];
   for (const [key, label] of choices) {
     const control = element('input', '', { type: 'checkbox', 'data-region-focus': 'layer-' + key });
     control.checked = active.has(key);

@@ -1,0 +1,201 @@
+main:has(.region-workspace) { max-width: 1600px; margin: auto; padding: 0 clamp(14px, 2.3vw, 42px) 32px; }
+.region-heading { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; padding: 20px 0; }
+.region-heading h2 { font-size: 27px; line-height: 1.3; margin: 0; }
+.region-heading .navigation-back { font-size: 14px; color: var(--plate-blue); text-decoration: none; }
+.region-heading > button { margin-left: auto; }
+.region-edition { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--muted); font-size: 13px; }
+.region-edition p { margin: 0; }
+.region-workspace { grid-template-columns: minmax(300px, 345px) minmax(0, 1fr); gap: clamp(14px, 2vw, 28px); }
+.region-sidebar, .map-section { border: 1px solid var(--line); background: white; border-radius: 8px; min-width: 0; }
+.region-query-controls { margin: 0; padding: 6px; background: var(--plate-deep); border-radius: 7px 7px 0 0; }
+.region-query-controls nav { gap: 3px; }
+.region-query-controls nav button { color: white; border-color: transparent; background: transparent; margin: 0; font-weight: 700; min-height: 40px; }
+.region-query-controls nav button[aria-selected=true] { color: var(--ink); background: var(--selected); }
+.task-panel { padding: 16px; min-width: 0; }
+.task-heading, .school-card-heading h3 { margin: 0 0 10px; font-size: 21px; }
+.task-panel section[role=region]:not(.address-answer) { border: 0; border-radius: 0; padding: 0; margin: 0; }
+.task-panel .navigation-list input, .task-panel input[type=search] { color: var(--ink); padding: 9px 12px; margin: 0 0 10px; border: 1px solid #8b9aaf; border-radius: 5px; }
+.task-panel form { display: flex; align-items: stretch; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.task-panel form input { min-width: 0; flex: 1; }
+.task-panel form [role=status] { width: 100%; }
+.task-panel .navigation-rows { max-block-size: min(53vh, 580px) !important; padding: 0 4px; }
+.advanced-filters { margin-top: 14px; border-top: 1px solid var(--line); }
+.advanced-filters > summary, .map-disclosure > summary { cursor: pointer; font-weight: 700; color: var(--plate-blue); list-style: none; display: flex; align-items: center; gap: 7px; }
+.advanced-filters > summary { padding: 10px 0 0; }
+.advanced-filters label { display: flex; align-items: center; justify-content: space-between; }
+.task-panel [aria-label="門牌清單"], .task-panel [aria-label="核對清單"] details[open], .coverage-villages { max-height: 39vh; overflow: auto; }
+.task-panel [aria-label="門牌清單"] > button { display: block; text-align: left; width: 100%; padding: 8px; margin: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+.task-panel [aria-label="核對清單"] > button { display: block; width: 100%; text-align: left; }
+.task-panel .selected-school-list:not(.school-list-expanded) .region-school-choices { display: none; }
+.coverage-villages { display: flex; flex-wrap: wrap; gap: 5px; margin: 12px 0; }
+.coverage-villages > * { color: var(--plate-blue); background: var(--plate-tint); padding: 4px 8px; border: 0; margin: 0; }
+.school-location { margin: 14px 0 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.school-location .school-address { margin: 4px 0; }
+.map-section { display: block; position: relative; padding-bottom: 6px; }
+.map-section .map-view-controls { margin: 0; min-height: 52px; padding: 5px 12px; box-sizing: border-box; align-items: center; }
+.map-view-controls h3 { font-size: 18px; margin: 0 auto 0 0; }
+.map-view-controls button { margin: 0; }
+.map-disclosure > summary { padding: 5px 8px; }
+.map-disclosure[open] { display: contents; }
+.map-section .map-view-controls:has(.map-disclosure[open]) { flex-wrap: wrap; }
+.map-settings { flex: 0 0 100%; box-sizing: border-box; max-height: 34vh; overflow: auto; padding: 12px; margin: 4px 0; border-block: 1px solid var(--line); background: var(--panel); }
+.map-settings fieldset label { min-width: 45px; flex-shrink: 0; }
+.village-chooser { display: none; }
+.map-settings fieldset { display: flex; flex-wrap: wrap; gap: 2px 6px; border: 1px solid var(--line); }
+.region-map-area .map-stage { max-width: none; border-width: 1px 0; border-radius: 0; }
+.map-section > .data-legend, .map-section > p, .map-section > .scope { padding-inline: 12px; margin-block: 6px; }
+.map-section > p { color: var(--muted); font-size: 13px; }
+.map-section > p:empty { display: none; }
+.map-section > .scope button { color: var(--plate-blue); font-size: 13px; }
+.global-search-toggle { display: none; }
+.school-card-heading { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin-bottom: 10px; }
+.school-card-heading p { grid-column: 1; font-size: 13px; color: var(--muted); }
+.school-card-heading .mobile-school-list-toggle { grid-area: 1 / 2 / span 2; margin: 0; color: var(--plate-blue); }
+.region-school-choices > details { padding-top: 8px; margin-top: 6px; border-top: 1px solid var(--line); }
+.school-coverage > summary { color: var(--plate-deep); font-weight: 700; cursor: pointer; }
+.school-card-heading > h3 { font-size: 23px; }
+.school-location .doorplate { display: block; width: fit-content; max-width: 100%; box-sizing: border-box; padding: 8px 20px; margin: 0 0 6px; }
+.school-location .doorplate h3 { font-size: 17px; }
+.school-location .doorplate-neighborhood { font-size: 12px; }
+.task-panel form input[type=search], .task-panel form button { margin: 0; }
+.task-panel form [role=status]:empty { display: none; }
+.task-panel [aria-label="門牌清單"] > button { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--plate-blue); }
+.task-panel [aria-label="門牌清單"] > button:hover { background: var(--plate-tint); }
+.task-panel [aria-label="核對清單"] button[aria-pressed=true] { background: var(--selected); color: var(--ink); font-weight: 700; }
+
+@media (max-width: 860px) {
+  main:has(.region-workspace) { padding-inline: 10px; }
+  .region-heading { padding: 4px 2px; gap: 4px 8px; }
+  .region-edition, body:not(:has(.breadcrumbs-with-school)) .region-heading .navigation-back { display: none; }
+  .region-heading h2 { font-size: 21px; }
+  .region-sidebar { display: block; max-height: none; order: -2; width: 100%; box-sizing: border-box; }
+  .task-panel { padding: 10px 12px; }
+  .task-heading, .school-card-heading h3 { font-size: 18px; margin: 0 0 6px; }
+  .task-panel [aria-label="門牌清單"], .task-panel [aria-label="核對清單"], .coverage-villages { max-height: 120px; overflow: auto; }
+  .school-location, .coverage-villages { margin-block: 6px; }
+  .advanced-filters { margin-top: 2px; }
+  .task-panel { padding-bottom: 6px; }
+  .advanced-filters > summary { padding: 0; }
+  .region-query-controls { display: block; padding: 3px; }
+  .region-query-controls nav button { min-height: 44px; }
+  .map-section .map-view-controls { gap: 3px; padding: 4px; flex-wrap: nowrap; }
+  .map-view-controls h3 { font-size: 15px; }
+  .map-view-controls button, .map-disclosure > summary { font-size: 13px; padding-inline: 4px; }
+  .map-disclosure > summary .navigation-icon { width: 16px; flex-basis: 16px; }
+  .region-workspace { gap: 8px; align-items: stretch; }
+  header:has(.regional-global-search) { display: grid; grid-template-columns: 1fr auto auto; gap: 2px 8px; }
+  header:has(.regional-global-search) h1 { grid-area: 1 / 1; }
+  header:has(.regional-global-search) > a { grid-area: 1 / 3; }
+  header:has(.regional-global-search) #location-navigation { grid-area: 2 / 1 / auto / -1; }
+  #national-search.regional-global-search { display: contents; }
+  .global-search-toggle { display: block; grid-area: 1 / 2; color: white; background: transparent; margin: 0; border: 0; padding: 0 3px; }
+  #national-search.regional-global-search form { grid-column: 1 / -1; grid-row: 3; }
+  .global-search-toggle[aria-expanded=false] + form { display: none; }
+  .task-panel .selected-school-card { display: grid; grid-template-columns: 1fr auto; gap: 0 6px; }
+  .task-panel .selected-school-card > * { grid-column: 1 / -1; }
+  .school-card-heading > h3 { font-size: 19px; }
+  .school-card-heading { margin-bottom: 2px; }
+  .school-location .doorplate { display: none; }
+  .school-location { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; flex-wrap: wrap; padding-top: 4px; margin: 4px 0; }
+  .school-location .school-address { font-size: 14px; }
+  .school-location details[open] { flex-basis: 100%; }
+  .school-location details summary, .school-coverage summary { display: list-item; }
+  .task-panel .selected-school-card > .school-ledger-actions { grid-column: 1; grid-row: 5; align-items: center; }
+  .task-panel .selected-school-card > details:last-child { grid-column: 2; grid-row: 5; align-self: center; }
+  .task-panel .selected-school-card > details:last-child[open] { grid-column: 1 / -1; grid-row: 6; }
+  .task-panel .selected-school-card > .school-location { grid-row: 4; }
+  .map-view-controls > button { display: inline-flex; align-items: center; justify-content: center; }
+  .map-view-controls > h3 { white-space: nowrap; }
+  .map-view-controls .navigation-icon { width: 16px; }
+  .map-disclosure summary { white-space: nowrap; }
+  .region-query-controls nav { margin-block: 0; padding: 0; }
+  .task-panel:has([aria-label="區域學校"], [aria-label="區域村里"]) > .task-heading { display: none; }
+  .task-panel .navigation-rows { max-block-size: clamp(138px, 17dvh, 205px) !important; }
+  .region-workspace:has(.address-answer:not(.answer-collapsed)) .task-panel > :not(.address-answer) { display: none; }
+  .region-workspace:has(.address-answer:not(.answer-collapsed)) .task-panel { padding: 0; }
+}
+@media (max-width: 375px) {
+  .map-view-controls > h3 { display: none; }
+  .map-view-controls > details { margin-left: auto; }
+}
+
+@media (max-width: 860px) {
+  .village-chooser { display: block; margin: 0 0 6px auto; color: var(--plate-blue); }
+  .village-picked:not(.choosing-village) .navigation-list input,
+  .village-picked:not(.choosing-village) .navigation-row:not(:has(.neighborhood-choices)) { display: none; }
+  .village-picked:not(.choosing-village) .navigation-rows { max-block-size: none !important; overflow: visible; }
+  .village-picked:not(.choosing-village) .neighborhood-choices { max-height: 240px; overflow: auto; }
+}
+.neighborhood-answer h3 { margin: 0 0 8px; font-size: 18px; }
+.neighborhood-answer-row { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.neighborhood-answer-row h4, .neighborhood-answer-row p { margin: 0; }
+.neighborhood-answer-row > :nth-child(n+3) { grid-column: 2; justify-self: start; }
+.neighborhood-answer > details { margin: 5px 0; }
+.neighborhood-answer > button { color: var(--plate-blue); margin: 0 0 12px; }
+.change-neighborhood { display: none; }
+@media (max-width: 860px) {
+  .selected-neighborhood:not(.choosing-neighborhood) > button[aria-pressed=false], .selected-neighborhood:not(.choosing-neighborhood) h3 { display: none; }
+  .selected-neighborhood .change-neighborhood { display: inline-block; }
+  .neighborhood-answer > details, .neighborhood-answer > button { display: inline-block; margin: 3px 6px 4px 0; }
+  .neighborhood-answer > details[open] { display: block; }
+}
+
+@media (max-width: 860px) {
+  .address-answer .mobile-answer-back { float: right; margin: 5px 0 0 8px; }
+  .address-answer .doorplate { margin: 2px 90px 6px 2px; padding: 5px 16px; }
+  .address-answer .doorplate-neighborhood { padding-bottom: 2px; font-size: 13px; }
+  .address-answer .doorplate h3 { font-size: 19px; line-height: 1.4; margin: 2px 0 0; }
+  .address-answer .doorplate + p { clear: both; margin: 7px 0; font-size: 13px; }
+  .address-answer .answer-district-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start; margin: 5px 0; padding: 4px 8px; }
+  .answer-district-row > h4 { display: flex; align-items: center; min-height: 44px; }
+  .answer-district-row p { margin: 0; }
+  .answer-district-row summary { display: list-item; padding: 10px 0; }
+  .answer-district-row button { margin-block: 0; }
+}
+@media (max-width: 375px) {
+  .region-query-controls nav [role=tab] { padding-inline: 2px; white-space: nowrap; font-size: 14px; }
+  .region-sidebar .navigation-row > .school-choice { display: flex; }
+  .region-sidebar .school-choice .navigation-meta { flex-shrink: 0; margin-left: auto; }
+}
+
+.school-scope-selector {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  color: var(--plate-deep);
+}
+.school-scope-selector strong { margin-right: 6px; font-size: 14px; }
+.school-scope-selector button { margin: 0; }
+.school-scope-selector button[aria-pressed=true] {
+  background: var(--plate-deep);
+  border-color: var(--plate-deep);
+  color: white;
+  font-weight: 700;
+}
+.coverage-villages > .school-town-coverage { width: 100%; background: transparent; padding: 0; }
+.school-town-coverage h4 { margin: 6px 0 2px; }
+.school-coverage-kind { font-size: 13px; display: block; color: var(--muted); }
+.school-town-coverage button { margin: 2px; }
+@media (max-width: 480px) {
+  .school-scope-selector { padding: 0 8px; gap: 3px; }
+  .school-scope-selector strong { margin-right: 1px; }
+  .school-scope-selector button { padding-inline: 5px; min-height: 44px; font-size: 14px; }
+}
+
+.region-heading .school-scope-selector { flex-basis: 100%; padding: 0; }
+@media (max-width: 860px) {
+  .region-heading:has(.school-scope-selector) { flex-wrap: nowrap; }
+  .region-heading:has(.school-scope-selector) > .navigation-back { display: none; }
+  .region-heading:has(.school-scope-selector) h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .region-heading .school-scope-selector { order: -1; flex: 1; }
+  .region-heading .school-scope-selector strong { display: none; }
+  .region-heading:has(.school-scope-selector) > button { white-space: nowrap; margin: 0; }
+}

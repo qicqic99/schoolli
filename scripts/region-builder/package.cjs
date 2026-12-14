@@ -17,7 +17,7 @@ function ordered(value) {
 function serialize(value) {
   return Buffer.from(JSON.stringify(ordered(value)) + '\n');
 }
-function packageRegion(input, { groups, stats, aliases }) {
+function packageRegion(input, { groups, stats, aliases }, official) {
   const positions = {},
     villages = {};
   const registrations = new Map();
@@ -111,6 +111,7 @@ function packageRegion(input, { groups, stats, aliases }) {
     aliases,
     ...(input.sourceExclusions ? { sourceExclusions: input.sourceExclusions } : {}),
   };
+  if (official) require('./official.cjs').applyOfficial(result, official);
   return { ...result, generation: sha256(serialize(result)) };
 }
 module.exports = { packageRegion, serialize };

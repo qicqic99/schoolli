@@ -1001,3 +1001,48 @@ test('announcement gaps reject unused, mismatched and overlapping declarations',
     await assert.rejects(build(r), /announcementGap/);
   }
 });
+
+test('directional conditions retain their source wording inside the applicable student branch', async () => {
+  const rules = fixture();
+  rules.entries[0].statements.push(statement('south', village, ['C'], {
+    studentGender: 'female', condition: { kind: 'unknown', text: '朝陽街以南且另一街以東' },
+  }));
+  const { region, report } = await build(rules);
+  const result = region.districts['99000010001/1'].primary;
+  assert.equal(report.rules.pendingRecords.primary, base.addresses.length);
+  assert.equal(result.kind, 'byStudent');
+  assert.deepEqual(result.branches[0].result.schools, ['A']);
+  const female = result.branches[1].result;
+  assert.equal(female.kind, 'pending');
+  assert.equal(female.branches[0].condition.text, '朝陽街以南且另一街以東');
+  assert.deepEqual(female.branches[0].result.schools, ['C']);
+});
+
+test('house-number ranges on the street and inside named lanes are distinct from entire lane ranges', () => {
+  const { addressMatches, definitionsOverlap } = require('../scripts/district-rules/address.cjs');
+  const direct = { kind: 'range', street: '測試街', lane: '', from: 11, to: 19, parity: 'odd' };
+  const named = { ...direct, lane: '21巷' };
+  const wholeLane = { kind: 'range', street: '測試街', from: 11, to: 19, field: 'lane', parity: 'odd' };
+  const row = { street: '測試街', lane: '21巷', number: '15號' };
+  assert.equal(addressMatches(direct, row), false);
+  assert.equal(addressMatches(named, row), true);
+  assert.equal(addressMatches(wholeLane, { ...row, lane: '13巷', number: '2號' }), true);
+  assert.equal(definitionsOverlap(direct, named), false);
+  assert.equal(definitionsOverlap(direct, wholeLane), false);
+  assert.equal(definitionsOverlap(named, wholeLane), false);
+  assert.equal(definitionsOverlap({ ...named, lane: '13巷' }, wholeLane), true);
+});
+
+test('streets shared by a group of neighborhoods need only occur within that group', async () => {
+  const input = copy(base);
+  input.addresses[1].street = '中正街';
+  const rules = fixture();
+  rules.entries[0].statements.push(
+    statement('street', neighbors(1, 2), ['A'], {
+      condition: { kind: 'range', street: '中正街', from: 1, to: 999 },
+    }),
+  );
+  await build(copy(rules), { input });
+  rules.entries[0].statements[1].scope = neighbors(1, 3);
+  await assert.rejects(build(rules, { input }), /街路段 中正街/);
+});

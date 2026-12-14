@@ -7,15 +7,15 @@ export function navigationIcon(kind) {
   svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
   svg.classList.add('navigation-icon');
   const path = document.createElementNS(svg.namespaceURI, 'path');
-  path.setAttribute('d', { back: 'M20 12H4 M11 5l-7 7 7 7', next: 'M9 5l7 7-7 7', down: 'M5 9l7 7 7-7', check: 'M4 12l5 5L20 6' }[kind]);
+  path.setAttribute('d', { plus: 'M5 12h14 M12 5v14', minus: 'M5 12h14', layers: 'M3 8l9-5 9 5-9 5z M3 12l9 5 9-5 M3 16l9 5 9-5', filters: 'M3 7h7m4 0h7 M3 17h11m4 0h3 M10 4v6 M16 14v6', back: 'M20 12H4 M11 5l-7 7 7 7', next: 'M9 5l7 7-7 7', down: 'M5 9l7 7 7-7', check: 'M4 12l5 5L20 6' }[kind]);
   svg.append(path); return svg;
 }
 export function backLink(name, href) {
   const link = element('a', name, { href, class: 'navigation-back' });
   link.prepend(navigationIcon('back')); return link;
 }
-/** A full-width peer choice; unavailable entries have no action. Metadata remains
- * in the accessible description and title when a narrow row visually truncates it. */
+/** A full-width peer choice; unavailable entries have no action. Metadata
+ * also appears in the accessible description and title. */
 export function navigationRow({ label, detail = '', href, action, selected = false, focusKey, pressed = false, className = '' }) {
   const row = element('div', '', { class: 'navigation-row' });
   const choice = element(href ? 'a' : action ? 'button' : 'div', '', {
@@ -67,10 +67,10 @@ export function filterList(label, rows) {
 export function fitNavigationLists(root = document, reveal = true) {
   for (const list of root.querySelectorAll('.navigation-rows')) {
     if (!list.getClientRects().length) continue;
-    const box = list.getBoundingClientRect();
-    const popup = list.closest('[popover]');
-    const bottom = popup ? Math.min(innerHeight - 16, popup.getBoundingClientRect().top + parseFloat(getComputedStyle(popup).maxHeight) - 16) : innerHeight - 24;
-    list.style.maxHeight = Math.max(160, bottom - Math.max(0, box.top)) + 'px';
+    if (!list.closest('[popover]')) {
+      const top = list.getBoundingClientRect().top;
+      list.style.maxHeight = Math.max(160, innerHeight - 24 - Math.max(0, top)) + 'px';
+    }
     const choice = list.querySelector('.navigation-choice[aria-current=true]');
     if (!reveal || !choice || !choice.getClientRects().length) continue;
     const heading = choice.closest('.navigation-group')?.querySelector('h3');

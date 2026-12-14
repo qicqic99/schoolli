@@ -14,6 +14,8 @@ function addressMatches(condition, row, failure = () => {}) {
     normalized(condition.street) !== normalized(row.street)
   )
     return false;
+  if (condition.lane !== undefined && normalized(condition.lane) !== normalized(row.lane))
+    return false;
   const field = condition.field || 'number',
     raw = normalized(row[field]);
   if (!raw && field === 'lane') {
@@ -68,6 +70,12 @@ function definitionsOverlap(a, b) {
     normalized(a.street) !== normalized(b.street)
   )
     return false;
+  if (a.lane !== undefined && b.lane !== undefined && normalized(a.lane) !== normalized(b.lane))
+    return false;
+  for (const [numeric, fixed] of [[a, b], [b, a]]) {
+    if (numeric.field === 'lane' && fixed.lane !== undefined)
+      return addressMatches(numeric, { street: numeric.street || '', lane: fixed.lane });
+  }
   if ((a.field || 'number') !== (b.field || 'number')) return true;
   if (a.parity && b.parity && a.parity !== b.parity) return false;
   const low = Math.max(

@@ -1,4 +1,4 @@
-"""Extract a pinned official workbook/SHP ZIP into an offline region input.
+"""Extract pinned official address and village sources into an offline region input.
 Run with python3 -I. ZIP members are read as data and never extracted/executed.
 """
 from pathlib import Path
@@ -6,9 +6,20 @@ from zipfile import ZipFile
 from struct import unpack_from
 from xml.etree import ElementTree as E
 import argparse
+import csv
 import hashlib
 import runpy
 import json
+
+
+ADDRESS_FIELDS = (
+    'countyCode', 'regionCode', 'village', 'neighborhood', 'street',
+    'locality', 'lane', 'alley', 'number', 'x', 'y',
+)
+ADDRESS_CSV_HEADER = [
+    '省市縣市代碼', '鄉鎮市區代碼', '村里', '鄰', '街路段', '地區',
+    '巷', '弄', '號', '橫座標', '縱座標',
+]
 
 
 def contains(point, ring):
@@ -29,9 +40,9 @@ def geometry(rings):
     return {"type": "Polygon", "coordinates": polygons[0]} if len(polygons) == 1 else {"type": "MultiPolygon", "coordinates": polygons}
 
 
-def extract(config, files):
+def extract_villages(config, file):
     villages = []
-    with ZipFile(files['villages']) as z:
+    with ZipFile(file) as z:
         version = config['sources']['villages']['version']
         db, shp, shx = (z.read(version + ext) for ext in ('.dbf', '.shp', '.shx'))
         n, header, size = unpack_from('<IHH', db, 4)
@@ -53,9 +64,29 @@ def extract(config, files):
             if not village['name']:
                 village['note'] = field('NOTE')
             villages.append(village)
+    return villages
+
+
+def extract_csv_addresses(file, region_code):
+    addresses = []
+    with file.open(encoding='utf-8-sig', newline='') as stream:
+        rows = csv.reader(stream, strict=True)
+        if next(rows, None) != ADDRESS_CSV_HEADER:
+            raise ValueError(f'{file.name}: unexpected address CSV header')
+        source_row = rows.line_num + 1
+        for values in rows:
+            if len(values) != len(ADDRESS_FIELDS):
+                raise ValueError(f'{file.name}:{source_row}: expected {len(ADDRESS_FIELDS)} address columns')
+            if values[1] == region_code:
+                addresses.append({'sourceRow': source_row, **dict(zip(ADDRESS_FIELDS, values))})
+            source_row = rows.line_num + 1
+    return addresses
+
+
+def extract_xlsx_addresses(file, region_code):
     ns = '{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
     addresses = []
-    with ZipFile(files['addresses']) as z:
+    with ZipFile(file) as z:
         strings = [''.join(t.text or '' for t in el.iter(ns+'t')) for el in E.fromstring(z.read('xl/sharedStrings.xml'))]
         for _, row in E.iterparse(z.open('xl/worksheets/sheet1.xml'), events=('end',)):
             if row.tag != ns+'row':
@@ -67,9 +98,22 @@ def extract(config, files):
                     continue
                 val = cell.findtext(ns+'v', '')
                 values[ord(column)-65] = strings[int(val)] if cell.get('t') == 's' and val else val
-            if values[1] == config['addressRegionCode']:
-                addresses.append({'sourceRow': int(row.attrib['r']), **dict(zip(['countyCode', 'regionCode', 'village', 'neighborhood', 'street', 'locality', 'lane', 'alley', 'number', 'x', 'y'], values))})
+            if values[1] == region_code:
+                addresses.append({'sourceRow': int(row.attrib['r']), **dict(zip(ADDRESS_FIELDS, values))})
             row.clear()
+    return addresses
+
+
+def extract(config, files):
+    villages = extract_villages(config, files['villages'])
+    address_file = files['addresses']
+    suffix = address_file.suffix.lower()
+    if suffix == '.csv':
+        addresses = extract_csv_addresses(address_file, config['addressRegionCode'])
+    elif suffix == '.xlsx':
+        addresses = extract_xlsx_addresses(address_file, config['addressRegionCode'])
+    else:
+        raise ValueError(f'{address_file.name}: unsupported address source format')
     return {'formatVersion': 1, 'config': {k: v for k, v in config.items() if k != 'sources'}, 'sources': {k: {f: v for f, v in source.items() if f != 'cacheDirectory'} for k, source in config['sources'].items()}, 'villages': villages, 'addresses': addresses}
 
 

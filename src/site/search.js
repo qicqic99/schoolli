@@ -1,3 +1,4 @@
+import { campusDetails, campusLabel, campusStatus, schoolCampuses } from './campuses.js';
 import { schoolDestination } from './school-navigation.js';
 import { registrations } from './region-keys.js';
 import { normalize } from './search-text.js';
@@ -48,32 +49,57 @@ export async function searchResults(value, coverage, [registry, villages, addres
       root.append(notice);
     }
   }
+  const schoolTerm = schoolName(query);
+  const campusTerm = schoolTerm.replace(/[()·]/g, '');
   for (const school of registry.schools.filter(s => allowed.has(s.regionCode))) {
-    const score = Math.min(...[school.name, school.shortName, ...school.branchNames].map(n => rank(schoolName(n), schoolName(query))));
-    if (!query || score > 2) continue;
-    const card = element('article');
-    card.append(element('h3', school.shortName), element('p', school.address),
-      element('p', school.siteStatus.status === 'uncollected' ? `校址位於${school.regionName}（尚未收錄）` : `${school.siteStatus.label}${school.siteStatus.reason ? '：' + school.siteStatus.reason : ''}`),
-      element('p', `${school.completeness.label}${school.completeness.reasons.length ? '：' + school.completeness.reasons.join('、') : ''}`));
-    const button = element('button', '開啟' + school.shortName, { type: 'button' });
-    button.onclick = async () => {
-      button.disabled = true;
-      const status = element('p', '學校資料載入中…', { role: 'status' });
-      card.append(status);
-      try {
-        const destination = await schoolDestination(school, coverage, json);
-        if (!current()) return;
-        if (destination) location.hash = destination;
-        else {
-          card.setAttribute('role', 'region'); card.setAttribute('aria-label', '學校卡');
-          status.textContent = '目前沒有已收錄的學區里鄰';
-          if (!card.querySelector('a')) card.append(countyLink(coverage.counties.find(c => c.code === school.countyCode)));
-        }
-      } catch (error) { if (current()) { status.setAttribute('role', 'alert'); status.textContent = error.message; } }
-      finally { button.disabled = false; }
-    };
-    card.append(button);
-    results.push({ type: 'school', score, regionCode: school.regionCode, records: 0, card });
+    const [main, ...branches] = schoolCampuses(school);
+    const names = [school.name, school.shortName].map(schoolName);
+    const mainScore = Math.min(...names.map(name => rank(name, schoolTerm)));
+    const branchScores = branches.map(campus => {
+      const name = schoolName(campus.name);
+      const score = Math.min(rank(name, schoolTerm), ...names.map(school => rank(school + name, campusTerm)));
+      return { campus, score };
+    });
+    const bestBranchScore = Math.min(...branchScores.map(({ score }) => score));
+    const matches = bestBranchScore < mainScore
+      ? branchScores.filter(({ score }) => score === bestBranchScore)
+      : [{ campus: main, score: mainScore }];
+    for (const { campus, score } of matches) {
+      if (!query || score > 2) continue;
+      const card = element('article');
+      const campusTitle = branches.length ? campusLabel(campus) + ' · ' : '';
+      const { label, reasons = [] } = school.completeness;
+      const scope = ['完整', '不完整'].includes(label) ? '公告範圍' + label : label;
+      card.append(element('h3', school.shortName), element('p', campus.address || '校址地址未記載'),
+        element('p', campusTitle + campusStatus(campus, school)),
+        element('p', scope + (reasons.length ? '：' + reasons.join('、') : '')));
+      const button = element('button', '開啟' + (campus !== main ? campus.name + ' · ' : '') + school.shortName, { type: 'button' });
+      button.onclick = async () => {
+        button.disabled = true;
+        const status = element('p', '學校資料載入中…', { role: 'status' });
+        card.append(status);
+        try {
+          const destination = await schoolDestination(school, coverage, json, campus === main ? undefined : campus.id);
+          if (!current()) return;
+          if (destination) location.hash = destination;
+          else {
+            card.setAttribute('role', 'region'); card.setAttribute('aria-label', '學校卡');
+            status.textContent = '目前沒有已收錄的學區里鄰';
+            if (!card.querySelector(':scope > a')) card.append(countyLink(coverage.counties.find(c => c.code === school.countyCode)));
+          }
+        } catch (error) { if (current()) { status.setAttribute('role', 'alert'); status.textContent = error.message; } }
+        finally { button.disabled = false; }
+      };
+      card.append(button);
+      const directory = registry.sources?.directories?.find(source => source.id === school.directorySource);
+      const evidence = campusDetails(campus, { directory });
+      if (evidence.childElementCount) {
+        const details = element('details');
+        details.append(element('summary', '校址來源'), evidence);
+        card.append(details);
+      }
+      results.push({ type: 'school', score, regionCode: school.regionCode, records: 0, card });
+    }
   }
   for (const village of villages.villages.filter(v => allowed.has(v.regionCode))) {
     const score = rank(village.name, query);
@@ -144,6 +170,14 @@ export async function searchResults(value, coverage, [registry, villages, addres
   root.append(...results.map(r => r.card));
   if (!results.length && !root.children.length) {
     root.append(element('p', '查無已收錄的門牌', { role: 'status' }), element('p', '可改用學校名稱或村里名稱搜尋，或補上縣市、鄉鎮市區。'));
+    const countyCodes = new Set(scoped.regions.map(region => region.countyCode));
+    if (scoped.limited && countyCodes.size === 1 && addresses.entries.some(entry =>
+      allowed.has(entry.regionCode) && entry.name.includes('?'),
+    )) {
+      const county = coverage.counties.find(item => countyCodes.has(item.code));
+      const office = county.name.endsWith('市') ? '市府' : '縣府';
+      root.append(element('p', `部分${office}門牌資料的街路或地名有缺字，可改用里名查詢。`));
+    }
     const suggestions = [...registry.schools.map(s => ({ ...s, suggestion: s.shortName })), ...villages.villages.map(v => ({ ...v, suggestion: v.name }))]
       .filter(item => allowed.has(item.regionCode) && query.includes(normalize(item.suggestion)));
     for (const item of suggestions) {

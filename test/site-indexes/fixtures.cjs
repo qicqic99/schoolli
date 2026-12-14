@@ -225,7 +225,7 @@ async function prepare(dir, mutate = () => {}) {
       ...require('../../data/school-directory/moe-115/snapshot.json').schools,
       ...f.schools,
     ],
-    sources: [],
+    sources: require('../../data/school-directory/moe-115/snapshot.json').sources,
   };
   const schoolDirectoryPath = writeJson(
     path.join(dir, 'schools.json'),

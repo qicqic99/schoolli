@@ -22,7 +22,7 @@ export function downloadCSV(data, summaries, rows, index, filename) {
     '屬於',
     '待核對',
     '門牌位置數',
-    '推估色塊',
+    data.neighborhoodSource === 'official' ? '官方鄰界' : '推估色塊',
   ];
   const lines = [header];
   for (const row of rows) {
@@ -79,13 +79,14 @@ export function downloadCSV(data, summaries, rows, index, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function csvFilename(data, summaries, school, params) {
+export function csvFilename(data, summaries, school, params, schoolScope) {
   const year = summaries[0]?.announcement.academicYear || '';
   const scope =
     school?.shortName || (data.region.name.endsWith('市') ? '全市' : '全區');
   const village = params.get('v')
     ? '_' + data.villages[params.get('v')].name
     : '';
-  return `${data.region.name}${year}學年度學區里鄰_${scope}${village}.csv`;
+  const territory = schoolScope && !schoolScope.selected ? data.region.countyName + '全部學區' : data.region.name;
+  return `${territory}${year}學年度學區里鄰_${scope}${village}.csv`;
 }
 

@@ -160,10 +160,14 @@ function resolveStatements(statements, context) {
 }
 function resolveDistrict(statements, context) {
   const { unit } = context;
+  const appliesTo = (s, gender) => {
+    const required = s.condition?.kind === 'student' ? s.condition.gender : s.studentGender;
+    return !required || required === gender;
+  };
   for (const gender of ['male', 'female'])
     if (
       !statements.some(
-        (s) => s.condition?.kind !== 'student' || s.condition.gender === gender,
+        (s) => appliesTo(s, gender),
       )
     )
       throw new Error(
@@ -173,7 +177,7 @@ function resolveDistrict(statements, context) {
     condition: { kind: 'student', gender },
     result: resolveStatements(
       statements.filter(
-        (s) => s.condition?.kind !== 'student' || s.condition.gender === gender,
+        (s) => appliesTo(s, gender),
       ),
       context,
     ),

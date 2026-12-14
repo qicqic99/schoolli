@@ -1,4 +1,4 @@
-import { regionKeys, auditFlags } from './query-state.js';
+import { regionKeys, auditOptions } from './query-state.js';
 import { parseFocus } from './region-keys.js';
 const defaults = {
   lens: 'school', color: 'primary', layers: 'area,dots,marks,pins,use',
@@ -16,13 +16,13 @@ export function routeURL({ path, params }) {
   const out = new URLSearchParams();
   for (const key of allowed) {
     const value = params.get(key);
-    if (value !== null && (value !== defaults[key] || (key === 'color' && params.has('school'))) && (value || key === 'layers')) out.set(key, value);
+    if (value !== null && (value !== defaults[key] || (key === 'lens' && params.has('site')) || (['color', 'ledger'].includes(key) && params.has('school'))) && (value || key === 'layers')) out.set(key, value);
   }
   return '#' + path + (out.size ? '?' + out.toString() : '');
 }
 export function defaultValue(key) { return defaults[key] || ''; }
 export function invalidRegionSelection(data, params) {
-  const values = { lens: ['school', 'address', 'area', 'audit'], color: ['primary', 'junior', 'nei'], ledger: ['primary', 'junior'], audit: ['0', ...auditFlags.map(([flag]) => String(flag))] };
+  const values = { lens: ['school', 'address', 'area', 'audit'], color: ['primary', 'junior', 'nei'], ledger: ['primary', 'junior'], audit: ['0', ...auditOptions(data).map(([flag]) => String(flag))] };
   for (const [key, choices] of Object.entries(values)) if (params.has(key) && !choices.includes(params.get(key))) return true;
   if (params.has('layers') && params.get('layers') && !params.get('layers').split(',').every(key => defaults.layers.split(',').includes(key))) return true;
   const village = params.get('v');
@@ -39,24 +39,43 @@ export function invalidRegionSelection(data, params) {
   } else if (address) return true;
   if (params.has('focus')) {
     const focus = parseFocus(params.get('focus'));
-    if (!focus || !focus.neighborhoods.every(n => contains(focus.villageCode, n))) return true;
+    if (!focus || !focus.neighborhoods.every(n => contains(focus.villageCode, n) ||
+      data.villages[focus.villageCode]?.officialUnits?.some(u => u.numbers.map(String).includes(n)))) return true;
   }
   return false;
 }
 
-// Selection changes add a visit; presentation-only changes replace the current visit.
-export function updateRoute(patch, onChange) {
-  const route = readRoute();
-  if (route.path.startsWith('/r/') && ['v', 'n', 'q', 'school', 'audit'].some(key => Object.hasOwn(patch, key))) {
-    for (const key of ['site', 'addr', 'focus']) route.params.delete(key);
+export function routeWithPatch({ path, params }, patch, { clearAddress = false, exitRegionCode, schoolRegionCode } = {}) {
+  const next = new URLSearchParams(params);
+  if (path.startsWith('/r/')) {
+    if (patch.school && /^\d{8}$/.test(schoolRegionCode)) path = '/r/' + schoolRegionCode;
+    if (Object.hasOwn(patch, 'school') && patch.school === null && params.has('school')) {
+      const code = exitRegionCode || params.get('scope');
+      if (/^\d{8}$/.test(code)) path = '/r/' + code;
+    }
+    if (Object.hasOwn(patch, 'scope')) {
+      for (const key of ['v', 'n', 'site', 'addr', 'focus', 'q', 'audit', 'campus']) next.delete(key);
+    }
+    if (Object.hasOwn(patch, 'school')) next.delete('scope');
   }
+  if (path.startsWith('/r/') && (clearAddress || ['v', 'n', 'q', 'school', 'audit'].some(key => Object.hasOwn(patch, key)))) {
+    for (const key of ['site', 'addr', 'focus']) next.delete(key);
+  }
+  if (Object.hasOwn(patch, 'school') && !Object.hasOwn(patch, 'campus')) next.delete('campus');
+  if (Object.hasOwn(patch, 'school') && patch.school !== params.get('school') && !Object.hasOwn(patch, 'ledger')) next.delete('ledger');
   for (const [key, value] of Object.entries(patch)) {
-    if (value === null) route.params.delete(key); else route.params.set(key, value);
+    if (value === null) next.delete(key); else next.set(key, value);
   }
+  return { path, params: next };
+}
+
+// Selection changes add a visit; presentation-only changes replace the current visit.
+export function updateRoute(patch, onChange, options) {
   const replaceKeys = new Set(['color', 'layers', 'ledger', 'audit', 'status', 'sort', 'list']);
-  const url = routeURL(route);
+  const url = routeURL(routeWithPatch(readRoute(), patch, options));
   if (url === location.hash) return;
   const replace = Object.keys(patch).every(key => replaceKeys.has(key));
-  history[replace ? 'replaceState' : 'pushState'](null, '', url);
+  const nextState = replace || patch.focus ? history.state : null;
+  history[replace ? 'replaceState' : 'pushState'](nextState, '', url);
   onChange();
 }

@@ -5,33 +5,34 @@ const zlib = require('node:zlib');
 const { parseArgs } = require('node:util');
 const { runBuild: buildRegion } = require('./build-region.cjs');
 const { runBuild: buildIndexes } = require('./build-site-indexes.cjs');
+const { regionCatalog } = require('./region-builder/catalog.cjs');
 const { buildSiteFonts } = require('./site-fonts.cjs');
 const root = path.resolve(__dirname, '..');
 
 async function main() {
   const { values } = parseArgs({ options: { 'output-dir': { type: 'string', default: 'dist' } } });
   const output = path.resolve(values['output-dir']);
-  const rulesPaths = fs.readdirSync(path.join(root, 'data/district-rules')).sort()
-    .map(name => path.join(root, 'data/district-rules', name, 'rules.json')).filter(file => fs.existsSync(file));
-  const rules = rulesPaths.map(file => ({ file, data: JSON.parse(fs.readFileSync(file)) }));
+  const catalog = regionCatalog(path.join(root, 'data'));
   // Build in an isolated directory: stale packages from earlier runs never enter coverage.
   fs.mkdirSync(path.join(root, '.build'), { recursive: true });
   const stage = fs.mkdtempSync(path.join(root, '.build/site-'));
   try {
     const regions = [];
-    for (const code of fs.readdirSync(path.join(root, 'data/regions')).sort()) {
-      const inputPath = path.join(root, 'data/regions', code, 'input.json.gz');
-      if (!fs.existsSync(inputPath)) continue;
-      const applicable = rules.filter(rule => rule.data.announcement.regions.includes(code));
-      if (applicable.length !== 1) throw new Error(`${code}: expected exactly one announcement`);
+    for (const { code, inputPath, rulesPath } of catalog.regions) {
       const packagePath = path.join(stage, 'regions', `${code}.json`);
-      await buildRegion({ inputPath, outputPath: packagePath, rulesPath: applicable[0].file });
+      await buildRegion({ inputPath, outputPath: packagePath, rulesPath });
       regions.push({ packagePath, inputPath });
     }
-    await buildIndexes({ regions, rulesPaths, outputDir: stage });
+    await buildIndexes({ regions, rulesPaths: catalog.rulesPaths, outputDir: stage });
     fs.cpSync(path.join(root, 'src/site'), path.join(stage, 'site'), { recursive: true });
     const fonts = buildSiteFonts(path.join(stage, 'site'));
-    fs.copyFileSync(path.join(root, 'src/tgos-frame.html'), path.join(stage, 'site/tgos-frame.html'));
+    // Share the TGOS API loader and frame markup with the frozen offline file.
+    // The HTTP site loads its own viewport synchronization code.
+    const frameTemplate = fs.readFileSync(path.join(root, 'src/tgos-frame.html'), 'utf8');
+    const inlineScript = /<script>[\s\S]*?<\/script>/g;
+    if (frameTemplate.match(inlineScript)?.length !== 1) throw new Error('Expected one inline TGOS frame controller');
+    fs.writeFileSync(path.join(stage, 'site/tgos-frame.html'),
+      frameTemplate.replace(inlineScript, '<script src="./tgos-frame.js"></script>'));
     fs.renameSync(path.join(stage, 'site/index.html'), path.join(stage, 'index.html'));
     for (const script of ['build-data.cjs', 'render.cjs'])
       execFileSync(process.execPath, [path.join(__dirname, script)], { cwd: root, stdio: 'pipe' });

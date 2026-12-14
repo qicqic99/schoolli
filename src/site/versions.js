@@ -1,6 +1,10 @@
 import { element } from './controls.js';
 export function versions(data, summaries, showExpiration = true) {
   const node = element('div', '', { class: 'versions' });
+  if (data.sources.neighborhoods) {
+    const { agency, date } = data.sources.neighborhoods;
+    node.append(element('p', `${agency}官方鄰界 ${date} · 官方里界 ${data.sources.villages.date}。版本不同，鄰別調整可能造成差異。`));
+  }
   const year = academicYearAt(new Date());
   for (const { announcement: a } of summaries) {
     node.append(

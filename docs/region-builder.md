@@ -14,6 +14,32 @@ npm run test:regions
 
 ## 擷取與來源追溯
 
+`npm run build` 與 `npm run build:region` 都從 `data/regions/<行政區代碼>/input.json.gz` 取得建置清單，依各份 `data/district-rules/*/rules.json` 的 `announcement.regions` 配對。每區須恰有一份適用公告。新增縣市時，先核對戶政代碼、官方村里圖形、門牌欄位、座標系統與資料日期，再加入正規化快照及[學區規則](district-rules.md)。
+
+嘉義市使用 UTF-8 CSV，欄位順序與名稱須符合擷取器定義的 11 欄。兩區共用 `chiayi-1151130/嘉義市門牌1151130.csv` 和 `nlsc-1151126/村里界_TWD97經緯度.zip`。各區設定記錄正式來源與 SHA-256。戶政代碼為 7 碼，區域包代碼為 8 碼。重新擷取時可將輸出先寫至暫存目錄比對。
+
+```sh
+python3 -I scripts/extract-region.py --config data/regions/10020010/config.json --output-dir .build/check-east
+python3 -I scripts/extract-region.py --config data/regions/10020020/config.json --output-dir .build/check-west
+cmp .build/check-east/input.json.gz data/regions/10020010/input.json.gz
+cmp .build/check-west/input.json.gz data/regions/10020020/input.json.gz
+```
+
+臺北市 12 區共用 `taipei-addresses-20261211/addresses.csv`，表頭與嘉義市的 11 欄相同，直接由 `scripts/extract-region.py` 擷取。鄉鎮市區代碼為 8 碼，`addressRegionCode` 與區域代碼相同。每個樓層一筆，全部保留。文山區來源列 688895 鄰別空白，列入 `sourceExclusions`。38 所學校的名錄校址以阿拉伯數字記路段，以 `schoolAddressMappings` 對到中文數字的門牌。官方鄰界另讀縣市快照，見下方契約。
+
+```sh
+for c in data/regions/63000*; do python3 -I scripts/extract-region.py --config $c/config.json --output-dir .build/check-taipei/${c##*/} && cmp .build/check-taipei/${c##*/}/input.json.gz $c/input.json.gz; done
+```
+
+新竹市三區各有一份 UTF-8 CSV（含 BOM），七欄依序為省市縣市代碼、鄉鎮市區代碼、村里、鄰、地址、橫座標、縱座標。地址合成一欄，由 `scripts/extract-hsinchu-addresses.py` 拆成街路段、地區、巷、弄、號，逐筆核對五欄相接後與原字串相同，遇到未核對過的格式即停止。原始合成地址另存為每筆門牌的 `sourceAddress`，與 `sourceRow` 同屬來源追溯資料，不是門牌身分。三區原始檔放在 `hsinchu-addresses/`。
+
+```sh
+python3 -I scripts/extract-hsinchu-addresses.py --output-dir .build/check-hsinchu
+for c in 10018010 10018020 10018030; do cmp .build/check-hsinchu/$c/input.json.gz data/regions/$c/input.json.gz; done
+```
+
+不給 `--output-dir` 會重寫 `data/regions/` 的三份快照。香山區 1,896 筆里名「香C-」以別名對應至香村里；北區與香山區各有一個未編定村里圖形列入 `omittedVillages`。
+
 `data/regions/10009010/config.json` 記錄區域、戶政代碼、EPSG、別名，以及每個來源的官方網址、來源日期、下載日期、檔名、版本與 SHA-256。原始檔存在 repo 外，每個來源使用獨立目錄：
 
 ```text
@@ -66,7 +92,7 @@ positions[位置鍵].registrations[登記點鍵] = {
 
 旗標為位元遮罩：1 登記里界外、2 同位置異里鄰、4 最近鄰不同、8 最近點異鄰等距。`nearest` 沿用舊行為：旗標 4 時才有最近登記點連結。cell 為相對該登記點的整數公分偏移，**未裁切**；`cellEncoding` 明示此契約。邊線座標為絕對公尺，只在其中一個登記點保存一次。`villages[code].labels[鄰]` 指向位置鍵。
 
-`audit` 包含 outside／conflicting／differentNearest／tiedNearest 的登記點鍵清單與各類不重複位置數。`stats` 保留舊統計名稱，另列 `registrations` 與 `addressKeys`。`neighborhoodSource` 固定為 `estimated`。第 01 票的幾何入口不含學區規則、校址或全站索引；第 02 票的正式建置另給 `--rules` 加入規則判讀，契約見[公告規則](district-rules.md)。
+`audit` 包含 outside／conflicting／differentNearest／tiedNearest 的登記點鍵清單與各類不重複位置數。`stats` 保留舊統計名稱，另列 `registrations` 與 `addressKeys`。未啟用官方圖時 `neighborhoodSource` 為 `estimated`。第 01 票的幾何入口不含學區規則、校址或全站索引；第 02 票的正式建置另給 `--rules` 加入規則判讀，契約見[公告規則](district-rules.md)。
 
 ## 基準與量測
 
@@ -91,3 +117,53 @@ positions[位置鍵].registrations[登記點鍵] = {
 - `schoolAddressMappings[]`：校址人工地址對照，僅由全站索引使用，不進資料包；契約見全站索引文件。
 
 本版麥寮、元長、四湖、水林共 1,989 筆異寫／缺字以既有別名表處理，預期筆數分別鎖定；界外門牌仍依登記村里歸屬並保留界外旗標。古坑唯一來源排除為荷苞村、荷苞厝58之3號、鄰0；麥寮及臺西兩個未編定村里不加入分析村里集合。斗六正規化輸入及完整資料包維持凍結位元組。
+
+## 官方鄰界快照與核對
+
+v2 選用機制。以 `scripts/region-builder/official.cjs` 的 counties 明列啟用縣市，固定讀 `data/official-neighborhoods/<縣市代碼>/input.json.gz` 與同目錄的 input-manifest.json。一般建置離線驗證版本、SHA、里界來源雜湊、幾何及單位成員，缺檔或不相容即停止。全站索引另核對含官方來源的完整來源表。未啟用縣市不增欄位。
+
+臺北擷取使用[實驗來源清單](../scripts/taipei-comparison/sources.json)的 neighborhoods 與 villages，置於外部快取各自的 cacheDirectory。官方鄰界為臺北市民政局資料集 121424，下載日 2026-12-11，ZIP 成員日期 2026-09-21。里界為 NLSC 2026-11-26。門牌目錄 2026-12-02，另由區域快照供應。版本不同，差異不代表登記錯誤。使用既有 Python 3.10.12、Shapely 2.1.2、GEOS 3.13.1 環境，固定 JSON 鍵序、gzip level 9、mtime 0、空檔名。只讀通過雜湊核對的成員，不解壓到工作樹。
+
+```sh
+out=$(mktemp -d)
+.build/geojson-venv/bin/python3 -I scripts/extract-taipei-official.py --output-dir "$out"
+cmp "$out/input.json.gz" data/official-neighborhoods/63000/input.json.gz
+cmp "$out/input-manifest.json" data/official-neighborhoods/63000/input-manifest.json
+```
+
+快照含 countyCode、coordinateReferenceSystem、source、villageSha256、crosswalk、exceptions、counts、units、overlaps。沿用對照實驗的 official_units，按 LIE_CODE 分組，核對 SECT_CODE、區名、里名與 NLSC 唯一代碼及碼位，無法唯一對應時列出來源列並停止。456 里共 9,693 筆、9,609 個原始鍵，9,607 個單位。例外類別可能重疊。
+
+| 例外 | 數量 | 處理 |
+| --- | ---: | --- |
+| 重複 LIE_CODE＋LI_NO | 80 組 | 對同鍵部件取聯集，保留全部來源列 |
+| 同鍵多 SDFKEY | 1 組 | 6300400014／027 按原始鍵合併 |
+| 多鄰列 | 19 筆 | 按 SDFNAME 範圍或清單展開成員，不拆圖 |
+| 不同鍵的鄰清單相交 | 2 組 | 富台里 12、18 鄰及建明里 25、26 鄰各自遞移合併 |
+| 里名不一致 | 1 筆 | 陽明區依代碼對應陽明里 |
+| 行政區名空白 | 1 筆 | 明義里 26 鄰按同碼紀錄確認文山區 |
+| LI_NO 與名稱鄰號不符、對照缺失、對照多義 | 各 0 筆 | 分列例外，對照不明不猜 |
+| 不同單位正面積重疊 | 35 處 | 原圖保留，交集聯集另存，總計 6.664015 m² |
+
+- `neighborhoodSource: official` 與 `sources.neighborhoods` 標示來源。各里 `officialUnits[]` 存 villageCode、numbers、sourceRows、geometry（EPSG:3826 公尺 Polygon／MultiPolygon）、label（面內點）。不修補、不裁里界。原 labels 為空物件，不傳 cellEncoding、cell、edges。25 個推估包沿用原契約。士林區舊包單移除 cell、edges，gzip 由 3,060,005 降至 1,443,212 bytes，因此不附帶第二份推估圖。
+- neighborhoods 仍限登記鄰。painted 表示有對應官方圖，paintN 計這些登記鄰。positions 仍計來源位置。核對用 JSTS 全縣市空間索引，洞內排除、邊線納入，任一覆蓋單位含登記里鄰即相符。原 1／2／4／8 旗標與最近點保留。16 mismatch 為有落點但登記不同，另存 officialAtPoint 的「里代碼:鄰號清單」。32 uncovered 為無覆蓋，64 missingBoundary 為登記鄰缺圖，可與前兩者並存。audit 各類含 registrations、positions、records，後兩者為去重位置與來源筆數。
+- audit.noOfficial 與 noAddresses 為「里代碼/鄰號」陣列，分別為有登記無圖及有圖無門牌。audit.overlaps 存 geometry、area（平方公尺）、members、regionCode。對不同單位正面積交集取聯集，逐面只計一次，跨區歸參與者最小行政區代碼（本版 1 處），不以 NLSC 裁切。stats.official 摘要列出 units、combined、noOfficial、noAddresses、mismatchPositions、mismatchRecords、overlapArea。
+
+### 臺北市 2026-12-14 量測
+
+位置以來源座標去重，筆數含樓層與重複列。面積以平方公尺列至小數六位，合計從未捨入值計算。大小為 bytes，前為同版門牌與公告的推估包，後為官方包，gzip 採 Node level 9。
+
+| 區 | 單位（合併） | 缺圖鄰 | 無門牌鄰 | 不符位置／筆 | 重疊處 | 重疊面積 | JSON 前 → 後 | gzip 前 → 後 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 松山區 | 767（0） | 0 | 4 | 121／1203 | 1 | 0.000285 | 13,363,224 → 11,044,086 | 1,703,191 → 888,175 |
+| 信義區 | 910（2） | 0 | 3 | 254／967 | 11 | 0.008662 | 15,925,487 → 13,041,087 | 2,165,905 → 1,142,342 |
+| 大安區 | 1025（2） | 0 | 3 | 72／271 | 5 | 0.093695 | 20,452,033 → 17,412,968 | 2,529,782 → 1,364,019 |
+| 中山區 | 872（0） | 0 | 2 | 182／865 | 1 | 0.564709 | 20,151,187 → 16,859,446 | 2,544,678 → 1,344,568 |
+| 中正區 | 581（1） | 0 | 1 | 174／437 | 0 | 0.000000 | 12,046,551 → 9,942,966 | 1,659,922 → 885,638 |
+| 大同區 | 524（3） | 0 | 2 | 98／261 | 0 | 0.000000 | 10,438,422 → 8,381,495 | 1,524,364 → 761,165 |
+| 萬華區 | 713（7） | 0 | 1 | 32／104 | 6 | 5.987414 | 14,976,196 → 12,229,698 | 2,174,368 → 1,120,289 |
+| 文山區 | 1017（2） | 0 | 0 | 66／295 | 0 | 0.000000 | 17,996,430 → 15,280,887 | 2,432,633 → 1,431,121 |
+| 南港區 | 458（2） | 0 | 2 | 50／704 | 0 | 0.000000 | 8,657,881 → 7,393,100 | 1,099,973 → 677,741 |
+| 內湖區 | 916（0） | 2 | 2 | 75／232 | 1 | 0.002011 | 18,521,172 → 15,904,745 | 2,344,951 → 1,392,487 |
+| 士林區 | 996（0） | 0 | 1 | 852／2435 | 7 | 0.005836 | 20,704,572 → 16,942,938 | 3,060,005 → 1,716,815 |
+| 北投區 | 828（0） | 0 | 4 | 160／448 | 3 | 0.001404 | 17,000,159 → 14,299,021 | 2,473,651 → 1,500,048 |
+| 合計 | 9607（19） | 2 | 25 | 2136／8222 | 35 | 6.664015 | 190,233,314 → 158,732,437 | 25,713,423 → 14,224,408 |

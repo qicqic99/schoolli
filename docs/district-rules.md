@@ -11,6 +11,50 @@ npm run test:rules
 
 ## 來源與轉寫
 
+### 嘉義市 115 學年度
+
+公告與核對用 CSV 的網址、日期、SHA-256 記在 `data/district-rules/chiayi-city-115/rules.json` 的 `announcement` 與 `attachments`。原始檔分別放在 `~/.cache/taiwan-school-district-map/raw/chiayi-rules115/announcement.pdf` 及同目錄的 `districts.csv`。以 `python3 -I scripts/extract-chiayi-rules.py --check` 核對檔案、兩份公告的逐校文字與轉寫結果。原始檔查核需要 `pdftotext`。一般建置僅使用已產生的資料。
+
+教育處 PDF 的 28 校對應 CSV 的 29 列，北興國中分男女兩列。人工轉寫保存在 `transcription.txt`，以校名開頭，後續按列記錄適用的男生或女生、里名及鄰號。里名後的 `!` 表示排除，`+` 表示共同學區，`@` 後為道路條件。換版須核對每校的公告原文、片段、校名對照、歷史條款及 `announcement-gaps.json` 的門牌筆數，再以不帶 `--check` 的指令產生資料。北興國中北新里第 1 鄰的 100 至 102 學年度條款只保留為歷史附註。
+
+### 臺北市 115 學年度
+
+`data/district-rules/taipei-city-115/rules.json` 合併四份來源：教育局國中學區一覽表 `j.pdf`（主檔，21 頁）、國小學區一覽表 PDF（17 頁）、data.taipei 的國小與國中里鄰學區對照 CSV。網址、日期與 SHA-256 記在 `announcement` 與 `attachments`，原始檔放在 `~/.cache/taiwan-school-district-map/raw/taipei-rules115/`。公告 ID 的日期採兩份 CSV 的更新日 2026-09-16，國中一覽表更新日 2026-01-23 記在 `originalDate`。
+
+```sh
+python3 -I scripts/extract-taipei-rules.py --check
+```
+
+查核需要 `pdftotext`。`primary.tsv` 與 `junior.tsv` 是由 PDF 表格擷取的逐格文字，重新擷取要加 `--extract-pdf` 並使用裝有 PyMuPDF 2.2 的 Python。不帶 `--check` 會重寫規則。`npm run test:taipei` 是既有的官方鄰界對照實驗，公告規則的測試是 `npm run test:taipei-city`。
+
+國小 140 校、國中 72 校，共 2,373 個陳述、2,443 個來源片段，每個 PDF 學區儲存格與每個 CSV 序號各自核銷。國小 PDF 有 143 個校名起列，螢橋、忠義、南門各重列一次，合併後為 140 校。
+
+- 公告與 CSV 不一致的範圍不擇一，兩邊各成一個 `unknown` 分支，結果為待核對；來源差異與年級過渡共 36 筆，列在 `differences.json`。
+- 年級過渡規定（例如臨江里六年級仍屬三興國小）無法由門牌判定，保留為兩個待核對分支。
+- 八所大學區國小轉寫為全市 `optional`。
+- 公告提到的新北市學校與里別保留為陳述，新北市不列入本公告的建置區域。
+- 柳郷里、恒安里、糖?里以 `nameMappings` 對應柳鄉里、恆安里、糖廍里。芳和、龍門的公告代碼有誤，依 CSV 與教育部名錄對應 333304、333508。
+- 信義區富台里第 19 鄰的國小學區以 `announcementGaps` 宣告 124 筆。
+
+### 新竹市 115 學年度
+
+教育處 2025-12-31 公告國小、國中各一份學區劃分表。`data/district-rules/hsinchu-city-115/rules.json` 的 `announcement` 以國小表 `115ps.pdf` 為主檔，國中表 `115jh.pdf`、教育處學區頁與公告消息列在 `attachments`，各有網址、下載日期與 SHA-256；每個陳述另記來源檔名。原始檔放在 `~/.cache/taiwan-school-district-map/raw/hsinchu-rules115/`。採用教育處網站現行版，它比公告附件多一句「總量限制學校依其入學規定辦理」，其餘文字相同。
+
+```sh
+python3 -I scripts/extract-hsinchu-rules.py --check
+```
+
+查核需要 `pdftotext`。`transcription.txt` 記錄各校在版面文字中的頁碼、起始行與「全部里鄰」欄，「部分里鄰」欄由擷取器解析。31 列國小、15 列國中共 460 個陳述、461 個來源片段，全部核銷。不帶 `--check` 會重寫規則與清單。
+
+- 共同學區依各校原文與鄰組轉寫，對列的另一校必須有鏡像陳述。內湖國中所寫「香中」對應香山高中國中部。
+- 標註「★」的八所開放學區國小轉寫為全市 `optional`，原學區優先與額滿限制保留為附註。
+- 清大附小「未能入學者分發西門國小」轉寫為 `unknown` 條件，結果為待核對並列出兩校。
+- 國中表的客雅里只列第 1 至 7 鄰，其餘有門牌的鄰別以 `announcementGaps` 宣告 205 筆。
+- 總量管制、分階段調整、兄姊就學與原屬里鄰等規定保留原文與標籤，不依門牌推定個人資格。
+- 調整彙整表下載時只取得封鎖頁，落日規定依現行公告與教育處問答保存，換版時應再嘗試取得原檔。
+
+### 雲林縣 115 學年度
+
 `data/district-rules/yunlin-115/rules.json` 是一份公告的規則。原始公告日期為 2025-12-30，採 2026-01-19 修正版，公告檔 SHA-256 為 `2f509fed3ded76ffab91a8012a5c1c5bd04e2b5b2de917809499ff829ca1010a`（19 頁）。`announcement` 保存機關、縣市、學年度、日期、文件名、網頁／下載 URL、下載日期、原檔 SHA、全縣 20 區域與北港附件。教育部 115 學年國小、國中及附設國中部名錄衍生為獨立的 `data/school-directory/moe-115/snapshot.json`（3,579 筆校級紀錄），由 `schoolDirectory {file,sha256}` 參照並驗 SHA。來源 URL、下載日與原檔 SHA 記在相鄰 `sources.json`，衍生內容也保留來源資料。縣市代碼由同版 NLSC 的縣市名稱對照取得。校級、代碼與所在縣市由此官方衍生快照驗證；規則內的 `directory` 只提供已審查的簡稱／校址與鄉鎮市顯示資料，不是學校存在性的依據。
 
 原始 PDF、附件與 CSV 存在 repo 外 `~/.cache/taiwan-school-district-map/raw/` 的 `yunlin-rules115/`、`moe115/`，不進 Git。所有下載檔以 `python3 -I` 讀取，沒有執行下載內容。村里名稱／代碼取自第 01 票鎖定的 NLSC 快照，來源另記 `villageSource`。公告的崙峰里、溝壩里、公館里與「光復」由 `nameMappings` 明示轉成崙峯里、溝埧里、公舘里及光復里，保留公告原字與理由；未知村里不會自動變成自然地名。
@@ -40,7 +84,9 @@ python3 -I scripts/extract-district-source.py --check
 
 依總規格七步：鄰組／局部優先於村里、再優先於鄉鎮市；先處理必要條件排除後仍剩的 unknown，再依門牌分支、同層無條件與較大範圍回退；一般學區可被包含它的自由學區吸收；同代碼本校／分校合併；男女結果相同則合併，否則 byStudent；未對應地名不參與判定。同層不同結果、自由學區缺對列、靜態門牌條件重疊（即使沒有門牌命中）、缺少登記里鄰規則或男女覆蓋，都停止並列來源列號。
 
-街路段 NFKC 正規化後完全相同比對。巷／號只取開頭整數，之號依本號；空巷或取不到整數記失敗原因。列舉門牌比對完整文字。可計算條件所指的街路段須在該里鄰門牌出現；unknown 描述的道路不做存在檢查。
+街路段 NFKC 正規化後完全相同比對。巷／號只取開頭整數，之號依本號；空巷或取不到整數記失敗原因。列舉門牌比對完整文字。可計算條件所指的街路段須出現在該陳述涵蓋的至少一個里鄰，實際判讀仍逐筆比對。unknown 描述的道路不做存在檢查。
+
+以號碼判定的 range 或 parity 可另指定 `lane`，空字串只接受直號，`"13巷"` 只接受該巷。整巷條件用 `field: "lane"` 比對巷號，不能再加 `lane`。遇到性別與道路方位的交集，unknown 陳述可加 `studentGender`（male 或 female），先套用性別，再保留該分支的道路原文與待核對結果。
 
 資料包新增：
 

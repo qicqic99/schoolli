@@ -426,3 +426,151 @@ tr[aria-selected='true'] td:first-child::before {
   width: 24px;
   border-top: 2.5px solid var(--selected);
 }
+
+.region-sidebar [aria-label='區域學校'] .mobile-school-list-toggle {
+  display: none;
+}
+.school-card-heading h3,
+.school-card-heading p {
+  margin: 0 0 0.3rem;
+}
+.selected-school-card > p {
+  margin: 0 0 0.3rem;
+}
+.school-ledger-actions,
+.map-view-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.map-view-controls {
+  margin-block: 0.4rem;
+}
+.selected-school-map .map-options {
+  position: static;
+  flex-wrap: wrap;
+  margin-block: 0.5rem;
+}
+.selected-school-map .map-options fieldset {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 860px) {
+  .selected-school-card .doorplate {
+    display: none;
+  }
+  .selected-school-card .school-address {
+    font-weight: 700;
+  }
+  .region-sidebar > .selected-school-list[role='region'] {
+    order: -2;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+  }
+  .region-sidebar [aria-label='區域學校'] .mobile-school-list-toggle {
+    display: block;
+    width: 100%;
+    margin: 0;
+  }
+  .mobile-school-list-toggle::after {
+    content: '▾';
+    float: right;
+  }
+  .mobile-school-list-toggle[aria-expanded='true']::after {
+    content: '▴';
+  }
+  .selected-school-list:not(.school-list-expanded) .region-school-choices {
+    display: none;
+  }
+  .selected-school-list .region-school-choices {
+    padding: 0.75rem;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+  .selected-school-map .map-stage {
+    order: -2;
+  }
+  .selected-school-map .map-view-controls,
+  .selected-school-map .data-legend,
+  .selected-school-map .district-legend {
+    order: -1;
+  }
+  .selected-school-map .map-view-controls button {
+    margin: 0;
+    padding-inline: 0.35rem;
+  }
+  .region-sidebar > .selected-school-card[role='region'] {
+    order: -2;
+    margin: 0;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    padding: 6px 12px;
+  }
+  .region-workspace:has(.address-answer) .region-sidebar > .selected-school-card,
+  .region-workspace:has(.address-answer) .region-sidebar > .selected-school-list {
+    order: 0;
+  }
+  .selected-school-card > :not(.school-ledger-actions):not(details),
+  .selected-school-card > details[open] {
+    grid-column: 1 / -1;
+  }
+  .school-card-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    column-gap: 0.5rem;
+  }
+  .school-ledger-actions button {
+    margin: 0;
+  }
+  .selected-school-card > details:not([open]) {
+    padding-left: 0.25rem;
+  }
+  .selected-school-card > details summary {
+    min-height: 45px;
+  }
+}
+
+.branch-school-pin::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  margin: 0 3px;
+  border: 1px solid white;
+  background: var(--plate-deep);
+  transform: rotate(45deg);
+}
+.school-campus-details > summary {
+  color: var(--plate-deep);
+  font-weight: 700;
+}
+.school-campus + .school-campus {
+  border-top: 1px solid var(--line);
+  margin-top: 0.5rem;
+}
+.school-campus h4,
+.campus-evidence p {
+  margin-block: 0.35rem;
+}
+.campus-evidence {
+  overflow-wrap: anywhere;
+}
+
+.pending-school-pin::before {
+  content: '';
+  width: 13px;
+  height: 13px;
+  margin: 0 3px;
+  background: var(--plate-deep);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.official-neighborhood::before {
+  content: '';
+  width: 24px;
+  border-top: 1px solid var(--muted);
+}

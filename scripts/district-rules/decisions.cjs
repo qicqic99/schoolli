@@ -6,6 +6,11 @@ const { isLocalScope } = require('./scopes.cjs');
 const { neighborhoodSet } = require('./neighborhood-set.cjs');
 const { compareIds, branchSources } = require('./results.cjs');
 const { buildAddressIndex } = require('./address-index.cjs');
+// Count a registration once whenever an applicable student outcome still needs confirmation.
+function hasPendingResult(result) {
+  return result.kind === 'pending' ||
+    (result.kind === 'byStudent' && result.branches.some(branch => hasPendingResult(branch.result)));
+}
 function buildDistricts(input, rules) {
   const inventoryReport = validateInventory(rules);
   const all = rules.entries.flatMap((entry) =>
@@ -48,6 +53,18 @@ function buildDistricts(input, rules) {
       if (!neighborhoodsByVillage.get(statement.scope.villageCode)?.has(number))
         report.rulesWithoutAddresses.push({ statementId: statement.id, rowId: statement.rowId,
           unit: statement.scope.villageCode + '/' + number });
+  for (const s of local.filter(s => s.role === 'primary')) {
+    for (const condition of [s.condition, s.necessaryCondition]) {
+      if (!isAddressCondition(condition) || condition.street === undefined) continue;
+      const street = normalized(condition.street);
+      const found = [...rowsByUnit].some(([unit, rows]) => {
+        const [village, number] = unit.split('/');
+        return matches(s, input.config.region.code, village, Number(number)) &&
+          rows.some(row => normalized(row.street) === street);
+      });
+      if (!found) throw new Error(`row ${s.rowId}: 街路段 ${condition.street} 在公告範圍的門牌中不存在`);
+    }
+  }
   for (const [villageCode, numbers] of neighborhoodsByVillage)
     for (const number of numbers) {
       const unit = (districts[villageCode + '/' + number] = {});
@@ -73,19 +90,6 @@ function buildDistricts(input, rules) {
           report.pendingRecords[level] += records;
           continue;
         }
-        for (const s of statements)
-          for (const c of [s.condition, s.necessaryCondition]) {
-            if (
-              isAddressCondition(c) &&
-              c.street !== undefined &&
-              !(rowsByUnit.get(unitKey) || []).some(
-                (row) => normalized(row.street) === normalized(c.street),
-              )
-            )
-              throw new Error(
-                `row ${s.rowId}: 街路段 ${c.street} 在 ${unitKey} 的門牌中不存在`,
-              );
-          }
         if (
           statements.some(
             (s) => isAddressCondition(s.condition) || s.necessaryCondition,
@@ -130,9 +134,9 @@ function buildDistricts(input, rules) {
             const hit = statements.filter(
               (s) => ids.includes(s.id) && isAddressCondition(s.condition),
             );
-            if (!hit.length && result.kind !== 'pending')
+            if (!hit.length && !hasPendingResult(result))
               report.fallbackRecords[level]++;
-            if (result.kind === 'pending') report.pendingRecords[level]++;
+            if (hasPendingResult(result)) report.pendingRecords[level]++;
             for (const s of hit) {
               let count = report.branchRecords.find(
                 (x) => x.statementId === s.id,
@@ -159,7 +163,7 @@ function buildDistricts(input, rules) {
           };
         } else {
           unit[level] = resolveDistrict(statements, { source, report, unit: unitKey });
-          if (unit[level].kind === 'pending')
+          if (hasPendingResult(unit[level]))
             report.pendingRecords[level] += (
               rowsByUnit.get(unitKey) || []
             ).length;

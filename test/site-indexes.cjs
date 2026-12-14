@@ -170,13 +170,23 @@ test('national school registry resolves school sites independently from complete
       .completeness.label,
     '學區尚未收錄',
   );
-  assert.equal(
-    schools.find((s) => s.code === '094610').site.villageName,
-    '公誠里',
+  const gongcheng = schools.find((s) => s.code === '094610');
+  assert.ok(gongcheng.address.includes('鎮北里'));
+  assert.equal(gongcheng.campuses[0].reviewStatus, 'verified');
+  assert.equal(gongcheng.site.villageName, '公誠里');
+  assert.equal(gongcheng.site.address, '北平路95號');
+});
+test('公誠國小在無逐校覆核時暫隱村里相衝的門牌', async (t) => {
+  const options = await setup(t);
+  await require('../scripts/build-site-indexes.cjs').runBuild({
+    ...options,
+    campusReviews: [],
+  });
+  const school = read(options.outputDir, 'schools.json').schools.find(
+    (s) => s.code === '094610',
   );
-  assert.ok(
-    schools.find((s) => s.code === '094610').address.includes('鎮北里'),
-  );
+  assert.equal(school.site, null);
+  assert.equal(school.siteStatus.candidates[0].villageName, '公誠里');
 });
 test('county school district indexes preserve full decisions and pending source-record counts', async (t) => {
   const options = await setup(t);
@@ -771,8 +781,11 @@ test('school sites normalize both sides, accept a street character in village na
   const { prepare } = require('./site-indexes/fixtures.cjs');
   const f = await prepare(path.join(options.outputDir, 'site-spelling'), f => {
     f.schools[0].address = '合成縣甲新街里臺興路1號';
+    f.a.villages[0].name = '新街里';
+    f.a.config.aliases[0].to = '新街里';
+    for (const row of f.a.addresses) if (row.village === '村里A') row.village = '新街里';
     f.a.addresses[0].street = '台興路';
-    f.a.addresses.push({ ...f.a.addresses[0], village: '村里A', neighborhood: '2', sourceRow: 100 });
+    f.a.addresses.push({ ...f.a.addresses[0], village: '新街里', neighborhood: '2', sourceRow: 100 });
   });
   await require('../scripts/build-site-indexes.cjs').runBuild({ ...options, regions: f.regions,
     rulesPaths: [f.rulesPath], schoolDirectoryPath: f.schoolDirectoryPath,
@@ -843,5 +856,43 @@ test('reviewed school address mappings preserve directory text and verify expect
     assert.equal(school.address, '合成縣甲太平街1號');
     assert.equal(school.site.positionKey, '300100_2700100');
     assert.equal(school.siteStatus.addressMapping.reason, '來源寫法經核對');
+  }
+});
+
+test('僑和 address match rejects the unique wrong village and binds reviewed address, version and rows', () => {
+  const { buildSchools } = require('../scripts/site-indexes/schools.cjs');
+  const { loadInput } = require('../scripts/region-builder/input.cjs');
+  const input = loadInput('data/regions/10009090/input.json.gz');
+  const region = input.config.region;
+  const mapping = input.config.schoolAddressMappings.find(m => m.schoolCode === '094641');
+  input.config.schoolAddressMappings = [];
+  const administration = { counties: [{ code: region.countyCode, name: region.countyName }], regions: [region] };
+  const school = { code: '094641', level: 'primary', countyCode: region.countyCode, directorySource: 'e1_new.csv', name: '僑和國小', address: mapping.directoryAddress };
+  const data = { region, villages: {}, positions: {}, districts: {}, unmappedLocalities: [] };
+  for (const row of input.addresses.filter(r => [192529, 186872].includes(r.sourceRow))) {
+    const village = input.villages.find(v => v.name === row.village);
+    const position = row.x + '_' + row.y;
+    const key = position + '~' + village.code + '~' + row.neighborhood;
+    data.villages[village.code] = village;
+    data.positions[position] = { registrations: { [key]: { addresses: { [key + '~' + row.locality + '1號']: 1 } } } };
+  }
+  const directory = { schools: [school], sources: { directories: [{ id: school.directorySource, sha256: mapping.directorySha256 }] } };
+  const resolve = () => buildSchools(directory, administration, [], [{ data, input }]).schools[0];
+  assert.equal(resolve().site, null);
+  assert.equal(resolve().siteStatus.reason, '名錄與門牌村里不符，位置待確認');
+  school.address = '雲林縣莿桐鄉興桐村第十五鄰新莊1號';
+  assert.equal(resolve().siteStatus.reason, '名錄與門牌鄰別不符，位置待確認');
+  school.address = '雲林縣莿桐鄉新莊1號';
+  assert.equal(resolve().site.neighborhood, 16);
+  school.address = mapping.directoryAddress;
+  input.config.schoolAddressMappings.push(mapping);
+  assert.equal(resolve().site.addressKey, mapping.expectedAddressKeys[0]);
+  school.address = mapping.directoryAddress = '雲林縣莿桐鄉舊村新莊1號';
+  assert.equal(resolve().site.positionKey, '198317_2628983.34');
+  for (const [key, stale] of [['expectedAddressKeys', ['wrong']], ['sourceRows', [186872]], ['sourceSha256', 'wrong']]) {
+    const original = mapping[key];
+    mapping[key] = stale;
+    assert.throws(resolve, /stale source or address keys/);
+    mapping[key] = original;
   }
 });

@@ -1,4 +1,5 @@
-import { registrations, parseFocus } from './region-keys.js';
+import { campusLabel, campusStatusLabel, schoolCampuses } from './campuses.js';
+import { registrations, parseFocus, neighborhoodRanges } from './region-keys.js';
 import { colors } from './colors.js';
 import { element } from './controls.js';
 import { membership } from './district-results.js';
@@ -37,8 +38,16 @@ function paths(data) {
     villages.set(village.code, {
       village,
       outline: polygonPath(polygons.flat()),
-      cells: [],
+      cells: (village.officialUnits || []).map(unit => {
+        const { type, coordinates } = unit.geometry;
+        const rings = type === 'Polygon' ? coordinates : coordinates.flat();
+        return { unit, n: unit.numbers[0], path: polygonPath(rings), ring: rings.flat() };
+      }),
     });
+  }
+  if (data.neighborhoodSource === 'official') {
+    geometryCache.set(data, villages);
+    return villages;
   }
   for (const {
     positionKey,
@@ -69,7 +78,7 @@ function paths(data) {
 /** Draws the loaded region and any resolved selected school site, including cross-town sites. Selection callbacks carry public route keys.
  * dispose releases its observer, frame, timers and window listener on navigation.
  */
-export function regionMap(data, rows, params, schools, resultFor, update) {
+export function regionMap(data, rows, params, schools, selectedSchool, resultFor, update, schoolScope) {
   const node = element('section', '', { class: 'map-section' });
   const status = element('p', '', { role: 'status' });
   const stage = element('div', '', { class: 'map-stage' });
@@ -84,12 +93,21 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
     'aria-label': '資料等級圖例',
     class: 'data-legend',
   });
-  levels.append(
+  const source = data.sources.neighborhoods;
+  const audit = +params.get('audit');
+  if (source) levels.append(
+    element('span', `官方里界 ${data.sources.villages.date}`, { class: 'official-boundary' }),
+    element('span', `門牌登記 ${data.sources.addresses.date}`, { class: 'registered-point' }),
+    element('span', `${source.agency}官方鄰界 ${source.date}`, { class: 'official-neighborhood' }),
+  );
+  else levels.append(
     element('span', '官方里界', { class: 'official-boundary' }),
     element('span', '門牌登記', { class: 'registered-point' }),
     element('span', '推估鄰界，非官方界線', { class: 'estimated-boundary' }),
   );
-  node.append(stage, levels, status);
+  const choices = element('div', '', { role: 'group', 'aria-label': '地圖點選候選' });
+  choices.hidden = true;
+  node.append(stage, choices, levels, status);
   const context = canvas.getContext('2d'),
     width = 900,
     height = 520;
@@ -97,16 +115,29 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
     (params.get('layers') ?? defaultValue('layers')).split(','),
   );
   const mode = params.get('color') || 'primary';
-  const selectedSchool = schools.find((s) => s.code === params.get('school'));
-  const schoolSites = schools.filter(
-    (s) =>
-      s.site && (s.regionCode === data.region.code || s === selectedSchool),
-  );
-  if (selectedSchool)
+  const selectedCampusId = params.get('campus') || 'main';
+  const sameSchool = school => school.code === selectedSchool?.code && school.level === selectedSchool?.level;
+  const schoolCampusesOnMap = schools.flatMap(school => schoolCampuses(school).map(campus => ({
+    school, campus, selected: sameSchool(school) && campus.id === selectedCampusId,
+    pending: campus.reviewStatus === 'pending',
+    name: campus.id === 'main' ? school.shortName : campusLabel(campus) + ' · ' + school.shortName,
+  })));
+  const selectedPin = schoolCampusesOnMap.find(pin => pin.selected);
+  const visibleTowns = new Set(schoolScope && !schoolScope.selected
+    ? schoolScope.regions.map(region => region.code) : [data.region.code]);
+  const schoolSites = schoolCampusesOnMap.filter(({ school, campus, selected }) =>
+    campus.site && (visibleTowns.has(school.regionCode) || selected));
+  if (schoolSites.some(({ campus, selected, pending }) => campus.id !== 'main' && !selected && !pending))
+    levels.append(element('span', '分校校址（菱形）', { class: 'branch-school-pin' }));
+  if (schoolSites.some(({ pending, selected }) => pending && !selected))
+    levels.append(element('span', '校址位置待確認（三角形）', { class: 'pending-school-pin' }));
+  if (selectedPin)
     levels.append(
-      element('span', '選定學校校址', { class: 'selected-school-pin' }),
+      element('span', `選定學校校址 · ${campusLabel(selectedPin.campus)} · ${campusStatusLabel(selectedPin.campus)}`, {
+        class: !selectedPin.campus.site ? '' : selectedPin.pending ? 'pending-school-pin' : 'selected-school-pin',
+      }),
       element('span', '學區外（淡化）', { class: 'outside-district' }),
-      element('span', '選定學區外框（非官方界線）', {
+      element('span', source ? '選定外框由官方鄰界組成，學區界線未經官方公布' : '選定學區外框（非官方界線）', {
         class: 'selected-district-boundary',
       }),
     );
@@ -114,6 +145,28 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
   for (const row of rows) {
     if (!grouped.has(row.site)) grouped.set(row.site, []);
     grouped.get(row.site).push(row);
+  }
+  const active = new Set(), located = new Set();
+  if (source && (audit || params.get('q') || params.has('site')))
+    for (const [site, members] of grouped) {
+      const row = members[0];
+      active.add(row.villageCode + '/' + row.neighborhood);
+      if (!selectedSchool && (!params.has('site') || params.get('site') === site))
+        for (const key of row.registration.officialAtPoint || []) located.add(key);
+    }
+  const overlaps = source ? data.audit.overlaps : [];
+  const overlapMembers = new Set(overlaps.flatMap(o => o.members));
+  function visible(cell) {
+    if (!cell.unit) return grouped.has(cell.site);
+    const { villageCode: code, numbers } = cell.unit;
+    if (located.has(code + ':' + numbers.join(','))) return true;
+    if (params.has('v') && code !== params.get('v')) return false;
+    if (params.has('n') && !numbers.includes(+params.get('n'))) return false;
+    if (audit === 256) return numbers.some(n => overlapMembers.has(code + ':' + n));
+    if (audit === 128) return numbers.some(n => !data.districts[code + '/' + n]);
+    if (audit || params.get('q')) return numbers.some(n => active.has(code + '/' + n));
+    return !selectedSchool || numbers.some(n =>
+      membership(data.districts[code + '/' + n]?.[selectedSchool.level], selectedSchool.code));
   }
   const outsidePositions = [];
   const outsideSites = new Set();
@@ -142,7 +195,7 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
   }));
   const signature = JSON.stringify([
     data.region.code,
-    ...['q', 'v', 'n', 'school', 'audit', 'focus', 'site'].map((key) =>
+    ...['scope', 'q', 'v', 'n', 'school', 'campus', 'audit', 'focus', 'site'].map((key) =>
       params.get(key),
     ),
   ]);
@@ -150,12 +203,21 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
     frame,
     timer,
     online = false,
+    fitId = 0,
+    synchronized = false,
     disposed = false,
     drag,
     gestureTimer,
     animationFrame,
     fitFrame,
-    snapshotBounds;
+    snapshotBounds,
+    automaticFit = false,
+    corrections = 0,
+    originalFit,
+    fittedExtent;
+  let schoolHits = [];
+  const pendingPinPath = new Path2D('M0 0 L-16 -30 Q-17 -34 -13 -34 H13 Q17 -34 16 -30 Z');
+  const pinPath = new Path2D('M0 0 C-4 -6 -13 -12 -13 -20 A13 13 0 1 1 13 -20 C13 -12 4 -6 0 0 Z');
   const snapshot = document.createElement('canvas');
   snapshot.width = width;
   snapshot.height = height;
@@ -165,11 +227,20 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
       { channel: 'wenhua-map', type, ...payload },
       '*',
     );
+  function sendFit() {
+    synchronized = false;
+    frame.style.opacity = '0';
+    canvas.style.pointerEvents = 'auto';
+    status.textContent = '正在連線至 TGOS…';
+    clearTimeout(timer);
+    timer = setTimeout(offline, 20000);
+    send('fit', { id: ++fitId, bounds });
+  }
   function requestFit() {
     if (!online || fitFrame || disposed) return;
     fitFrame = requestAnimationFrame(() => {
       fitFrame = null;
-      if (online && !disposed) send('fit', { bounds });
+      if (online && !disposed) sendFit();
     });
   }
   function beginGesture() {
@@ -215,6 +286,9 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
     return width / (canvas.getBoundingClientRect().width || width);
   }
   function fitPoints(points) {
+    automaticFit = true;
+    corrections = 0;
+    originalFit = null;
     clearTimeout(gestureTimer);
     cancelAnimationFrame(animationFrame);
     snapshotBounds = null;
@@ -234,13 +308,15 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
       top = Math.max(top, y);
       bottom = Math.min(bottom, y);
     }
+    fittedExtent = [left, top, right, bottom];
     const x = (left + right) / 2,
       y = (top + bottom) / 2,
+      padding = (selectedPin?.campus.site && layers.has('pins') ? 46 : 40) * screenUnit(),
       scale = Math.max(
         (right - left) /
-          (width - 2 * Math.max(40 * screenUnit(), width * 0.06)),
+          (width - 2 * Math.max(padding, width * 0.06)),
         (top - bottom) /
-          (height - 2 * Math.max(40 * screenUnit(), height * 0.06)),
+          (height - 2 * Math.max(padding, height * 0.06)),
         420 / height,
       );
     bounds = [
@@ -258,24 +334,30 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
       return [params.get('site').split('~')[0].split('_').map(Number)];
     if (params.get('focus')) {
       const { villageCode: v, neighborhoods } = parseFocus(params.get('focus'));
-      return positions
+      const focused = positions
         .filter((p) => {
           const [, code, n] = p.site.split('~');
           return code === v && neighborhoods.includes(n);
         })
         .map((p) => p.xy);
+      if (source) for (const cell of paths(data).get(v).cells)
+        if (cell.unit.numbers.some(n => neighborhoods.includes(String(n)))) focused.push(...cell.ring);
+      return focused;
     }
+    if (params.has('campus') && selectedPin?.campus.site && layers.has('pins'))
+      return [[selectedPin.campus.site.x, selectedPin.campus.site.y]];
     const points = positions.map((p) => p.xy);
-    if (selectedSchool)
-      for (const { cells } of paths(data).values())
-        for (const cell of cells)
-          if (grouped.has(cell.site)) points.push(...cell.ring);
-    if (selectedSchool?.site)
-      points.push([selectedSchool.site.x, selectedSchool.site.y]);
+    if (source && audit === 256) return overlaps.flatMap(o => o.geometry.coordinates.flat());
+    if (selectedSchool || source) {
+      const extent = districtExtent();
+      if (extent) points.push([extent[0], extent[1]], [extent[2], extent[3]]);
+    }
+    if (selectedPin?.campus.site)
+      points.push([selectedPin.campus.site.x, selectedPin.campus.site.y]);
     return points;
   }
   function save() {
-    previousView = { signature, bounds: [...bounds] };
+    previousView = { signature, bounds: [...bounds], automaticFit, fittedExtent };
   }
   function screen([x, y]) {
     return [
@@ -291,6 +373,24 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
   }
   // This map instance owns fixed data, filtered rows, coloring and school selection.
   // Route/filter changes dispose it, so styles cannot leak into another scope.
+  let selectedExtent;
+  function districtExtent() {
+    if (selectedExtent !== undefined) return selectedExtent;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const { cells } of paths(data).values()) {
+      for (const cell of cells) {
+        if (!visible(cell)) continue;
+        for (const [x, y] of cell.ring) {
+          minX = Math.min(minX, x);
+          minY = Math.min(minY, y);
+          maxX = Math.max(maxX, x);
+          maxY = Math.max(maxY, y);
+        }
+      }
+    }
+    selectedExtent = minX === Infinity ? null : [minX, minY, maxX, maxY];
+    return selectedExtent;
+  }
   const focus = parseFocus(params.get('focus'));
   const patterns = new Map();
   function fill(result) {
@@ -332,13 +432,23 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
         neighborhoods: new Set(),
       };
       for (const cell of cells) {
-        if (outsideSites.has(cell.site)) layer.outside.addPath(cell.path);
+        if (!visible(cell)) {
+          if (outsideSites.has(cell.site) || (cell.unit && selectedSchool)) layer.outside.addPath(cell.path);
+          continue;
+        }
         const members = grouped.get(cell.site);
-        if (!members) continue;
         let style;
         if (mode === 'nei')
           style = neighborhoodPalette[cell.n % neighborhoodPalette.length];
-        else {
+        else if (cell.unit) {
+          const decisions = cell.unit.numbers.map(n => data.districts[village.code + '/' + n]?.[mode]);
+          const first = decisions[0];
+          const mixed = decisions.some(d => d?.kind !== first?.kind || d?.label !== first?.label);
+          style = !decisions.some(Boolean) ? colors['panel'] : fill(
+            mixed || first?.kind === 'byAddress'
+              ? { kind: 'pending', schools: [...new Set(decisions.flatMap(d => d?.schools || []))] }
+              : first);
+        } else {
           const level = mode === 'junior' ? 'junior' : 'primary';
           const result = resultFor(members[0], level);
           const decisions = Object.keys(cell.registration.addresses).map(
@@ -367,13 +477,14 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
           layer.selectedPath.addPath(cell.path);
         }
         layer.neighborhoods.add(cell.n);
-        for (const edge of cell.registration.edges || []) {
+        if (cell.unit) layer.edges.addPath(cell.path);
+        for (const edge of cell.registration?.edges || []) {
           layer.edges.moveTo(edge[1], edge[2]);
           layer.edges.lineTo(edge[3], edge[4]);
         }
         if (
           focus?.villageCode === village.code &&
-          focus.neighborhoods.includes(String(cell.n))
+          (cell.unit?.numbers || [cell.n]).some(n => focus.neighborhoods.includes(String(n)))
         )
           layer.focus.addPath(cell.path);
       }
@@ -412,19 +523,11 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
     }
     // The fitted view contains the complete selected geometry. Its outline bitmap
     // can be translated for subsequent pans at this scale, with no mask rebuild.
-    let complete = true;
-    for (const { cells } of paths(data).values())
-      for (const cell of cells) {
-        if (!grouped.has(cell.site)) continue;
-        for (const [x, y] of cell.ring)
-          if (
-            x < bounds[0] + scale * unit * 4 ||
-            x > bounds[2] - scale * unit * 4 ||
-            y > bounds[1] - scale * unit * 4 ||
-            y < bounds[3] + scale * unit * 4
-          )
-            complete = false;
-      }
+    const extent = districtExtent();
+    const margin = scale * unit * 4;
+    const complete = !extent || (extent[0] >= bounds[0] + margin &&
+      extent[1] >= bounds[3] + margin && extent[2] <= bounds[2] - margin &&
+      extent[3] <= bounds[1] - margin);
     borderView = { scale, unit, bounds: [...bounds], complete };
     maskContext.resetTransform();
     maskContext.clearRect(0, 0, width, height);
@@ -433,7 +536,7 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
     for (const layer of paintLayers()) {
       if (!layer.selected) continue;
       maskContext.save();
-      maskContext.clip(layer.outline, 'evenodd');
+      if (!source) maskContext.clip(layer.outline, 'evenodd');
       maskContext.fill(layer.selectedPath);
       maskContext.restore();
     }
@@ -456,7 +559,7 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
   }
   function paint() {
     if (!bounds || disposed) return;
-    performance.mark('region-map:paint:start');
+    const paintStart = performance.now();
     context.resetTransform();
     context.clearRect(0, 0, width, height);
     const scale = (bounds[2] - bounds[0]) / width;
@@ -476,14 +579,14 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
     for (const layer of paintLayers()) {
       const { village, outline, fills, edges, outside, selected } = layer;
       if (
-        village.box[0] > bounds[2] ||
+        !source && (village.box[0] > bounds[2] ||
         village.box[2] < bounds[0] ||
         village.box[3] > bounds[1] ||
-        village.box[1] < bounds[3]
+        village.box[1] < bounds[3])
       )
         continue;
       context.save();
-      context.clip(outline, 'evenodd');
+      if (!source) context.clip(outline, 'evenodd');
       if (layers.has('area')) {
         context.fillStyle = colors['outside'];
         context.globalAlpha = 0.24;
@@ -497,10 +600,10 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
         context.fillStyle = colors['ink'];
         context.fill(layer.focus);
         context.globalAlpha = 1;
-        if (showNeighborhoods) {
+        if (showNeighborhoods && (source || layer.selected || village.code === params.get('v'))) {
           context.lineWidth = scale * unit;
           context.strokeStyle = colors['muted'];
-          context.setLineDash([scale * unit * 5, scale * unit * 3]);
+          if (!source) context.setLineDash([scale * unit * 5, scale * unit * 3]);
           context.stroke(edges);
           context.setLineDash([]);
         }
@@ -514,6 +617,17 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
       context.globalAlpha = 1;
     }
     if (selectedSchool && layers.has('area')) drawDistrictOutline();
+    if (audit === 256 && layers.has('area')) {
+      context.strokeStyle = colors['audit'];
+      context.lineWidth = 2 * scale * unit;
+      for (const o of overlaps) {
+        context.stroke(polygonPath(o.geometry.coordinates));
+        // Many intersections are subpixel slivers. The ring locates, never enlarges the geometry.
+        context.beginPath();
+        context.arc(...o.geometry.coordinates[0][0], 7 * scale * unit, 0, Math.PI * 2);
+        context.stroke();
+      }
+    }
     context.resetTransform();
     const detailed = scale < 4 || positions.length <= 3000;
     if (detailed)
@@ -557,17 +671,9 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
     context.globalAlpha = 1;
     context.textAlign = 'center';
     const placed = [];
-    if (selectedSchool?.site && layers.has('pins')) {
-      const [x, y] = screen([selectedSchool.site.x, selectedSchool.site.y]);
-      context.font = `700 ${14 * unit}px "Noto Sans TC", system-ui, sans-serif`;
-      const w = context.measureText(selectedSchool.shortName).width + 16 * unit;
-      const left =
-        x + 22 * unit + w > width ? x - 22 * unit - w : x + 22 * unit;
-      placed.push(
-        [x - 20 * unit, y - 44 * unit, x + 20 * unit, y + 5 * unit],
-        [left - 3, y - 38 * unit, left + w + 3, y - 4 * unit],
-      );
-    }
+    schoolHits = [];
+    const pinLayout = selectedPinLayout();
+    if (pinLayout) placed.push(pinLayout.pinBox, pinLayout.labelBox);
     function label(text, position, size, color, movable = false) {
       if (!position) return;
       const [x, y] = screen(position.split('_').map(Number));
@@ -599,22 +705,23 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
         context.strokeText(text, x, y + dy);
         context.fillStyle = color;
         context.fillText(text, x, y + dy);
-        break;
+        return box;
       }
     }
     for (const { village } of paintLayers()) {
-      const locations = Object.values(village.labels);
-      label(
-        village.name,
-        locations[Math.floor(locations.length / 2)],
-        13,
-        colors['plate-deep'],
-        true,
-      );
+      const locations = source ? village.officialUnits.map(u => u.label.join('_')) : Object.values(village.labels);
+      const middle = Math.floor(locations.length / 2);
+      for (let i = 0; i < locations.length; i++) {
+        const position = locations[(middle + i) % locations.length];
+        if (label(village.name, position, 13, colors['plate-deep'], true)) break;
+      }
     }
     if (showNeighborhoods && layers.has('area'))
       for (const layer of paintLayers()) {
-        if (!selectedSchool && params.get('v') !== layer.village.code) continue;
+        if (!selectedSchool && params.get('v') !== layer.village.code && !(source && (focus || audit))) continue;
+        if (source) for (const u of layer.village.officialUnits)
+          if (layer.neighborhoods.has(u.numbers[0]))
+            label(neighborhoodRanges(u.numbers) + ' 鄰', u.label.join('_'), 11, colors['ink']);
         for (const [n, position] of Object.entries(layer.village.labels))
           if (layer.neighborhoods.has(+n))
             label(n + ' 鄰', position, 11, colors['ink']);
@@ -631,21 +738,36 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
     }
     if (layers.has('pins')) {
       context.textAlign = 'left';
-      for (const school of schoolSites) {
-        if (school === selectedSchool) continue;
-        const [x, y] = screen([school.site.x, school.site.y]);
+      for (const pin of schoolSites) {
+        const { school, campus, selected, pending } = pin;
+        if (selected) continue;
+        const [x, y] = screen([campus.site.x, campus.site.y]);
         context.fillStyle = schoolColor(school.code);
         context.strokeStyle = '#fff';
         context.lineWidth = 1.5;
         context.beginPath();
-        context.arc(x, y, 4, 0, Math.PI * 2);
+        const radius = (pending ? 7 : 4) * unit;
+        schoolHits.push({ pin, x, y, radius });
+        if (pending) {
+          context.moveTo(x, y - radius);
+          context.lineTo(x + radius * 0.866, y + radius / 2);
+          context.lineTo(x - radius * 0.866, y + radius / 2);
+          context.closePath();
+        } else if (campus.id === 'main') context.arc(x, y, radius, 0, Math.PI * 2);
+        else {
+          context.moveTo(x, y - radius);
+          context.lineTo(x + radius, y);
+          context.lineTo(x, y + radius);
+          context.lineTo(x - radius, y);
+          context.closePath();
+        }
         context.fill();
         context.stroke();
         if (!selectedSchool && showNeighborhoods) {
           context.textAlign = 'center';
-          label(
-            school.shortName,
-            `${school.site.x}_${school.site.y}`,
+          schoolHits.at(-1).labelBox = label(
+            mapPinName(pin),
+            `${campus.site.x}_${campus.site.y}`,
             11,
             colors['ink'],
             true,
@@ -653,57 +775,90 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
           context.textAlign = 'left';
         }
       }
-      if (selectedSchool?.site)
-        drawSchoolPin(
-          ...screen([selectedSchool.site.x, selectedSchool.site.y]),
-        );
+      if (pinLayout) {
+        schoolHits.push({ pin: selectedPin, ...pinLayout });
+        drawSchoolPin(pinLayout);
+      }
     }
-    performance.mark('region-map:paint:end');
-    performance.measure(
-      'region-map:paint',
-      'region-map:paint:start',
-      'region-map:paint:end',
-    );
+    if (performance.getEntriesByName('region-map:paint', 'measure').length >= 64)
+      performance.clearMeasures('region-map:paint');
+    performance.measure('region-map:paint', { start: paintStart });
   }
-  function drawSchoolPin(x, y) {
+  function selectedPinLayout() {
+    if (!selectedPin?.campus.site || !layers.has('pins')) return;
+    const [x, y] = screen([selectedPin.campus.site.x, selectedPin.campus.site.y]);
+    const unit = screenUnit();
+    const font = '700 14px "Noto Sans TC", system-ui, sans-serif';
+    context.font = font;
+    const name = mapPinName(selectedPin);
+    const w = Math.min(context.measureText(name).width + 16, width / unit - 8);
+    const left = x + (22 + w) * unit <= width ? 22 : -22 - w;
+    // A long name can extend to both edges on mobile. Use the row below the
+    // pin when neither side fits and keep the entire label inside the canvas.
+    const below = x + left * unit < 0;
+    const labelLeft = below ? Math.max(4, Math.min(x / unit - w / 2, width / unit - w - 4)) - x / unit : left;
+    const top = below ? 8 : -35;
+    return {
+      x, y, unit, font, w, name, left: labelLeft, top,
+      path: selectedPin.pending ? pendingPinPath : pinPath,
+      pinBox: [x - 20 * unit, y - 42 * unit, x + 20 * unit, y + 5 * unit],
+      labelBox: [x + labelLeft * unit, y + top * unit, x + (labelLeft + w) * unit, y + (top + 28) * unit],
+    };
+  }
+  function pinFitsViewport() {
+    const layout = selectedPinLayout();
+    return !layout || [layout.pinBox, layout.labelBox].every(([l, t, r, b]) =>
+      l >= 0 && t >= 0 && r <= width && b <= height);
+  }
+  function mapPinName(pin) {
+    return pin.pending ? pin.name + ' · ' + campusStatusLabel(pin.campus) : pin.name;
+  }
+  function drawSchoolPin({ x, y, unit, font, w, name, left, top, path }) {
     context.save();
     context.translate(x, y);
-    const unit = screenUnit();
     context.scale(unit, unit);
-    const pin = new Path2D(
-      'M0 0 C-4 -6 -13 -12 -13 -20 A13 13 0 1 1 13 -20 C13 -12 4 -6 0 0 Z',
-    );
     context.strokeStyle = colors['selected'];
     context.lineWidth = 8;
     context.shadowColor = colors['muted'];
     context.shadowBlur = 6;
     context.shadowOffsetY = 2;
-    context.stroke(pin);
+    context.stroke(path);
     context.shadowColor = 'transparent';
     context.fillStyle = colors['plate-deep'];
-    context.fill(pin);
+    context.fill(path);
     context.strokeStyle = '#fff';
     context.lineWidth = 2;
-    context.stroke(pin);
-    // Authored school building: roof, walls, door and two windows.
-    context.stroke(
-      new Path2D(
-        'M-8 -21 L0 -26 L8 -21 M-6 -21 V-14 H6 V-21 M-2 -14 V-19 H2 V-14 M-4 -20 V-18 M4 -20 V-18',
-      ),
-    );
-    context.font = '700 14px "Noto Sans TC", system-ui, sans-serif';
-    const w = context.measureText(selectedSchool.shortName).width + 16;
-    const left = x + (22 + w) * unit > width ? -22 - w : 22;
+    context.stroke(path);
+    context.stroke(new Path2D(selectedPin.pending ? 'M0 -28 V-18 M0 -14 V-12' :
+        'M-8 -21 L0 -26 L8 -21 M-6 -21 V-14 H6 V-21 M-2 -14 V-19 H2 V-14 M-4 -20 V-18 M4 -20 V-18'));
+    context.font = font;
     context.fillStyle = '#fff';
-    context.fillRect(left, -35, w, 28);
+    context.fillRect(left, top, w, 28);
     context.strokeStyle = colors['line'];
     context.lineWidth = 1;
-    context.strokeRect(left, -35, w, 28);
+    context.strokeRect(left, top, w, 28);
     context.fillStyle = colors['ink'];
-    context.fillText(selectedSchool.shortName, left + 8, -15);
+    context.fillText(name, left + 8, top + 20, w - 16);
     context.restore();
   }
   function pick(x, y) {
+    if (snapshotBounds && !drag) finishGesture();
+    choices.hidden = true;
+    choices.replaceChildren();
+    context.resetTransform();
+    const hits = schoolHits.filter(hit => {
+      const box = hit.labelBox;
+      if (box && x >= box[0] && y >= box[1] && x <= box[2] && y <= box[3]) return true;
+      if (!hit.pinBox) return Math.hypot(x - hit.x, y - hit.y) <= hit.radius + 2 * screenUnit();
+      const px = (x - hit.x) / hit.unit, py = (y - hit.y) / hit.unit;
+      context.lineWidth = 8;
+      return context.isPointInPath(hit.path, px, py) || context.isPointInStroke(hit.path, px, py);
+    });
+    const candidates = hits.map(({ pin }) => ({
+      name: mapPinName(pin),
+      patch: { school: pin.school.code, campus: pin.campus.id === 'main' ? null : pin.campus.id,
+        color: pin.school.level, site: null, addr: null, focus: null },
+    }));
     const scale = (bounds[2] - bounds[0]) / width,
       [wx, wy] = world(x, y);
     if (
@@ -711,27 +866,47 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
         (layers.has('marks') && (+params.get('audit') || scale < 2))) &&
       (scale < 4 || positions.length <= 3000)
     ) {
-      const nearest = positions
-        .filter((p) => layers.has('dots') || p.members[0].registration.flags)
-        .map((p) => [
-          p,
-          Math.hypot(...screen(p.xy).map((value, i) => value - [x, y][i])),
-        ])
-        .sort((a, b) => a[1] - b[1])[0];
-      if (nearest?.[1] <= 9) {
-        update({ site: nearest[0].site, addr: null, focus: null });
-        return;
-      }
-    }
-    if (layers.has('pins'))
-      for (const school of schoolSites) {
-        if (Math.hypot(school.site.x - wx, school.site.y - wy) <= scale * 9) {
-          update({ school: school.code });
-          return;
+      let point, nearestDistance = Infinity;
+      for (const position of positions) {
+        if (!layers.has('dots') && !position.members[0].registration.flags) continue;
+        const dx = position.xy[0] - wx, dy = position.xy[1] - wy;
+        const distance = dx * dx + dy * dy;
+        if (distance < nearestDistance) {
+          nearestDistance = distance;
+          point = position;
         }
       }
+      if (point && nearestDistance <= (9 * scale) ** 2) {
+        candidates.push({ name: '門牌 · ' + point.members[0].address,
+          patch: { site: point.site, addr: null, focus: null } });
+      }
+    }
+    if (source && layers.has('area') && !candidates.length)
+      for (const { village, cells } of paths(data).values())
+        for (const cell of cells)
+          if (visible(cell) && context.isPointInPath(cell.path, wx, wy, 'evenodd'))
+            candidates.push({ name: village.name + neighborhoodRanges(cell.unit.numbers) + ' 鄰',
+              patch: { site: null, addr: null, focus: village.code + ':' + cell.unit.numbers.join(',') } });
+    if (candidates.length === 1) {
+      update(candidates[0].patch);
+      return;
+    }
+    if (candidates.length) {
+      choices.append(element('span', source ? '請選擇地圖項目' : '請選擇學校或門牌'));
+      for (const { name, patch } of candidates) {
+        const button = element('button', name, { type: 'button' });
+        button.onclick = () => {
+          choices.hidden = true;
+          update(patch);
+        };
+        choices.append(button);
+      }
+      choices.hidden = false;
+      choices.querySelector('button').focus({ preventScroll: false });
+      return;
+    }
     context.resetTransform();
-    if (layers.has('area'))
+    if (!source && layers.has('area'))
       for (const { village, outline, cells } of paths(data).values()) {
         if (!context.isPointInPath(outline, wx, wy, 'evenodd')) continue;
         const cell = cells.find(
@@ -750,6 +925,7 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
     update({ site: null, addr: null, focus: null });
   }
   function zoom(delta, transient = false) {
+    automaticFit = false;
     if (transient) beginGesture();
     else {
       clearTimeout(gestureTimer);
@@ -776,7 +952,7 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
       paint();
     }
   }
-  const controls = element('div');
+  const controls = element('div', '', { class: 'map-view-controls', role: 'group', 'aria-label': '地圖縮放' });
   for (const [label, action] of [
     ['放大', () => zoom(1)],
     ['縮小', () => zoom(-1)],
@@ -786,7 +962,7 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
     b.onclick = action;
     controls.append(b);
   }
-  node.append(controls);
+  stage.before(controls);
   canvas.onpointerdown = (event) => {
     canvas.setPointerCapture(event.pointerId);
     beginGesture();
@@ -794,6 +970,7 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
   };
   canvas.onpointermove = (event) => {
     if (!drag) return;
+    automaticFit = false;
     const rect = canvas.getBoundingClientRect(),
       dx =
         ((event.clientX - drag.x) * (drag.bounds[2] - drag.bounds[0])) /
@@ -851,38 +1028,70 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
     )
       return;
     const m = event.data;
+    if (m.type === 'interact') automaticFit = false;
     if (m.type === 'failed') offline();
     if (m.type === 'ready') {
       online = true;
-      canvas.style.pointerEvents = 'none';
-      requestFit();
-    }
-    if (m.type === 'tiles') {
-      clearTimeout(timer);
-      status.textContent = 'TGOS 街道底圖 · TWD97 / TM2 121';
+      sendFit();
     }
     if (
-      m.type === 'bounds' &&
+      (m.type === 'tiles' || (m.type === 'bounds' && synchronized)) &&
       online &&
+      m.id === fitId &&
+      !fitFrame &&
       Array.isArray(m.bounds) &&
       m.bounds.length === 4 &&
       m.bounds.every(Number.isFinite) &&
       m.bounds[2] > m.bounds[0] &&
       m.bounds[1] > m.bounds[3]
     ) {
+      if (m.type === 'tiles' && automaticFit && selectedSchool && fittedExtent &&
+          !params.has('site') && !params.has('focus')) {
+        const wanted = bounds;
+        bounds = m.bounds;
+        const [left, top, right, bottom] = fittedExtent;
+        const clippedScope = schoolScope && (left < bounds[0] || top > bounds[1] ||
+          right > bounds[2] || bottom < bounds[3]);
+        if (clippedScope || !pinFitsViewport()) {
+          // The SDK rounded inward. Request the next wider scale, centred on
+          // the intended district. Manual navigation always cancels this.
+          originalFit ??= [...wanted];
+          if (corrections === 2) {
+            offline();
+            status.textContent = 'TGOS 視窗無法完整顯示學區範圍，已顯示離線圖層。';
+            bounds = originalFit;
+            finishGesture();
+            return;
+          }
+          corrections++;
+          bounds = wanted.map((value, i) => value + (value - wanted[(i + 2) % 4]) / 2);
+          sendFit();
+          return;
+        }
+        bounds = wanted;
+      }
+      if (m.type === 'tiles') {
+        clearTimeout(timer);
+        synchronized = true;
+        frame.style.opacity = '1';
+        canvas.style.pointerEvents = 'none';
+        status.textContent = 'TGOS 街道底圖 · TWD97 / TM2 121';
+      }
       beginGesture();
       bounds = m.bounds;
       previewGesture();
       settleGesture();
     }
-    if (m.type === 'pick' && online) {
+    if (m.type === 'pick' && synchronized && !fitFrame) {
       const [x, y] = screen([m.x, m.y]);
       pick(x, y);
     }
   }
   const restoreView = previousView?.signature === signature;
   if (restoreView) {
+    automaticFit = previousView.automaticFit;
     bounds = previousView.bounds;
+    fittedExtent = previousView.fittedExtent;
     paint();
   } else fitPoints(scopePoints());
   let observedWidth;
@@ -891,8 +1100,8 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
     if (nextWidth === observedWidth) return;
     const firstLayout = observedWidth === undefined;
     observedWidth = nextWidth;
-    if (snapshotBounds) return;
-    if (firstLayout && !restoreView) fitPoints(scopePoints());
+    if ((firstLayout && !restoreView) || (!firstLayout && automaticFit)) fitPoints(scopePoints());
+    else if (snapshotBounds) return;
     else paint();
   });
   resizeObserver.observe(canvas);
@@ -906,6 +1115,7 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
       title: 'TGOS 街道底圖',
       src: new URL('./tgos-frame.html', import.meta.url).href,
     });
+    frame.style.opacity = '0';
     stage.prepend(frame);
     status.textContent = '正在連線至 TGOS…';
     timer = setTimeout(offline, 20000);
@@ -918,6 +1128,7 @@ export function regionMap(data, rows, params, schools, resultFor, update) {
   return {
     node,
     fit: () => fitPoints(scopePoints()),
+    focusSite: () => fitPoints([[selectedPin.campus.site.x, selectedPin.campus.site.y]]),
     dispose() {
       disposed = true;
       resizeObserver.disconnect();

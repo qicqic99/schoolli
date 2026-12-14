@@ -1,6 +1,6 @@
 export function ledgerResult(data, index, row, level) {
-  if (row.regionCode === data.region.code)
-    return data.districts[`${row.villageCode}/${row.neighborhood}`]?.[level];
+  const local = data.districts[`${row.villageCode}/${row.neighborhood}`]?.[level];
+  if (local) return local;
   return index?.schools
     .filter((s) => s.level === level)
     .flatMap((s) => s.rows)
@@ -18,10 +18,16 @@ export function conditionLabel(condition) {
     return condition.gender === 'male' ? '男生' : '女生';
   if (condition.text) return condition.text;
   if (condition.kind === 'otherwise') return '其餘';
-  if (condition.kind === 'range')
-    return `${condition.street} ${condition.from} 至 ${condition.to} 號${condition.parity ? `（${condition.parity === 'odd' ? '單號' : '雙號'}）` : ''}`;
+  if (condition.kind === 'range') {
+    const unit = condition.field === 'lane' ? '巷' : '號';
+    const range = condition.field === 'lane' && condition.from === condition.to
+      ? `${condition.from}${unit}`
+      : `${condition.from} 至 ${condition.to} ${unit}`;
+    const parity = condition.parity ? `（${condition.parity === 'odd' ? '單' : '雙'}${unit}）` : '';
+    return `${condition.street}${condition.lane || ''} ${range}${parity}`;
+  }
   if (condition.kind === 'parity')
-    return `${condition.street || ''}${condition.field === 'lane' ? '巷' : '號'}${condition.parity === 'odd' ? '單號' : '雙號'}`;
+    return `${condition.street || ''}${condition.parity === 'odd' ? '單號' : '雙號'}${condition.field === 'lane' ? '巷' : ''}`;
   if (condition.kind === 'addresses') return condition.addresses.join('、');
   return condition.kind;
 }

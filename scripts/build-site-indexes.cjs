@@ -15,6 +15,7 @@ async function runBuild({
   rulesPaths,
   outputDir,
   allowSynthetic = false,
+  campusReviews = require("../data/school-directory/campus-reviews.json"),
   administrationExtraPath,
   administrationPath = path.join(ROOT, 'data/administration/input.json.gz'),
   countyNotesPath = path.join(ROOT, 'data/administration/county-notes.json'),
@@ -218,6 +219,9 @@ async function runBuild({
     administration,
     rules,
     packages,
+  );
+  assets['school-site-audit.json'] = require('./site-indexes/campuses.cjs').applyCampusReviews(
+    assets['schools.json'], packages, campusReviews, require('../data/school-directory/site-baseline.json'),
   );
   for (const [code, index] of Object.entries(
     require('./site-indexes/districts.cjs').buildSchoolDistricts(

@@ -109,6 +109,7 @@ function validateMirrors(all, regionCode, neighborhoodsByVillage) {
         .filter((number) => matches(s, regionCode, code, number))
         .map((number) => code + '/' + number)).sort(),
       condition: s.condition || null,
+      studentGender: s.studentGender || null,
       necessaryCondition: s.necessaryCondition || null,
       schools: schoolKey(s),
     });
@@ -162,6 +163,9 @@ function validateStatements(rules, all, input) {
       fail('exclude requires neighborhoods scope without an inclusion list');
     if (new Set(s.schools).size !== s.schools.length)
       fail('duplicate school code in set');
+    if (s.studentGender !== undefined &&
+      (!['male', 'female'].includes(s.studentGender) || s.condition?.kind !== 'unknown'))
+      fail('studentGender requires male or female and an unknown condition');
     if (s.necessaryCondition && s.condition?.kind !== 'unknown')
       fail('necessaryCondition is only valid for unknown statements');
     if (
@@ -189,6 +193,9 @@ function validateStatements(rules, all, input) {
         if (c.kind === 'unknown' && !c.text)
           fail('unknown condition requires original description');
         if (['parity', 'range'].includes(c.kind)) {
+          if (c.lane !== undefined && (typeof c.lane !== 'string' ||
+            (c.lane !== '' && !/^\d+(?:之\d+)?巷$/u.test(c.lane.normalize('NFKC'))) || c.field === 'lane'))
+            fail('lane must be an exact lane on a house-number condition');
           if (c.field && !['number', 'lane'].includes(c.field))
             fail('invalid address field');
           if (!necessary && !c.street)

@@ -16,3 +16,4 @@ dist/boundaries/
 dist/administration-exceptions.json
 dist/index.html
 dist/site/
+/dist/school-site-audit.json

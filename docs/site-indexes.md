@@ -8,7 +8,7 @@ npm run build:indexes
 npm run test:indexes
 ```
 
-`build:indexes` 掃描 `dist/regions/` 的八碼 `.json` 檔，讀取相同代碼的 `data/regions/<code>/input.json.gz`，以及 `data/district-rules/*/rules.json`。它不重建、不寫入區域資料包；新增區域包後重跑，即更新全站清單與索引。所有一般建置與 `npm test`／`test:indexes` 都離線，只需要 Git 中的正規化快照。原始下載檔只供明確執行的擷取驗證使用。
+`build:indexes` 掃描 `dist/regions/` 的八碼 `.json` 檔，讀取相同代碼的 `data/regions/<code>/input.json.gz`，以及 `data/district-rules/*/rules.json`。啟用官方鄰界的縣市另核對獨立快照、里界版本及資料包的 sources.neighborhoods，詳見[區域建置契約](region-builder.md#官方鄰界快照與核對)。它不重建、不寫入區域資料包；新增區域包後重跑，即更新全站清單與索引。所有一般建置與 `npm test`／`test:indexes` 都離線，只需要 Git 中的正規化快照。原始下載檔只供明確執行的擷取驗證使用。
 
 CLI 可指定 `--regions-dir`、`--inputs-dir`、`--rules-dir`、`--output-dir`。正式 CLI 沒有放行合成代碼的選項。成功時 stdout 為固定鍵序的 JSON 報告，含每項資產的路徑、SHA-256、原始 bytes、gzip level 9 bytes 與效能預算。失敗回傳非零狀態並定位資料；來源與判讀驗證全部成功後才開始寫入。它不提供整組檔案的跨檔案交易，發布者應在完整建置成功後發布整個目錄。
 
@@ -62,7 +62,7 @@ npm run test:administration:raw
 
 ## 預算與目前範圍
 
-每個資料包 gzip level 9 預算為 1,000,000,000 bytes。總覽資產報告只量測收錄清單與縣市／鄉鎮界線，不包含網站 HTML／JS／CSS，`fullPageVerified` 固定 false。完整首頁 500,000 bytes 預算、請求數與載入時機由 `npm run test:site`／`npm run test:yunlin` 從瀏覽器請求紀錄驗證；目前為 333,094 bytes。
+每個資料包 gzip level 9 預算為 1,000,000,000 bytes。總覽資產報告只量測收錄清單與縣市／鄉鎮界線，不包含網站 HTML／JS／CSS，`fullPageVerified` 固定 false。完整首頁 500,000 bytes 預算、請求數與載入時機由 `npm run test:site`／`npm run test:yunlin` 從瀏覽器請求紀錄驗證；2026-12-14 納入臺北官方鄰界後，建置器列計所有首頁資產 gzip 為 360,323 bytes。
 
 地址索引的全國推估固定取戶政司 113 年路名資料：全國 35,224 筆、雲林 1,981 筆，原檔 SHA `508a4b45608cc6adb85d0d104aa06b0326fefdd1ce80595558eec9f0b33397a2`；來源與衍生筆數在 `data/road-counts/`。擷取命令可重現筆數。雲林未收錄滿全部行政區時，報告為 `requires-full-yunlin`、估算值為 null；第 04 票收錄滿全縣後自動用實際雲林地址索引 gzip bytes × 35,224 ÷ 1,981 檢查 1 MB 上限。
 
@@ -72,7 +72,7 @@ TGOS 線上圖磚與真實套疊仍待既定實機查驗，本票的離線建置
 
 ## 區域畫面的學校顯示資料
 
-公告摘要另外附 `schools`，取自同次建置的學校登錄，僅包含該公告各學級引用的學校。區域畫面據此呈現學校清單與校址圖層；縣市學校分頁也使用同一摘要，首次開啟分頁才下載、載入後才顯示學校數。區域清單只列摘要引用且本區有學區里鄰或校址的學校，不擴充到僅在名錄中出現的私校。仍不在進入區域時下載全國搜尋索引；完整 `schools.json`、`villages.json`、`addresses.json` 保持首次搜尋焦點／搜尋才載入，學校深連結從公告摘要 schools 按代碼取得資料，不預載全國登錄。選定學校後才讀其所在縣市的學區索引，跨區列不觸發其他區域包下載。此欄為衍生顯示資料，不改區域包或公告判讀。
+公告摘要另外附 `schools`，取自同次建置的學校登錄，僅包含該公告各學級引用的學校。區域畫面據此呈現學校清單與校址圖層；縣市學校分頁也使用同一摘要，首次開啟分頁才下載、載入後才顯示學校數。區域清單只列摘要引用且本區有學區里鄰或校址的學校，不擴充到僅在名錄中出現的私校。仍不在進入區域時下載全國搜尋索引；完整 `schools.json`、`villages.json`、`addresses.json` 保持首次搜尋焦點／搜尋才載入，學校深連結從公告摘要 schools 按代碼取得資料，不預載全國登錄。選定學校後才讀其所在縣市的學區索引，跨區選校依明細中的區碼載入選定範圍的資料包，詳見[跨區學區顯示範圍](site-shell.md#跨區學區顯示範圍)。此欄為衍生顯示資料，不改區域包或公告判讀。
 
 ## 全縣校址與排除門牌契約
 
@@ -87,3 +87,25 @@ TGOS 線上圖磚與真實套疊仍待既定實機查驗，本票的離線建置
 ## 總覽說明卡統計（08）
 
 已收錄 `coverage.regions[]` 增加 `statistics`：`villages`（村里數）、`neighborhoods`（登記里鄰數）、`records`（有效收錄來源門牌筆數，保留完全重複來源列的筆數，不含來源排除）、`primarySchools` 與 `juniorSchools`（各學級主要學區判讀引用的學校代碼去重數，含分支候選與跨區學校）。全部由同次已驗證資料包衍生，不寫入或改動資料包。總覽說明卡連同既有公告學年度／日期、門牌日期與里界版本讀取此清單，不另下載區域包或學校索引。
+
+### 校區、來源與離線檢核
+
+`npm run build:indexes` 會對實際載入的區域包驗證校址，產生 `dist/school-site-audit.json`。各校的 `campuses` 同時刊在 schools.json 與引用該校的公告摘要。主校鍵為「學校代碼／學級／main」，分校使用同一校級與固定校區 id，名稱另存 name。跨文件連結沿用既有校級。舊資料或未收錄區域若無 campuses，從 school.site、siteStatus 與 address 讀取本校；branchNames 僅供列名，沒有獨立點。school.site 與 siteStatus 永遠代表本校。校址與學區公告完整性分別判定。
+
+| 校區欄位 | 讀法 |
+| --- | --- |
+| site、siteStatus | 原有門牌點結構與 resolved／unmatched／uncollected；無點用 null，分校不得沿用本校點。 |
+| pointType、address | 本版 address 表示門牌點，無點用 null。地址保留名錄或查證原文，分校資料未載時為 null。 |
+| reviewStatus | verified 校址已核對、address 門牌定位、pending 位置待確認、unmatched 校址未對應、uncollected 區域尚未收錄。舊版 resolved 預設 address，unmatched 有相衝候選時為 pending。 |
+| reason、sources、evidence | 理由字串、名錄 directory／門牌 addresses／官方村里界 villages 的日期、網址及 SHA、逐項覆核證據陣列（url、date、quote）。缺省證據為空陣列。 |
+| containingVillages | 點位落入已載入完整官方村里幾何的所有 code、name、regionCode、regionName。空陣列表示在本次涵蓋範圍未找到或沒有點位。登記村里另讀 site.villageCode、registrations。 |
+
+報告 rows 逐校區列出校級、校區與來源，counts 分列公告校級、僅名錄校級及分校。boundaryScope 列出實際檢查的區域。使用正規化輸入內的完整 Polygon／MultiPolygon 及洞；全國概覽的簡化界線不用於判定。changes 比對 01 前的 229 筆穩定校級，分列新增、移動、失去及取得定位，pending 列出當次待確認或未對應項目。只建部分區域時依該次收錄範圍比對。線上核對另見[官方 SCHOOL 圖層抽查](school-tiles.md)。
+
+覆核資料存於 `data/school-directory/campus-reviews.json`。先執行 `node scripts/campus-review-template.cjs 094736 primary hukou` 取得該版範本，其他校區 id 可從報告 rows 查閱。填入校方地址原文、理由、證據網址、原文與查核日期。expected 鎖定名錄原地址及三項來源 SHA，matchedAddressKeys 保留原始門牌匹配結果；addressKeys 填入已覆核門牌的完整鍵集合（主校與分校各自獨立）。確認點位用 verified，有爭議而保留原點或暫隱用 pending，無可對應門牌用 unmatched。新增定位須以 verified 並指向同一位置的實際門牌鍵。建置遇來源、預期匹配、鍵、校級或校區不符即失敗，重新查證後才更新對照。名錄上的序號、顯示順序或地圖像素不可作識別碼。
+
+合成範例 `require('./test/fixtures/campus-review.cjs').campusFixture()` 提供建置輸入及兩筆覆核紀錄；`reviewedSchoolFixture()` 回傳同校三校區的登錄輸出，可直接供學校卡、圖釘與鍵盤互動測試使用。東分校有獨立門牌，西分校保留未定位。
+
+報告 addressRows 提供命中或相衝候選的原始門牌欄位、來源列號與完整鍵。registrationDistances 逐一登記村里列出界外距離（公尺）；在界內記 0，未定位用空陣列。以 EPSG:3826 計算到完整官方界線線段的最短距離並四捨五入至公分，實際定位精度仍依來源。
+
+若名錄／校方地址的字形與已核准登記原文不同，另填 matchedAddress（實際門牌街路地名及號碼），理由與證據須解釋其對應。匯入器比對 regionCode、有效日曆日期、門牌文字與同位置的全部同文登記鍵；座標相同而登記鍵變動時，差異類別為 registration-change。

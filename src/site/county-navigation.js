@@ -1,3 +1,4 @@
+import { campusStatus, schoolCampuses } from './campuses.js';
 import { element } from './controls.js';
 import { coverageLabels } from './query-state.js';
 import { backLink, filterList, uniqueSchools, navigationIcon, navigationRow, navigationGroup } from './navigation-list.js';
@@ -45,22 +46,33 @@ export function countyNavigation({ coverage, county, params, update, summaries, 
     for (const townCode of new Set(sorted.map(s => s.regionCode))) {
       const group = navigationGroup(sorted.find(s => s.regionCode === townCode).regionName, []);
       for (const school of sorted.filter(s => s.regionCode === townCode)) {
-        const row = navigationRow({ label: school.shortName, detail: `${school.level === 'primary' ? '國小' : '國中'} · ${[school.completeness.label, ...school.completeness.reasons].join('；')}`, action: openSchool });
+        const { label, reasons } = school.completeness;
+        const scope = ['完整', '不完整'].includes(label) ? '公告範圍' + label : label;
+        const detail = `${school.level === 'primary' ? '國小' : '國中'} · ${scope}${reasons.length ? '：' + reasons.join('；') : ''}`;
+        const row = navigationRow({ label: school.shortName, detail, action: openSchool });
         const button = row.querySelector('button');
+        const status = element('p', '', { role: 'status', tabindex: '-1' });
+        let hasSchoolCard = false;
         async function openSchool() {
-          button.disabled = true;
-          const status = element('p', '學校資料載入中…', { role: 'status' }); row.append(status);
+          if (button.hasAttribute('aria-disabled')) return;
+          if (hasSchoolCard) { status.focus(); return; }
+          button.setAttribute('aria-disabled', 'true');
+          status.setAttribute('role', 'status');
+          status.textContent = '學校資料載入中…';
+          row.append(status);
           try {
             const destination = await schoolDestination(school, coverage, json);
             if (!current()) return;
             if (destination) location.hash = destination;
             else {
+              hasSchoolCard = true;
               status.textContent = '目前沒有已收錄的學區里鄰';
-              row.append(element('p', school.address), element('p', school.siteStatus.label), backLink(county.name + '總覽', '#/?county=' + county.code));
+              const [campus] = schoolCampuses(school);
+              row.append(element('p', campus.address), element('p', campusStatus(campus, school)), backLink(county.name + '總覽', '#/?county=' + county.code));
               row.setAttribute('role', 'region'); row.setAttribute('aria-label', '學校卡');
             }
           } catch (error) { if (current()) { status.setAttribute('role', 'alert'); status.textContent = error.message; } }
-          finally { button.disabled = false; }
+          finally { button.removeAttribute('aria-disabled'); }
         }
         row.onmouseenter = () => highlight(school.regionCode); row.onmouseleave = () => highlight(null);
         row.addEventListener('focusin', () => highlight(school.regionCode)); row.addEventListener('focusout', () => highlight(null));
