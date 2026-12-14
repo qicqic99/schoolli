@@ -80,7 +80,7 @@ TGOS 線上圖磚與真實套疊仍待既定實機查驗，本票的離線建置
 
 區域 `config.schoolAddressMappings[]` 逐校級明列 `schoolCode`、`level`、`directoryAddress`、`address`（對應的完整門牌）、`reason`、`expectedCount`（匹配門牌鍵數），可另附追溯 `sourceRows`。來源名錄原文、區域、預期鍵數不符，重複或未使用對照，都停止；不做通用刪除「路／村」的模糊配對。51筆經核對異寫保留在各區設定中。建置報告 `schoolSites` 列出已解析／區域未收錄筆數、實際採用的地址對照，以及每所未對應學校的地址與原因／候選。
 
-地址索引的 `entries[].records` 只計有效收錄來源筆數。存在排除紀錄的路段另有 `excludedRecords`，即使收錄筆數為0也保留搜尋路由。`addresses.json.excludedAddresses[]` 含區域／縣市代碼、完整原欄位、來源SHA／列號、正規化門牌、原因及筆數，供第09票顯示「來源鄰別為0，未收錄」。全國換算預算包含這些揭露資料，不把被排除地址算成可查學區的有效門牌。
+地址索引的 `entries[].records` 只計有效收錄來源筆數。街路與地名都空白的門牌，有具名巷的以巷名列為 locality；完全沒有名稱的不進名稱索引，改在 `addresses.json.unnamed [{ regionCode, countyCode, records }]` 計數，仍可從所屬村里與鄰查到。`coverage.json` 的公告若帶 `academicYearUnlabelled: true`，表示來源沒有標示學年度。存在排除紀錄的路段另有 `excludedRecords`，即使收錄筆數為0也保留搜尋路由。`addresses.json.excludedAddresses[]` 含區域／縣市代碼、完整原欄位、來源SHA／列號、正規化門牌、原因及筆數，供第09票顯示「來源鄰別為0，未收錄」。全國換算預算包含這些揭露資料，不把被排除地址算成可查學區的有效門牌。
 
 全縣20區已收錄；雲林國中完整，東和國中僅因未對應地名而不完整。資料包gzip上限1GB，地址索引gzip 16,867 bytes、按35,224／1,981換算約299,911 bytes；全縣來源／收錄／排除門牌分別288,548／288,547／1。前文斗六地址筆數仍是本版斗六子集統計。
 

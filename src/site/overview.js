@@ -2,6 +2,7 @@ import { countyNavigation } from './county-navigation.js';
 import { coverageLabels as labels } from './query-state.js';
 import { element, overviewControls, labelTableColumns } from './controls.js';
 import { overviewMap } from './overview-map.js';
+import { academicYearLabel } from './versions.js';
 function badge(status) { return element('span', labels[status], { class: 'coverage-badge ' + status }); }
 function years(regions) { return [...new Set(regions.flatMap(r => (r.announcements || []).map(a => a.academicYear)))].sort((a, b) => a - b).join('、'); }
 /** Render coverage without fetching region packages. Selection callbacks update URL history. */
@@ -91,7 +92,7 @@ export function overview({ coverage, params, update, countyBoundaries, regionBou
         const s = town.statistics;
         card.append(element('p', `${s.villages} 村里 · ${s.neighborhoods} 登記里鄰 · 收錄門牌 ${s.records.toLocaleString('en-US')} 筆`),
           element('p', `學區涉及 ${s.primarySchools} 所國小、${s.juniorSchools} 所國中`));
-        for (const a of town.announcements) card.append(element('p', `${a.academicYear} 學年度 · 學區公告 ${a.date}`));
+        for (const a of town.announcements) card.append(element('p', `${academicYearLabel(a)} · 學區公告 ${a.date}`));
         card.append(element('p', `門牌資料 ${town.addressDate}`), element('p', `官方村里界 ${town.villageVersion}`),
           element('a', '進入' + town.name, { href: '#/r/' + town.code, class: 'enter-region' }));
       } else card.append(element('p', county.reasons.join('；') || '本區域資料尚未收錄'));

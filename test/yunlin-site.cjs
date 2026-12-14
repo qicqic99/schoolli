@@ -38,7 +38,7 @@ test('real Yunlin overview shows all county statuses and known gaps within the f
   assert.match(await table.getByRole('row').filter({ hasText: '嘉義市' }).innerText(), /已收錄.*2/s);
   assert.match(await table.getByRole('row').filter({ hasText: '新竹市' }).innerText(), /已收錄.*3/s);
   assert.match(await table.getByRole('row').filter({ hasText: '臺北市' }).innerText(), /已收錄.*12/s);
-  assert.equal(await table.locator('tbody tr').filter({ hasText: '尚未收錄' }).count(), 18);
+  assert.equal(await table.locator('tbody tr').filter({ hasText: '尚未收錄' }).count(), 6);
   for (const [name, reason] of [['基隆市', '門牌資料未公開'], ['宜蘭縣', '門牌資料未公開'], ['連江縣', '門牌資料未公開'], ['連江縣', '查無學區公告'], ['澎湖縣', 'TM2 119'], ['金門縣', '學區公告不以鄰劃分'], ['金門縣', 'TM2 119'], ['苗栗縣', '線上查詢']])
     assert.ok((await table.getByRole('row').filter({ hasText: name }).innerText()).includes(reason), name);
   await page.evaluate(() => document.fonts.ready);

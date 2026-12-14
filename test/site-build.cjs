@@ -5,10 +5,11 @@ const path = require('node:path');
 const os = require('node:os');
 const { spawnSync } = require('node:child_process');
 
-test('one public CLI builds the HTTP site, indexes, all configured regions and unchanged legacy HTML', { timeout: 180000 }, () => {
+// A nationwide build of 315 regions takes about 22 minutes on the reference machine.
+test('one public CLI builds the HTTP site, indexes, all configured regions and unchanged legacy HTML', { timeout: 3600000 }, () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'school-site-build-'));
   try {
-    const result = spawnSync(process.execPath, ['scripts/build-site.cjs', '--output-dir', dir], { encoding: 'utf8', timeout: 170000 });
+    const result = spawnSync(process.execPath, ['scripts/build-site.cjs', '--output-dir', dir], { encoding: 'utf8', timeout: 3540000, maxBuffer: 64 * 1024 * 1024 });
     assert.equal(result.status, 0, result.stderr);
     for (const file of ['index.html', 'site/app.js', 'coverage.json', 'schools.json', 'boundaries/counties.json', 'boundaries/regions.json', 'regions/10009010.json', 'announcements/yunlin-115-20260119.json'])
       assert.ok(fs.existsSync(path.join(dir, file)), file);

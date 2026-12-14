@@ -48,6 +48,18 @@ export async function searchResults(value, coverage, [registry, villages, addres
       uncollected(notice, county);
       root.append(notice);
     }
+  } else if (scoped.limited && !query) {
+    // The search named only a collected county or district: lead the reader to it.
+    for (const countyCode of new Set(scoped.regions.map(r => r.countyCode))) {
+      const county = coverage.counties.find(c => c.code === countyCode);
+      const collected = scoped.regions.filter(r => r.countyCode === countyCode && r.package);
+      const notice = element('aside');
+      notice.append(element('h3', county.name), element('p', `已收錄 ${county.collectedCount} / ${county.regionCount} 個行政區`));
+      if (scoped.regions.length < coverage.regions.filter(r => r.countyCode === countyCode).length)
+        for (const region of collected) notice.append(element('a', '進入' + region.name, { href: '#/r/' + region.code }));
+      notice.append(countyLink(county));
+      root.append(notice);
+    }
   }
   const schoolTerm = schoolName(query);
   const campusTerm = schoolTerm.replace(/[()·]/g, '');

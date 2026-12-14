@@ -896,3 +896,19 @@ test('僑和 address match rejects the unique wrong village and binds reviewed a
     mapping[key] = original;
   }
 });
+
+test('address index files a lane-only record under its lane and reports records without any name', () => {
+  const { buildAddressSearch } = require('../scripts/site-indexes/addresses.cjs');
+  const row = fields => ({ street: '', locality: '', lane: '', alley: '', number: '', ...fields });
+  const index = buildAddressSearch([{
+    data: { region: { code: '99000010', countyCode: '99000' } },
+    input: { addresses: [
+      row({ street: '中山路', number: '1號' }),
+      row({ lane: '崙尾巷', number: '臨133之29號' }),
+      row({ number: '63號' }),
+      row({}),
+    ] },
+  }]);
+  assert.deepEqual(index.entries.map(e => [e.kind, e.name, e.records]), [['locality', '崙尾巷', 1], ['street', '中山路', 1]]);
+  assert.deepEqual(index.unnamed, [{ regionCode: '99000010', countyCode: '99000', records: 2 }]);
+});

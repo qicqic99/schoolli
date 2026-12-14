@@ -30,7 +30,7 @@ export function downloadCSV(data, summaries, rows, index, filename) {
       row.regionCode,
       summaries
         .map(
-          ({ announcement: a }) => `${a.id} ${a.academicYear}學年度 ${a.date}`,
+          ({ announcement: a }) => `${a.id} ${a.academicYearUnlabelled ? '未標示學年度' : a.academicYear + '學年度'} ${a.date}`,
         )
         .join('｜'),
       row.villageName,

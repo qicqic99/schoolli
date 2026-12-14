@@ -11,6 +11,42 @@ npm run test:rules
 
 ## 來源與轉寫
 
+### 2026-12-14 收錄的十二個縣市
+
+每個縣市一個規則目錄與一支擷取器。擷取器帶 `--check` 會核對原始檔雜湊、公告文字與已產生的規則；不帶則重寫 `data/district-rules/<目錄>/`。原始檔在 `~/.cache/taiwan-school-district-map/raw/`，各檔的網址、日期與 SHA-256 記在規則檔的 `announcement` 與 `attachments`。逐縣市的判讀依據與來源差異見 `.scratch/<縣市>-ingest/delivery.md`。
+
+| 縣市 | 規則目錄 | 擷取器 | 公告來源 |
+| --- | --- | --- | --- |
+| 新北市 | `new-taipei-city-115` | `extract-new-taipei-rules.py` | 國小、國中一覽表 PDF，另以開放資料 CSV 交叉核對 |
+| 桃園市 | `taoyuan-city-115` | `extract-taoyuan-rules.py`（需 PyMuPDF） | 13 區各一份 PDF |
+| 臺中市 | `taichung-city-115` | `extract-taichung-rules.py` | 國小、國中公告 PDF，另保存教育局查詢頁原文 |
+| 臺南市 | `tainan-city-115` | `extract-tainan-rules.py` | 國小、國中一覽表 PDF，府東戶政頁轉載作核對 |
+| 高雄市 | `kaohsiung-city-115` | `extract-kaohsiung-rules.py`、`extract-kaohsiung-crosswalk.py` | 國小、國中公告 PDF，另有 7 月里鄰改編對照 |
+| 新竹縣 | `hsinchu-county-115` | `extract-hsinchu-county-rules.py` | 115 學年度劃分表 PDF |
+| 彰化縣 | `changhua-current` | `extract-changhua-rules.py` | 教育處現行國小、國中學區表 PDF，未標示學年度 |
+| 南投縣 | `nantou-115` | `extract-nantou-rules.py` | 開放資料 38292 的國小、國中 PDF 與附件 |
+| 嘉義縣 | `chiayi-county-115` | `extract-chiayi-county-rules.py`（需 PyMuPDF） | 教育處國小、國中 PDF |
+| 屏東縣 | `pingtung-115` | `extract-pingtung-rules.py` | 教育處 115 學年度公告的國小、國中附件 |
+| 花蓮縣 | `hualien-115` | `extract-hualien-rules.py` | 縣府公報府函附件 |
+| 臺東縣 | `taitung-115` | `extract-taitung-rules.py` | 教育處國小、國中 PDF |
+
+桃園市與嘉義縣的擷取器用 PyMuPDF 讀表格，系統 Python 沒有這個套件。在隔離環境執行：
+
+```sh
+uv venv .build/pdf-env --python /usr/bin/python3
+uv pip install --python .build/pdf-env/bin/python pymupdf==1.28.2
+.build/pdf-env/bin/python -I scripts/extract-taoyuan-rules.py --check
+.build/pdf-env/bin/python -I scripts/extract-chiayi-county-rules.py --check
+```
+
+這一輪確立的三個轉寫原則：
+
+- **個人資格條款不進判讀分支。** 兄姊已在學、里辦公處證明、名額限制、額滿順位這類條款，不改變門牌的基本學區，保留公告原文作為學校附註。新北市最初把光復、光興、中信、昌平國小的兄姊隨讀條款轉成整個行政區的待核對分支，使 79 萬筆國小門牌沒有確定答案，後來改為附註。
+- **基本學校本身無法判定才待核對。** 路側與地物、兩份官方來源不一致、公告漏列、多校重列同一範圍、依身分證尾數分發，屬於這一類，結果保留所有候選學校。
+- **公告沒有標示學年度時不代為標示。** 彰化縣的 `announcement.academicYear` 填 115 供排序與過期判斷，另加 `academicYearUnlabelled: true`，畫面與 CSV 顯示「現行公告（未標示學年度）」。
+
+教育部名錄沒有高級中等學校附設國小部。臺南市沙崙高中國小部與臺中市中科實中國小部因此沒有校代碼，相關範圍保留公告原文與待核對，不借用國中部代碼。嘉義縣兩所已停辦的學校另存於規則檔的 `retiredRows`。臺中市與嘉義縣的 `complete` 因此為 false。
+
 ### 嘉義市 115 學年度
 
 公告與核對用 CSV 的網址、日期、SHA-256 記在 `data/district-rules/chiayi-city-115/rules.json` 的 `announcement` 與 `attachments`。原始檔分別放在 `~/.cache/taiwan-school-district-map/raw/chiayi-rules115/announcement.pdf` 及同目錄的 `districts.csv`。以 `python3 -I scripts/extract-chiayi-rules.py --check` 核對檔案、兩份公告的逐校文字與轉寫結果。原始檔查核需要 `pdftotext`。一般建置僅使用已產生的資料。

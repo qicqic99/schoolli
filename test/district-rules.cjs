@@ -778,7 +778,8 @@ test('the region CLI accepts a rules file and publishes the same deterministic b
 });
 test('the legacy HTML embeds the same sourced decisions instead of school-specific rule code', () => {
   const { spawnSync } = require('node:child_process');
-  const built = spawnSync('npm', ['run', 'build'], { encoding: 'utf8' });
+  // Only the legacy single file is under test; the nationwide site build takes over twenty minutes.
+  const built = spawnSync('npm', ['run', 'build:legacy'], { encoding: 'utf8' });
   assert.equal(built.status, 0, built.stderr);
   const html = fs.readFileSync('dist/Douliu-TGOS-Map.html', 'utf8');
   const match =

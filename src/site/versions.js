@@ -10,13 +10,18 @@ export function versions(data, summaries, showExpiration = true) {
     node.append(
       element(
         'p',
-        `${a.academicYear} 學年度 · 學區公告 ${a.date} · 門牌資料 ${data.sources.addresses.date}`,
+        `${academicYearLabel(a)} · 學區公告 ${a.date} · 門牌資料 ${data.sources.addresses.date}`,
       ),
     );
     if (showExpiration && a.academicYear < year)
       node.append(element('p', '公告學年度已過期，請向主管機關確認最新公告'));
   }
   return node;
+}
+
+// Some counties publish their tables without naming an academic year.
+export function academicYearLabel(announcement) {
+  return announcement.academicYearUnlabelled ? '現行公告（未標示學年度）' : `${announcement.academicYear} 學年度`;
 }
 
 export function academicYearAt(date) {

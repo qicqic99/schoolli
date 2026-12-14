@@ -133,7 +133,7 @@ async function runBuild({
           const a = rules.find(
             (r) => r.announcement.id === ref.announcementId,
           ).announcement;
-          return { id: a.id, academicYear: a.academicYear, date: a.date };
+          return { id: a.id, academicYear: a.academicYear, date: a.date, ...(a.academicYearUnlabelled ? { academicYearUnlabelled: true } : {}) };
         }),
         addressDate: p.sources.addresses.date,
         villageVersion: p.sources.villages.version,
@@ -308,8 +308,10 @@ async function main() {
   });
   process.stdout.write(serialize(report));
 }
-if (require.main === module)
+if (require.main === module) {
+  require('./heap.cjs').ensureHeap(24000);
   main().catch((error) => {
     console.error(error.message);
     process.exitCode = 1;
   });
+}

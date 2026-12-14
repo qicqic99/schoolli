@@ -1432,9 +1432,14 @@ test('national search accepts full school names and normalized address input wit
   await page.getByRole('link', { name: /雲林縣斗六市.*保竹70號/ }).waitFor();
   assert.match(await page.locator('.national-results').innerText(), /第 \d+ 鄰/);
   assert.equal(requests.filter(url => /\/regions\//.test(url)).length, 1);
-  await page.goto(origin + '/#/search?q=台南市');
+  await page.goto(origin + '/#/search?q=宜蘭縣');
   await page.getByText('尚未收錄', { exact: true }).first().waitFor();
+  assert.equal(await page.getByRole('link', { name: '宜蘭縣總覽', exact: true }).getAttribute('href'), '#/?county=10002');
+  await page.goto(origin + '/#/search?q=台南市');
+  await page.getByText('已收錄 37 / 37 個行政區', { exact: true }).waitFor();
   assert.equal(await page.getByRole('link', { name: '臺南市總覽', exact: true }).getAttribute('href'), '#/?county=67000');
+  await page.goto(origin + '/#/search?q=台南市新營區');
+  assert.equal(await page.getByRole('link', { name: '進入新營區', exact: true }).getAttribute('href'), '#/r/67000010');
 });
 
 test('national search rejects malformed address indexes and retries a corrected response', async t => {
@@ -1490,7 +1495,7 @@ test('source exclusions remain visible in prefix searches and do not hide valid 
   const second = await open(t, '#/search?q=保竹70號', async (route, url) => {
     if (url.pathname === '/addresses.json') {
       const data = JSON.parse(fs.readFileSync('dist/addresses.json'));
-      data.excludedAddresses.push({ ...data.excludedAddresses[0], regionCode: '10009010', address: '保竹70號' });
+      data.excludedAddresses.push({ ...data.excludedAddresses.find(e => e.regionCode === '10009070'), regionCode: '10009010', address: '保竹70號' });
       await route.fulfill({ json: data }); return true;
     }
   });
@@ -1502,20 +1507,20 @@ test('overview county table reports snapshot totals, gaps and filters without ad
   const { page } = await open(t);
   const table = page.getByRole('table', { name: '各縣市收錄狀態' });
   await table.waitFor();
-  assert.match(await page.locator('main').innerText(), /22 縣市.*368 鄉鎮市區.*已收錄 37 鄉鎮市區/);
+  assert.match(await page.locator('main').innerText(), /22 縣市.*368 鄉鎮市區.*已收錄 315 鄉鎮市區/);
   assert.equal(await table.locator('tbody tr').count(), 22);
   assert.match(await table.getByRole('row').filter({ hasText: '金門縣' }).innerText(), /TM2 119.*學區公告不以鄰劃分/s);
   assert.match(await table.getByRole('row').filter({ hasText: '雲林縣' }).innerText(), /已收錄.*115/s);
   const visits = await page.evaluate(() => history.length);
   await page.getByLabel('收錄狀態', { exact: true }).selectOption('collected');
   await page.waitForURL(/status=collected/);
-  assert.equal(await table.locator('tbody tr').count(), 4);
+  assert.equal(await table.locator('tbody tr').count(), 16);
   await page.getByLabel('排序', { exact: true }).selectOption('name');
   await page.waitForURL(/sort=name/);
   assert.equal(await page.evaluate(() => history.length), visits);
   await page.reload();
   await table.waitFor();
-  assert.equal(await table.locator('tbody tr').count(), 4);
+  assert.equal(await table.locator('tbody tr').count(), 16);
 });
 
 test('overview table opens county and map opens town card, restores history and enters the selected region', async t => {
@@ -1620,11 +1625,11 @@ test('overview column sorting is reversible, shareable and preserves keyboard fo
   assert.equal(await sort.evaluate(el => el === document.activeElement), true);
   await page.keyboard.press('Enter');
   await page.waitForURL(/sort=-year/);
-  assert.match(await table.locator('tbody tr').first().innerText(), /雲林縣/);
+  assert.match(await table.locator('tbody tr').first().innerText(), /新竹縣/);
   assert.equal(await table.getByRole('columnheader', { name: '依公告學年度排序' }).getAttribute('aria-sort'), 'descending');
   assert.equal(await page.evaluate(() => history.length), count);
   await page.reload(); await table.waitFor();
-  assert.match(await table.locator('tbody tr').first().innerText(), /雲林縣/);
+  assert.match(await table.locator('tbody tr').first().innerText(), /新竹縣/);
   await page.getByLabel('收錄狀態', { exact: true }).focus();
   await page.getByLabel('收錄狀態', { exact: true }).selectOption('partial');
   await page.getByText('沒有符合收錄狀態的縣市', { exact: true }).waitFor();

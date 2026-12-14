@@ -8,6 +8,7 @@ const { runBuild: buildIndexes } = require('./build-site-indexes.cjs');
 const { regionCatalog } = require('./region-builder/catalog.cjs');
 const { buildSiteFonts } = require('./site-fonts.cjs');
 const root = path.resolve(__dirname, '..');
+const BUILD_HEAP_MB = 24000;
 
 async function main() {
   const { values } = parseArgs({ options: { 'output-dir': { type: 'string', default: 'dist' } } });
@@ -47,4 +48,5 @@ async function main() {
     console.log(JSON.stringify({ regions: regions.length, overviewAssets, overviewGzipBytes, fonts }, null, 2));
   } finally { fs.rmSync(stage, { recursive: true, force: true }); }
 }
+require('./heap.cjs').ensureHeap(BUILD_HEAP_MB);
 main().catch(error => { console.error(error.message); process.exitCode = 1; });
