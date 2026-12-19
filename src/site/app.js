@@ -43,8 +43,7 @@ function searchForm({ value = '', mode = 'national' } = {}) {
   form.onsubmit = event => { event.preventDefault(); submit(); };
   return form;
 }
-async function renderPage(sequence, selectingSchool) {
-  const current = () => sequence === navigation;
+async function renderPage(current, replaceRoute, selectingSchool) {
   const json = (file, version) => loadJson(file, version, current);
   const { path: pathname, params } = readRoute();
   document.body.classList.toggle('is-overview', pathname === '/');
@@ -69,8 +68,8 @@ async function renderPage(sequence, selectingSchool) {
     if (!current()) return;
     const region = coverage.regions.find(region => region.code === pathname.slice(3));
     if (!region) {
-      history.replaceState(null, '', '#/');
-      await renderPage(sequence);
+      replaceRoute('#/', null);
+      await renderPage(current, replaceRoute);
       if (current()) app.prepend(element('p', '連結中的項目在目前資料版本找不到', { role: 'status' }));
       return;
     }
@@ -141,7 +140,7 @@ async function renderPage(sequence, selectingSchool) {
     const campusMissing = params.has('campus') && (!selectedSchool || (params.get('campus') !== 'main' && !selectedSchool.campuses?.some(campus => campus.id === params.get('campus'))));
     if (campusMissing) params.delete('campus');
     if (invalid) for (const key of [...params.keys()]) params.delete(key);
-    history.replaceState(history.state, '', routeURL({ path: pathname, params }));
+    replaceRoute(routeURL({ path: pathname, params }));
     app.replaceChildren();
     if (invalid) app.append(element('p', '連結中的項目在目前資料版本找不到', { role: 'status' }));
     if (campusMissing && !invalid) app.append(element('p', '連結中的分校在目前資料版本找不到', { role: 'status' }));
@@ -200,7 +199,7 @@ async function renderPage(sequence, selectingSchool) {
       (params.has('status') && !['all', 'collected', 'partial', 'uncollected'].includes(params.get('status'))) ||
       (params.has('sort') && !['code', 'name', 'status', 'year', 'count', 'reasons', '-name', '-status', '-year', '-count', '-reasons'].includes(params.get('sort')));
     if (invalid) for (const key of [...params.keys()]) params.delete(key);
-    history.replaceState(history.state, '', routeURL({ path: '/', params }));
+    replaceRoute(routeURL({ path: '/', params }));
     const selectedCounty = params.get('county');
     let summaries = countySummaries.get(selectedCounty) || [];
     if (params.get('list') === 'schools' && !countySummaries.has(selectedCounty)) {
@@ -252,18 +251,25 @@ let navigation = 0, disposeRegion;
 async function render(focus = null, selectingSchool = false) {
   disposeRegion?.(); disposeRegion = null;
   const sequence = ++navigation;
+  let hash = location.hash;
+  // The URL changes before the browser dispatches hashchange.
+  const current = () => sequence === navigation && hash === location.hash;
+  function replaceRoute(url, state = history.state) {
+    history.replaceState(state, '', url);
+    hash = location.hash;
+  }
   try {
-    await renderPage(sequence, selectingSchool);
-    if (sequence === navigation && focus?.addressAnswer) {
+    await renderPage(current, replaceRoute, selectingSchool);
+    if (current() && focus?.addressAnswer) {
       const answer = app.querySelector('.address-answer');
       const heading = answer?.querySelector('.doorplate, h3') || answer;
       if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
-    } else if (sequence === navigation && focus?.ledgerMap) {
+    } else if (current() && focus?.ledgerMap) {
       focusLedgerMap();
-    } else if (sequence === navigation && focus?.ledgerRow) {
+    } else if (current() && focus?.ledgerRow) {
       const row = app.querySelector(`[data-ledger-row="${CSS.escape(focus.ledgerRow)}"]`);
       row?.focus();
-    } else if (sequence === navigation && focus?.key) {
+    } else if (current() && focus?.key) {
       if (focus.disclosure) {
         const disclosure = app.querySelector('details[data-disclosure="' + focus.disclosure + '"]');
         if (disclosure) disclosure.open = true;
@@ -286,10 +292,10 @@ async function render(focus = null, selectingSchool = false) {
         (summary || target)?.focus();
       }
     }
-    if (sequence === navigation) fitNavigationLists();
-    if (sequence === navigation && matchMedia('(max-width: 860px)').matches && !app.querySelector('table[aria-label="學區里鄰一覽表"]') && app.querySelector('.address-answer')) window.scrollTo(0, 0);
+    if (current()) fitNavigationLists();
+    if (current() && matchMedia('(max-width: 860px)').matches && !app.querySelector('table[aria-label="學區里鄰一覽表"]') && app.querySelector('.address-answer')) window.scrollTo(0, 0);
   }
-  catch (error) { if (sequence === navigation) showError(app, error, () => render(focus, selectingSchool)); }
+  catch (error) { if (current()) showError(app, error, () => render(focus, selectingSchool)); }
 }
 addEventListener('hashchange', () => {
   const state = history.state?.districtLedger;

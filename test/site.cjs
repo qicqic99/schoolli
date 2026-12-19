@@ -8,7 +8,7 @@ before(async () => {
   ({ server, browser, origin } = await launchSiteBrowser());
 });
 after(async () => { await browser?.close(); server?.kill(); });
-async function open(t, hash = '#/', intercept) {
+async function open(t, hash = '#/', intercept, initScript) {
   const page = await browser.newPage({ timezoneId: 'Asia/Taipei' });
   page.setDefaultTimeout(10000);
   t.after(() => page.close());
@@ -22,6 +22,7 @@ async function open(t, hash = '#/', intercept) {
     if (intercept && await intercept(route, url)) return;
     await route.continue();
   });
+  if (initScript) await page.addInitScript(initScript);
   await page.goto(origin + '/' + hash);
   return { page, requests };
 }
@@ -75,6 +76,35 @@ test('HTTP overview loads only overview assets within the 500 KB gzip budget', a
   t.diagnostic(`Overview: ${paths.length} assets, ${bytes} gzip bytes`);
   assert.equal(new URL(page.url()).hash, '#/');
 });
+test('overview opens the bundled source and license notices as UTF-8 text', async t => {
+  const { page } = await open(t);
+  const link = page.getByRole('link', { name: '資料來源與授權', exact: true });
+  const [popup, response] = await Promise.all([
+    page.waitForEvent('popup'),
+    page.context().waitForEvent('response', response => response.url() === origin + '/notices.txt'),
+    link.click(),
+  ]);
+  assert.equal(response.status(), 200);
+  assert.equal(response.headers()['content-type'], 'text/plain; charset=utf-8');
+  assert.match(await popup.locator('body').innerText(), /學區里 SchoolLi 資料來源、授權與隱私/);
+});
+
+test('a finishing overview render cannot overwrite a newer hash before hashchange runs', async t => {
+  const { page } = await open(t, '#/', undefined, () => {
+    const overviewFiles = new Set(['/coverage.json', '/boundaries/counties.json', '/boundaries/regions.json']);
+    const json = Response.prototype.json;
+    Response.prototype.json = async function () {
+      const data = await json.call(this);
+      if (overviewFiles.delete(new URL(this.url).pathname) && !overviewFiles.size)
+        location.hash = '#/r/10009010?lens=area&v=10009010039';
+      return data;
+    };
+  });
+  const villages = page.getByRole('region', { name: '區域村里' });
+  await villages.getByRole('button', { name: '文化里', exact: true }).waitFor();
+  assert.equal(new URL(page.url()).hash, '#/r/10009010?lens=area&v=10009010039');
+});
+
 test('direct region URL shows its name and source versions; search URL restores the query', async t => {
   const { page } = await open(t, '#/r/10009010');
   await page.getByRole('heading', { name: '斗六市', exact: true }).waitFor();
