@@ -7,6 +7,7 @@ const { runBuild: buildRegion } = require('./build-region.cjs');
 const { runBuild: buildIndexes } = require('./build-site-indexes.cjs');
 const { regionCatalog } = require('./region-builder/catalog.cjs');
 const { buildSiteFonts } = require('./site-fonts.cjs');
+const { writeSiteNotices } = require('./site-notices.cjs');
 const root = path.resolve(__dirname, '..');
 const BUILD_HEAP_MB = 24000;
 
@@ -18,6 +19,7 @@ async function main() {
   fs.mkdirSync(path.join(root, '.build'), { recursive: true });
   const stage = fs.mkdtempSync(path.join(root, '.build/site-'));
   try {
+    writeSiteNotices(root, stage);
     const regions = [];
     for (const { code, inputPath, rulesPath } of catalog.regions) {
       const packagePath = path.join(stage, 'regions', `${code}.json`);

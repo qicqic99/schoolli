@@ -37,7 +37,9 @@ export function overview({ coverage, params, update, countyBoundaries, regionBou
   root.append(nav);
   const panel = element('section', '', { class: 'coverage-panel', 'aria-label': '全國收錄概況' });
   panel.append(prompt);
-  panel.append(element('h2', '全國總覽'), element('p', `全國 ${coverage.counties.length} 縣市 · ${coverage.regions.length} 鄉鎮市區 · 已收錄 ${coverage.regions.filter(r => r.package).length} 鄉鎮市區`));
+  const counts = element('p', `全國 ${coverage.counties.length} 縣市 · ${coverage.regions.length} 鄉鎮市區 · 已收錄 ${coverage.regions.filter(r => r.package).length} 鄉鎮市區`);
+  counts.append(' · ', element('a', '資料來源與授權', { href: './notices.txt', target: '_blank', rel: 'noopener' }));
+  panel.append(element('h2', '全國總覽'), counts);
   const controls = element('div', '', { class: 'overview-controls' });
   controls.append(...overviewControls(params, update)); panel.append(controls);
   const table = element('table', '', { 'aria-label': '各縣市收錄狀態' });

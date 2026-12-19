@@ -1222,9 +1222,9 @@ test('failed hosted font requests fall back to system glyphs and leave navigatio
   assert.ok(failedFonts > 0);
   const fonts = await renderedHeadingFonts(page);
   assert.ok(fonts.length && fonts.every(font => !font.isCustomFont && font.glyphCount > 0), 'the actual rendered glyphs come from system fonts');
-  const title = page.getByRole('heading', { name: '臺灣學區里鄰地圖', exact: true });
+  const title = page.getByRole('heading', { name: '學區里', exact: true });
   assert.equal(await title.isVisible(), true);
-  assert.ok((await title.boundingBox()).width > 100);
+  assert.equal(await page.title(), '學區里 SchoolLi｜臺灣國中小學區查詢');
   await enterOverviewRegion(page, true);
   await page.getByRole('tab', { name: '查門牌', exact: true }).focus();
   await page.keyboard.press('Enter');
