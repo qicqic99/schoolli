@@ -3,8 +3,7 @@ node_modules/
 __pycache__/
 dist/douliu-estimated-neighborhoods.geojson
 dist/douliu-estimated-neighborhood-artifacts/
-.impeccable/hook.cache.json
-.impeccable/review/
+.impeccable/
 dist/regions/
 dist/coverage.json
 dist/addresses.json
@@ -17,3 +16,42 @@ dist/administration-exceptions.json
 dist/index.html
 dist/site/
 /dist/school-site-audit.json
+/dist/notices.txt
+
+# Local settings and credentials
+.env
+.env.*
+!.env.example
+.npmrc
+.npmrc.local
+*.pem
+*.key
+
+# Local logs and caches
+*.log
+.ruff_cache/
+
+# Generated county ingestion files
+/.scratch/*-ingest/build/
+/.scratch/*-ingest/packages/
+/.scratch/*-ingest/out/
+/.scratch/*-ingest/**/*-report.json
+/.scratch/*-ingest/brief.md
+
+# Local files from the December 2026 county ingestion work
+/.scratch/kinmen-ingest/audit.cjs
+/.scratch/kinmen-ingest/build.sh
+/.scratch/kinmen-ingest/count.py
+/.scratch/kinmen-ingest/measure.py
+/.scratch/miaoli-ingest/audit.cjs
+/.scratch/miaoli-ingest/build.sh
+/.scratch/miaoli-ingest/inside.cjs
+/.scratch/miaoli-ingest/inside.json
+/.scratch/miaoli-ingest/schools.json
+/.scratch/miaoli-ingest/stats
+/.scratch/miaoli-ingest/unmatched
+/.scratch/penghu-ingest/run.sh
+/.scratch/penghu-ingest/sites.cjs
+/.scratch/penghu-ingest/sites.json
+/.scratch/penghu-ingest/stats.cjs
+/.scratch/penghu-ingest/zones.py
