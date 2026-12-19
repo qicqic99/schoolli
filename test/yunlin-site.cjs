@@ -38,8 +38,8 @@ test('real Yunlin overview shows all county statuses and known gaps within the f
   assert.match(await table.getByRole('row').filter({ hasText: '嘉義市' }).innerText(), /已收錄.*2/s);
   assert.match(await table.getByRole('row').filter({ hasText: '新竹市' }).innerText(), /已收錄.*3/s);
   assert.match(await table.getByRole('row').filter({ hasText: '臺北市' }).innerText(), /已收錄.*12/s);
-  assert.equal(await table.locator('tbody tr').filter({ hasText: '尚未收錄' }).count(), 6);
-  for (const [name, reason] of [['基隆市', '門牌資料未公開'], ['宜蘭縣', '門牌資料未公開'], ['連江縣', '門牌資料未公開'], ['連江縣', '查無學區公告'], ['澎湖縣', 'TM2 119'], ['金門縣', '學區公告不以鄰劃分'], ['金門縣', 'TM2 119'], ['苗栗縣', '線上查詢']])
+  assert.equal(await table.locator('tbody tr').filter({ hasText: '尚未收錄' }).count(), 2);
+  for (const [name, reason] of [['宜蘭縣', '付費申請'], ['連江縣', '門牌資料未公開'], ['連江縣', '查無現行各校學區範圍']])
     assert.ok((await table.getByRole('row').filter({ hasText: name }).innerText()).includes(reason), name);
   await page.evaluate(() => document.fonts.ready);
   await page.waitForLoadState('networkidle');
@@ -412,10 +412,10 @@ test('regional address search discloses source exclusions without inventing an a
 });
 
 test('uncollected region URL explains county gaps without fetching a missing package', async t => {
-  const { page, requests } = await open(t, '#/r/10017010');
-  await page.getByRole('heading', { name: /中正區/ }).waitFor();
+  const { page, requests } = await open(t, '#/r/09007010');
+  await page.getByRole('heading', { name: /南竿鄉/ }).waitFor();
   assert.match(await page.locator('#app').innerText(), /尚未收錄.*門牌資料未公開/s);
-  assert.match(await page.getByRole('link', { name: /基隆市.*總覽/ }).getAttribute('href'), /county=10017/);
+  assert.match(await page.getByRole('link', { name: /連江縣.*總覽/ }).getAttribute('href'), /county=09007/);
   assert.deepEqual(packages(requests), []);
 });
 

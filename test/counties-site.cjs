@@ -33,7 +33,7 @@ async function addressAnswer(page, code, village, address) {
 const level = (page, card, name) =>
   card.locator('.answer-district-row').filter({ has: page.getByRole('heading', { name, exact: true }) });
 
-// One doorplate per county collected on 2026-12-14, chosen where both levels have a single announced school.
+// One doorplate per county collected since 2026-12-14, chosen where both levels have a single announced school.
 const counties = [
   ['65000', '新北市', 29, '65000010', '溪北里', '1', '溪北路2號', '沙崙國小', '溪崑國中'],
   ['68000', '桃園市', 13, '68000010', '龍山里', '24', '龍山街230號', '龍山國小', '內壢國中'],
@@ -47,6 +47,11 @@ const counties = [
   ['10013', '屏東縣', 33, '10013010', '前進里', '24', '建國路668號', '前進國小', '公正國中'],
   ['10015', '花蓮縣', 13, '10015010', '國福里', '12', '石壁街28號', '國福國小', '自強國中'],
   ['10014', '臺東縣', 16, '10014010', '建興里', '2', '建興路273號', '建和國小', '知本國中'],
+  // Collected on 2026-12-15. Penghu and Kinmen addresses are converted from the TM2 119 zone; Kinmen eastings are negative.
+  ['10017', '基隆市', 7, '10017010', '中濱里', '14', '武昌街66號', '忠孝國小', '正濱國中'],
+  ['10005', '苗栗縣', 18, '10005010', '上苗里', '8', '社寮街66號', '建功國小', '大倫國中'],
+  ['10016', '澎湖縣', 6, '10016010', '中興里', '3', '光復路33號', '中正國小', '文光國中'],
+  ['09020', '金門縣', 6, '09020010', '南門里', '39', '民權路80號', '中正國小', '金城國中'],
 ];
 
 for (const [code, name, regions, region, village, neighborhood, address, primary, junior] of counties) {
@@ -67,10 +72,46 @@ test('Changhua shows that its tables carry no academic year instead of inventing
   await page.getByText(/現行公告（未標示學年度） · 學區公告 2026-05-08/).first().waitFor();
 });
 
+test('the county table shows unlabelled notices as unlabelled, not as academic year 115', async t => {
+  const page = await open(t);
+  const table = page.getByRole('table', { name: '各縣市收錄狀態' });
+  await table.waitFor();
+  for (const name of ['彰化縣', '苗栗縣', '澎湖縣', '金門縣']) {
+    const cells = await table.getByRole('row').filter({ hasText: name }).getByRole('cell').allInnerTexts();
+    assert.ok(cells.includes('未標示'), `${name}: ${cells.join(' | ')}`);
+    assert.ok(!cells.includes('115'), `${name}: ${cells.join(' | ')}`);
+  }
+  const yunlin = await table.getByRole('row').filter({ hasText: '雲林縣' }).getByRole('cell').allInnerTexts();
+  assert.ok(yunlin.includes('115'), yunlin.join(' | '));
+});
+
 test('a Banqiao address outside the Guangfu district gets a definite primary school', async t => {
   const page = await open(t);
   const card = await addressAnswer(page, '65000010', '留侯里', '福德街39號');
   const primary = level(page, card, '國小');
   assert.equal(await primary.getByRole('button', { name: '板橋國小', exact: true }).count(), 1);
   assert.doesNotMatch(await primary.innerText(), /待核對/);
+});
+
+test('Kinmen draws its map although eastings are negative in the 121 zone', async t => {
+  const page = await open(t, '#/r/09020010');
+  const canvas = page.getByLabel('區域地圖', { exact: true });
+  await canvas.waitFor();
+  await page.getByText(/現行公告（未標示學年度） · 學區公告 2023-02-06/).first().waitFor();
+  // 金城鎮的色塊應占畫布相當比例；座標若因負值被截斷或翻轉，畫布會幾乎全白。
+  await page.waitForFunction(() => {
+    const el = document.querySelector('canvas[aria-label="區域地圖"]');
+    const pixels = el.getContext('2d').getImageData(0, 0, el.width, el.height).data;
+    let coloured = 0;
+    for (let i = 0; i < pixels.length; i += 4)
+      if (pixels[i + 3] > 0 && Math.max(pixels[i], pixels[i + 1], pixels[i + 2]) - Math.min(pixels[i], pixels[i + 1], pixels[i + 2]) > 24) coloured++;
+    return coloured / (pixels.length / 4) > 0.03;
+  });
+});
+
+test('Penghu and Miaoli show unlabelled current notices', async t => {
+  const page = await open(t, '#/r/10016010');
+  await page.getByText(/現行公告（未標示學年度） · 學區公告 2025-02-06/).first().waitFor();
+  await page.goto(origin + '/#/r/10005010');
+  await page.getByText(/現行公告（未標示學年度） · 學區公告 2026-12-15/).first().waitFor();
 });

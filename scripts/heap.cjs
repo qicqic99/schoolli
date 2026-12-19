@@ -3,7 +3,7 @@ const { spawnSync } = require('node:child_process');
 
 /**
  * The index stage keeps every region package and normalized input in memory.
- * With 315 regions that exceeds Node's default heap, so a CLI that needs more
+ * With 352 regions that exceeds Node's default heap, so a CLI that needs more
  * restarts itself once with a larger limit instead of failing part-way.
  */
 function ensureHeap(megabytes) {

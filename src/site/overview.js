@@ -4,7 +4,12 @@ import { element, overviewControls, labelTableColumns } from './controls.js';
 import { overviewMap } from './overview-map.js';
 import { academicYearLabel } from './versions.js';
 function badge(status) { return element('span', labels[status], { class: 'coverage-badge ' + status }); }
-function years(regions) { return [...new Set(regions.flatMap(r => (r.announcements || []).map(a => a.academicYear)))].sort((a, b) => a - b).join('、'); }
+function years(regions) {
+  const announcements = regions.flatMap(r => r.announcements || []);
+  const labels = [...new Set(announcements.filter(a => !a.academicYearUnlabelled).map(a => a.academicYear))].sort((a, b) => a - b).map(String);
+  if (announcements.some(a => a.academicYearUnlabelled)) labels.push('未標示');
+  return labels.join('、');
+}
 /** Render coverage without fetching region packages. Selection callbacks update URL history. */
 export function overview({ coverage, params, update, countyBoundaries, regionBoundaries, summaries = [], json, current }) {
   const root = element('div', '', { class: 'overview' });

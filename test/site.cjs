@@ -1246,7 +1246,7 @@ test('national search matches school names and villages with status and no distr
 test('national search explains uncollected regions and villages, and school cards stay searchable', async t => {
   const { page, requests } = await open(t, '#/search?q=宜蘭縣宜蘭市中山路1號');
   await page.getByText('尚未收錄', { exact: true }).first().waitFor();
-  assert.match(await page.locator('main').innerText(), /門牌資料未公開/);
+  assert.match(await page.locator('main').innerText(), /付費申請/);
   assert.equal(await page.getByRole('link', { name: '宜蘭縣總覽', exact: true }).first().getAttribute('href'), '#/?county=10002');
   await page.goto(origin + '/#/search?q=介壽村');
   await page.getByText('尚未收錄', { exact: true }).first().waitFor();
@@ -1507,20 +1507,20 @@ test('overview county table reports snapshot totals, gaps and filters without ad
   const { page } = await open(t);
   const table = page.getByRole('table', { name: '各縣市收錄狀態' });
   await table.waitFor();
-  assert.match(await page.locator('main').innerText(), /22 縣市.*368 鄉鎮市區.*已收錄 315 鄉鎮市區/);
+  assert.match(await page.locator('main').innerText(), /22 縣市.*368 鄉鎮市區.*已收錄 352 鄉鎮市區/);
   assert.equal(await table.locator('tbody tr').count(), 22);
-  assert.match(await table.getByRole('row').filter({ hasText: '金門縣' }).innerText(), /TM2 119.*學區公告不以鄰劃分/s);
+  assert.match(await table.getByRole('row').filter({ hasText: '連江縣' }).innerText(), /門牌資料未公開.*查無現行各校學區範圍/s);
   assert.match(await table.getByRole('row').filter({ hasText: '雲林縣' }).innerText(), /已收錄.*115/s);
   const visits = await page.evaluate(() => history.length);
   await page.getByLabel('收錄狀態', { exact: true }).selectOption('collected');
   await page.waitForURL(/status=collected/);
-  assert.equal(await table.locator('tbody tr').count(), 16);
+  assert.equal(await table.locator('tbody tr').count(), 20);
   await page.getByLabel('排序', { exact: true }).selectOption('name');
   await page.waitForURL(/sort=name/);
   assert.equal(await page.evaluate(() => history.length), visits);
   await page.reload();
   await table.waitFor();
-  assert.equal(await table.locator('tbody tr').count(), 16);
+  assert.equal(await table.locator('tbody tr').count(), 20);
 });
 
 test('overview table opens county and map opens town card, restores history and enters the selected region', async t => {
@@ -1557,10 +1557,10 @@ test('overview map has keyboard county and town selection, uncollected reasons a
   const cardBox = await page.getByRole('region', { name: '鄉鎮市區說明' }).boundingBox();
   const coastBox = await map.getByRole('button', { name: '水林鄉，已收錄', exact: true }).boundingBox();
   assert.ok(coastBox.y + coastBox.height < cardBox.y, 'the card must not obscure selectable towns');
-  await page.goto(origin + '/#/?county=09020&town=09020010');
+  await page.goto(origin + '/#/?county=09007&town=09007010');
   const card = page.getByRole('region', { name: '鄉鎮市區說明' });
   await card.waitFor();
-  assert.match(await card.innerText(), /尚未收錄.*TM2 119.*學區公告不以鄰劃分/s);
+  assert.match(await card.innerText(), /尚未收錄.*門牌資料未公開.*查無現行各校學區範圍/s);
   assert.equal(await card.getByRole('link').count(), 0);
   const islandCard = await card.boundingBox();
   for (const button of await map.getByRole('button').all()) {
@@ -1625,11 +1625,12 @@ test('overview column sorting is reversible, shareable and preserves keyboard fo
   assert.equal(await sort.evaluate(el => el === document.activeElement), true);
   await page.keyboard.press('Enter');
   await page.waitForURL(/sort=-year/);
-  assert.match(await table.locator('tbody tr').first().innerText(), /新竹縣/);
+  // Every collected county sorts as 115; ties fall back to ascending county code, so Kinmen (09020) leads.
+  assert.match(await table.locator('tbody tr').first().innerText(), /金門縣/);
   assert.equal(await table.getByRole('columnheader', { name: '依公告學年度排序' }).getAttribute('aria-sort'), 'descending');
   assert.equal(await page.evaluate(() => history.length), count);
   await page.reload(); await table.waitFor();
-  assert.match(await table.locator('tbody tr').first().innerText(), /新竹縣/);
+  assert.match(await table.locator('tbody tr').first().innerText(), /金門縣/);
   await page.getByLabel('收錄狀態', { exact: true }).focus();
   await page.getByLabel('收錄狀態', { exact: true }).selectOption('partial');
   await page.getByText('沒有符合收錄狀態的縣市', { exact: true }).waitFor();
@@ -1990,7 +1991,7 @@ test('hierarchical breadcrumbs filter peers, restore Escape focus and preserve n
   const popup = page.getByRole('dialog', { name: '切換縣市' });
   await page.keyboard.press('ArrowUp');
   assert.equal(await popup.getByRole('link').last().evaluate(el => el === document.activeElement), true);
-  await popup.getByRole('searchbox').fill('基隆');
+  await popup.getByRole('searchbox').fill('連江');
   assert.equal(await popup.getByRole('link').count(), 1);
   assert.match(await popup.innerText(), /尚未收錄/);
   await page.keyboard.press('Escape');

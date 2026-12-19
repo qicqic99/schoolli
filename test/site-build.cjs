@@ -5,7 +5,7 @@ const path = require('node:path');
 const os = require('node:os');
 const { spawnSync } = require('node:child_process');
 
-// A nationwide build of 315 regions takes about 22 minutes on the reference machine.
+// A nationwide build of 352 regions takes about 25 minutes on the reference machine.
 test('one public CLI builds the HTTP site, indexes, all configured regions and unchanged legacy HTML', { timeout: 3600000 }, () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'school-site-build-'));
   try {

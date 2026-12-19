@@ -60,24 +60,16 @@ test('coverage derives the collected region and county status from packages and 
     coverage.regions.find((r) => r.code === '10009010').package.sha256,
     'd689eb84df08c153d74bc11726ef008b99b60d0b590ac57a3d1a138bb8e78939',
   );
-  assert.deepEqual(coverage.counties.find((c) => c.name === '金門縣').reasons, [
-    '座標為 TM2 119 分帶，尚未支援',
-    '學區公告不以鄰劃分',
-  ]);
   assert.deepEqual(coverage.counties.find((c) => c.name === '連江縣').reasons, [
     '門牌資料未公開',
-    '查無學區公告',
+    '查無現行各校學區範圍',
   ]);
-  for (const name of ['基隆市', '宜蘭縣'])
-    assert.deepEqual(coverage.counties.find((c) => c.name === name).reasons, [
-      '門牌資料未公開',
-    ]);
-  assert.deepEqual(coverage.counties.find((c) => c.name === '澎湖縣').reasons, [
-    '座標為 TM2 119 分帶，尚未支援',
+  assert.deepEqual(coverage.counties.find((c) => c.name === '宜蘭縣').reasons, [
+    '門牌點位須向縣府付費申請，未經許可不得公開',
   ]);
-  assert.deepEqual(coverage.counties.find((c) => c.name === '苗栗縣').reasons, [
-    '學區只有線上查詢',
-  ]);
+  // 已收錄的縣市不留附註；這個測試只放入斗六市一包，其餘縣市因此沒有附註。
+  for (const name of ['金門縣', '澎湖縣', '基隆市', '苗栗縣'])
+    assert.deepEqual(coverage.counties.find((c) => c.name === name).reasons, []);
 });
 test('announcement summaries preserve transcription progress, optional schools and tagged school notes', async (t) => {
   const options = await setup(t);

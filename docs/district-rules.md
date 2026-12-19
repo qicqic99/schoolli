@@ -47,6 +47,24 @@ uv pip install --python .build/pdf-env/bin/python pymupdf==1.28.2
 
 教育部名錄沒有高級中等學校附設國小部。臺南市沙崙高中國小部與臺中市中科實中國小部因此沒有校代碼，相關範圍保留公告原文與待核對，不借用國中部代碼。嘉義縣兩所已停辦的學校另存於規則檔的 `retiredRows`。臺中市與嘉義縣的 `complete` 因此為 false。
 
+### 2026-12-15 收錄的四個縣市與宜蘭縣規則
+
+| 縣市 | 規則目錄 | 擷取器 | 公告來源 |
+| --- | --- | --- | --- |
+| 基隆市 | `keelung-115` | `extract-keelung-rules.py` | 教育處 115 學年度學區劃分表 PDF（2025-08-18 修正） |
+| 苗栗縣 | `miaoli-current` | `extract-miaoli-rules.py` | 教育處學區查詢系統 2026-12-15 的回應快照，未標示學年度 |
+| 澎湖縣 | `penghu-current` | `extract-penghu-rules.py` | 教育處全縣學區劃分表 PDF（表內日期 2025-02-06），未標示學年度；馬公市 115 學年度表作核對 |
+| 金門縣 | `kinmen-current` | `extract-kinmen-rules.py` | 學區劃分一覽表 PDF（2023-02-06 修正），未標示學年度 |
+
+這四個縣市確立或沿用的作法：
+
+- **線上查詢系統當作公告來源時，快照就是那一批回應。** 苗栗縣查無可下載的公告，擷取器只讀快取裡的查詢回應（全縣八頁與逐鄉鎮市各一份，兩種查法得到相同的 149 列），不連網。公告日期填擷取日，因為頁面沒有標示更新日。
+- **同一個里列在多所學校下而公告沒有寫明共同學區，列為待核對。** 基隆市的公告沒有共同學區用語，重列的範圍保留所有候選學校。
+- **公告以自然村劃分時，只做完全相同的比對。** 金門縣的公告用村里、自然村與道路段。整村歸一校的用村里範圍；自然村名與門牌地名欄位完全相同時，由擷取器機械列出該自然村的完整門牌作為 `addresses` 條件；道路段用 `range`。不把自然村換算成鄰號，也不採用未經確認的異寫（公告「建東農莊」與門牌「建東農場」分開保留）。
+- **自由學區沒有列出學校時不推定。** 澎湖縣六個離島村里的公告只寫自由學區，沒有列適用學校，結果為待核對。
+
+宜蘭縣沒有可公開的門牌點位，只完成規則：`data/pending-district-rules/yilan-115/`、`scripts/extract-yilan-rules.py` 與 `test/yilan-rules.cjs`。規則放在 `pending-district-rules/` 而不是 `district-rules/`，因為建置會掃描後者，而每份公告都必須對得到已收錄的行政區；門牌到手並建出區域資料後再搬過去。規則裡的鄰號尚未用門牌核對，員山鄉 2026 年 3 月分村後的金古村、金泰村也要等門牌到手才能重新對照。
+
 ### 嘉義市 115 學年度
 
 公告與核對用 CSV 的網址、日期、SHA-256 記在 `data/district-rules/chiayi-city-115/rules.json` 的 `announcement` 與 `attachments`。原始檔分別放在 `~/.cache/taiwan-school-district-map/raw/chiayi-rules115/announcement.pdf` 及同目錄的 `districts.csv`。以 `python3 -I scripts/extract-chiayi-rules.py --check` 核對檔案、兩份公告的逐校文字與轉寫結果。原始檔查核需要 `pdftotext`。一般建置僅使用已產生的資料。
