@@ -12,7 +12,7 @@ async function buildAndWrite({
   allowSynthetic = false,
 }) {
   const { input, computed } = await prepareRegion(inputPath, { allowSynthetic });
-  const official = await require('./region-builder/official.cjs').loadOfficial(input);
+  const official = await require('./region-builder/official.cjs').loadOfficial(input, inputPath);
   let region = packageRegion(input, computed, official);
   let rulesReport;
   if (rulesPath) {

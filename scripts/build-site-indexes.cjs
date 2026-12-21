@@ -5,7 +5,7 @@ const { loadInput, sha256 } = require('./region-builder/input.cjs');
 const { serialize } = require('./region-builder/package.cjs');
 const { loadRules } = require('./district-rules/build.cjs');
 const ROOT = path.resolve(__dirname, '..');
-const sourceConfig = require('../data/site-indexes.json');
+const defaultSchoolDirectory = () => require('../data/site-indexes.json').schoolDirectory;
 /** Build deterministic global indexes from existing packages; never writes region packages.
  * Inputs are file descriptors, not ambient directory state. Validation failures throw before publication.
  * Returns asset paths and gzip sizes; outputDir contains only derived website assets.
@@ -16,15 +16,18 @@ async function runBuild({
   outputDir,
   allowSynthetic = false,
   campusReviews = require("../data/school-directory/campus-reviews.json"),
+  campusBaseline = require("../data/school-directory/site-baseline.json"),
+  reviewedAddresses,
+  measureNationalBudget = true,
   administrationExtraPath,
   administrationPath = path.join(ROOT, 'data/administration/input.json.gz'),
   countyNotesPath = path.join(ROOT, 'data/administration/county-notes.json'),
   schoolDirectoryPath = path.join(
     ROOT,
     'data',
-    sourceConfig.schoolDirectory.file,
+    defaultSchoolDirectory().file,
   ),
-  schoolDirectorySha256 = sourceConfig.schoolDirectory.sha256,
+  schoolDirectorySha256 = defaultSchoolDirectory().sha256,
 }) {
   const administration = loadInput(administrationPath);
   if (administrationExtraPath) {
@@ -104,6 +107,7 @@ async function runBuild({
     require('./site-indexes/validate.cjs').validatePackageInput(
       p.data,
       p.input,
+      p.inputPath,
     );
     require('./site-indexes/validate.cjs').validatePackageRules(
       p.data,
@@ -219,9 +223,10 @@ async function runBuild({
     administration,
     rules,
     packages,
+    reviewedAddresses,
   );
   assets['school-site-audit.json'] = require('./site-indexes/campuses.cjs').applyCampusReviews(
-    assets['schools.json'], packages, campusReviews, require('../data/school-directory/site-baseline.json'),
+    assets['schools.json'], packages, campusReviews, campusBaseline,
   );
   for (const [code, index] of Object.entries(
     require('./site-indexes/districts.cjs').buildSchoolDistricts(
@@ -239,6 +244,7 @@ async function runBuild({
     assets,
     coverage,
     packages,
+    { measureNationalBudget },
   );
   fs.mkdirSync(outputDir, { recursive: true });
   const report = { formatVersion: 1, budgets, assets: [], schoolSites: {

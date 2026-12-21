@@ -45,7 +45,8 @@ export function regionControls(data, params, update) {
   const layers = element('fieldset');
   layers.append(element('legend', '圖層'));
   const active = new Set((params.get('layers') ?? defaultValue('layers')).split(','));
-  const choices = [['area', data.neighborhoodSource === 'official' ? '官方鄰界' : '推估色塊'], ['dots', '門牌點'], ['marks', '核對標記'], ['pins', '校址'], ['use', 'TGOS 底圖']];
+  const choices = [['area', data.neighborhoodSource === 'official' ? '官方鄰界' : '推估色塊'], ['dots', '門牌點'], ['marks', '核對標記'], ['pins', '校址']];
+  if (!document.documentElement.hasAttribute('data-offline-map')) choices.push(['use', 'TGOS 底圖']);
   for (const [key, label] of choices) {
     const control = element('input', '', { type: 'checkbox', 'data-region-focus': 'layer-' + key });
     control.checked = active.has(key);

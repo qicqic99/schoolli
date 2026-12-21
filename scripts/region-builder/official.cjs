@@ -6,21 +6,33 @@ const { validateGeometry } = require('./validate.cjs');
 const counties = new Set(['63000']);
 const indexes = new Map();
 const snapshots = new Map();
-function officialSnapshot(input) {
+function officialSnapshot(input, inputPath) {
   const { countyCode } = input.config.region;
   if (!counties.has(countyCode)) return null;
-  if (!snapshots.has(countyCode)) {
-    const snapshot = loadInput(path.join(__dirname, '../../data/official-neighborhoods', countyCode, 'input.json.gz'));
+  // Structured region inputs belong to the data root adjacent to their regions directory.
+  // Callers that supply in-memory inputs or standalone fixtures keep the repository default.
+  const regionsDirectory = inputPath && path.dirname(path.dirname(path.resolve(inputPath)));
+  const dataRoot = regionsDirectory && path.basename(regionsDirectory) === 'regions'
+    ? path.dirname(regionsDirectory)
+    : path.join(__dirname, '../../data');
+  const snapshotPath = path.join(dataRoot, 'official-neighborhoods', countyCode, 'input.json.gz');
+  if (!snapshots.has(snapshotPath)) {
+    let snapshot;
+    try {
+      snapshot = loadInput(snapshotPath);
+    } catch (error) {
+      throw new Error(`無法載入官方鄰界快照 ${snapshotPath}: ${error.message}`, { cause: error });
+    }
     if (snapshot.countyCode !== countyCode) throw new Error('官方鄰界縣市不符');
-    snapshots.set(countyCode, snapshot);
+    snapshots.set(snapshotPath, snapshot);
   }
-  const snapshot = snapshots.get(countyCode);
+  const snapshot = snapshots.get(snapshotPath);
   if (snapshot.villageSha256 !== input.sources.villages.sha256)
-    throw new Error('官方鄰界對照里界版本不符');
+    throw new Error(`官方鄰界對照里界版本不符: ${snapshotPath}`);
   return snapshot;
 }
-async function loadOfficial(input) {
-  const snapshot = officialSnapshot(input);
+async function loadOfficial(input, inputPath) {
+  const snapshot = officialSnapshot(input, inputPath);
   if (!snapshot) return null;
   if (!indexes.has(snapshot)) indexes.set(snapshot, indexOfficial(snapshot));
   return indexes.get(snapshot);

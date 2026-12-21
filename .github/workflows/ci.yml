@@ -21,4 +21,59 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci --ignore-scripts
-      - run: npm run test:quick
+      - name: Verify the official public release inventory
+        run: python3 test/data-release-official.py
+      - name: Run tests with the repository data when available
+        run: |
+          python3 - <<'PYTHON'
+          import json
+          from pathlib import Path
+          import subprocess
+
+          local_files = json.loads(Path('scripts/data-release/local-files.json').read_text())
+          expected = {Path(name) for group in local_files.values() for name in group}
+          tracked = subprocess.check_output(['git', 'ls-files', '-z', 'data'])
+          if not tracked and not any(file.is_file() for file in Path('data').rglob('*')):
+              subprocess.run(['node', '--test', 'test/tm2.cjs'], check=True)
+              subprocess.run([
+                  'node', '--test', '--test-name-pattern=^site notices', 'test/site-build.cjs',
+              ], check=True)
+              raise SystemExit(0)
+          available = {file for file in expected if file.is_file()}
+          missing = sorted(expected - available)
+          if missing:
+              raise SystemExit(f'Full build data is incomplete: {len(missing)} missing files; first missing path: {missing[0]}')
+          subprocess.run(['npm', 'run', 'test:quick'], check=True)
+          PYTHON
+
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /package.json
+            /package-lock.json
+            /.github/
+            /scripts/
+            /src/
+            /test/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: |
+          test ! -e data
+          test ! -e dist
+          test ! -e .scratch
+          test ! -e .build
+      - run: npm ci --ignore-scripts
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm run test:release
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build:demo
+      - run: npm run test:demo

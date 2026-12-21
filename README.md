@@ -14,7 +14,44 @@
 
 ## 本機預覽
 
-使用 Node.js 24。從專案根目錄執行：
+### 合成資料示範
+
+使用 Node.js 24，從專案根目錄執行下列指令。示範版使用合成行政區、門牌和公告，適合開發與測試查詢介面。
+
+```sh
+npm ci
+npm run build:demo
+npm run preview:demo
+```
+
+開啟 <http://127.0.0.1:4173/>，搜尋「合成縣甲太平路」，進入甲區後可選「太平路2號」查看合成國小與國中學區。輸出位於 `.build/demo`，只需要程式、測試用合成樣本和 npm 相依套件，地圖使用本機圖層。安裝 Chromium 後可執行 `npm run test:demo` 驗證這條流程。
+
+### 公開資料包與全國正式版
+
+[2026-12-15 公開候選包](releases/2026-12-15/README.md)收錄 352 區基礎快照，以及基隆市、苗栗縣、雲林縣、桃園市、花蓮縣、金門縣及澎湖縣共 83 區的公告學區規則。基礎快照可用於重建單區門牌與界線幾何，有對應公告規則的區域也可重建學區判讀。下載、驗證與單區建置步驟見[資料發行](docs/data-release.md)。公開下載端點尚未發布。
+
+使用 Node.js 24 與 Python 3.10 以上版本。將同版的 `manifest.json`、`shared.zip` 與 20 個縣市 ZIP 放在 `.data-release/public/pack/`，再執行以下指令。下載器會依[本版可信清單](releases/2026-12-15/manifest.json)比對內容，僅寫入尚不存在的還原目錄。
+
+```sh
+npm ci
+npm run data:download
+npm run data:verify
+npm run build:public
+npm run preview:public
+```
+
+已還原資料時，可略過 `data:download`。預設從 `.data-release/public/download` 建置到 `.build/public-site`。安裝 Playwright Chromium 後，若建置包含基隆市，可執行 `npm run test:public` 驗證門牌查詢及總覽。
+
+只選部分縣市時，請備妥共用包及選定的縣市 ZIP，至少要有一個縣市附學區規則。若要增加縣市，請一次指定所有需要的代碼，改用新的目錄，避免覆寫已驗證的資料。例如同時還原臺北市的基礎資料和基隆市的公告學區：
+
+```sh
+npm run data:download -- --county 63000 --county 10017 --out .data-release/north
+npm run build:public -- --input-dir .data-release/north
+```
+
+### 完整網站
+
+`npm run build` 需要本機完整資料，包括所有收錄區域的學區規則、校址查證和共用索引輸入。備妥[本機完整資料](docs/data-release.md#僅供本機的全國還原驗證)及 Node.js 24 後，從專案根目錄執行：
 
 ```sh
 npm ci

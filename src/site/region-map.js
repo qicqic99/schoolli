@@ -114,6 +114,7 @@ export function regionMap(data, rows, params, schools, selectedSchool, resultFor
   const layers = new Set(
     (params.get('layers') ?? defaultValue('layers')).split(','),
   );
+  if (document.documentElement.hasAttribute('data-offline-map')) layers.delete('use');
   const mode = params.get('color') || 'primary';
   const selectedCampusId = params.get('campus') || 'main';
   const sameSchool = school => school.code === selectedSchool?.code && school.level === selectedSchool?.level;

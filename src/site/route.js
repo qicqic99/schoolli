@@ -20,7 +20,11 @@ export function routeURL({ path, params }) {
   }
   return '#' + path + (out.size ? '?' + out.toString() : '');
 }
-export function defaultValue(key) { return defaults[key] || ''; }
+export function defaultValue(key) {
+  if (key === 'layers' && document.documentElement.hasAttribute('data-offline-map'))
+    return 'area,dots,marks,pins';
+  return defaults[key] || '';
+}
 export function invalidRegionSelection(data, params) {
   const values = { lens: ['school', 'address', 'area', 'audit'], color: ['primary', 'junior', 'nei'], ledger: ['primary', 'junior'], audit: ['0', ...auditOptions(data).map(([flag]) => String(flag))] };
   for (const [key, choices] of Object.entries(values)) if (params.has(key) && !choices.includes(params.get(key))) return true;

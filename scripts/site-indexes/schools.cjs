@@ -1,7 +1,6 @@
 const { positionKey: rowPositionKey, addressText } = require('../region-builder/keys.cjs');
 const { registrations } = require('../../src/site/region-keys.js');
 const { normalized } = require('../district-rules/address.cjs');
-const reviewedAddresses = require('../../data/school-directory/reviewed-site-addresses.json');
 function normalizedSiteAddress(value) {
   return normalized(value).replaceAll('-', '之').replaceAll('台', '臺');
 }
@@ -196,7 +195,8 @@ function resolveSite(school, region, address, packages, mapping) {
       villageName: hit.villageName, neighborhood: hit.neighborhood })) } : {}) },
     siteStatus: { status: 'resolved', label: '校址已對應', ...(mapping ? { addressMapping: { ...mapping, actualCount: hits.length } } : {}) } };
 }
-function buildSchools(directory, administration, rules, packages) {
+function buildSchools(directory, administration, rules, packages,
+  reviewedAddresses = require('../../data/school-directory/reviewed-site-addresses.json')) {
   const addressMappings = new Map();
   for (const p of packages) {
     const mappings = p.input?.config.schoolAddressMappings ?? [];

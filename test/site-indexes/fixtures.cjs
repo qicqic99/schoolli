@@ -199,7 +199,7 @@ function writeRules(dir, rules, schools) {
   }
   return writeJson(path.join(dir, 'rules.json'), rules);
 }
-async function prepare(dir, mutate = () => {}) {
+async function prepare(dir, mutate = () => {}, { syntheticOnly = false } = {}) {
   const f = fixture();
   mutate(f);
   const rulesPath = writeRules(path.join(dir, 'rules'), f.rules, f.schools);
@@ -219,13 +219,12 @@ async function prepare(dir, mutate = () => {}) {
     });
     regions.push({ inputPath, packagePath });
   }
+  const snapshot = syntheticOnly ? { schools: [], sources: [] }
+    : require('../../data/school-directory/moe-115/snapshot.json');
   const directory = {
     formatVersion: 1,
-    schools: [
-      ...require('../../data/school-directory/moe-115/snapshot.json').schools,
-      ...f.schools,
-    ],
-    sources: require('../../data/school-directory/moe-115/snapshot.json').sources,
+    schools: [...snapshot.schools, ...f.schools],
+    sources: snapshot.sources,
   };
   const schoolDirectoryPath = writeJson(
     path.join(dir, 'schools.json'),

@@ -1,10 +1,9 @@
 const zlib = require('node:zlib');
 const { serialize } = require('../region-builder/package.cjs');
-const counts = require('../../data/road-counts/counts.json');
 const gzipBytes = (value) =>
   zlib.gzipSync(Buffer.isBuffer(value) ? value : serialize(value), { level: 9 })
     .length;
-function measureBudgets(assets, coverage, packages) {
+function measureBudgets(assets, coverage, packages, { measureNationalBudget = true } = {}) {
   const regions = packages.map((p) => ({
     regionCode: p.data.region.code,
     gzipBytes: gzipBytes(p.bytes),
@@ -24,7 +23,14 @@ function measureBudgets(assets, coverage, packages) {
   };
   if (overviewAssets.gzipBytes > overviewAssets.limitBytes)
     throw new Error('Overview assets exceed the 500 KB first-load budget');
+  if (!measureNationalBudget) return { regions, overviewAssets, addressNational: null };
   const county = coverage.counties.find((c) => c.code === '10009');
+  if (!county) {
+    if (!coverage.counties.length || coverage.counties.some((c) => !c.code.startsWith('99')))
+      throw new Error('Yunlin coverage is required to measure the national address budget');
+    return { regions, overviewAssets, addressNational: null };
+  }
+  const counts = require('../../data/road-counts/counts.json');
   const yunlin = {
     formatVersion: 1,
     entries: assets['addresses.json'].entries.filter(

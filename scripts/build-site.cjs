@@ -6,7 +6,7 @@ const { parseArgs } = require('node:util');
 const { runBuild: buildRegion } = require('./build-region.cjs');
 const { runBuild: buildIndexes } = require('./build-site-indexes.cjs');
 const { regionCatalog } = require('./region-builder/catalog.cjs');
-const { buildSiteFonts } = require('./site-fonts.cjs');
+const { writeSiteShell } = require('./site-shell.cjs');
 const { writeSiteNotices } = require('./site-notices.cjs');
 const root = path.resolve(__dirname, '..');
 const BUILD_HEAP_MB = 24000;
@@ -27,16 +27,7 @@ async function main() {
       regions.push({ packagePath, inputPath });
     }
     await buildIndexes({ regions, rulesPaths: catalog.rulesPaths, outputDir: stage });
-    fs.cpSync(path.join(root, 'src/site'), path.join(stage, 'site'), { recursive: true });
-    const fonts = buildSiteFonts(path.join(stage, 'site'));
-    // Share the TGOS API loader and frame markup with the frozen offline file.
-    // The HTTP site loads its own viewport synchronization code.
-    const frameTemplate = fs.readFileSync(path.join(root, 'src/tgos-frame.html'), 'utf8');
-    const inlineScript = /<script>[\s\S]*?<\/script>/g;
-    if (frameTemplate.match(inlineScript)?.length !== 1) throw new Error('Expected one inline TGOS frame controller');
-    fs.writeFileSync(path.join(stage, 'site/tgos-frame.html'),
-      frameTemplate.replace(inlineScript, '<script src="./tgos-frame.js"></script>'));
-    fs.renameSync(path.join(stage, 'site/index.html'), path.join(stage, 'index.html'));
+    const fonts = writeSiteShell(root, stage);
     for (const script of ['build-data.cjs', 'render.cjs'])
       execFileSync(process.execPath, [path.join(__dirname, script)], { cwd: root, stdio: 'pipe' });
     fs.copyFileSync(path.join(root, 'dist/Douliu-TGOS-Map.html'), path.join(stage, 'Douliu-TGOS-Map.html'));

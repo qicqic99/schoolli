@@ -1,8 +1,8 @@
 const { serialize } = require('../region-builder/package.cjs');
 const { buildAddressIndex } = require('../district-rules/address-index.cjs');
-function validatePackageInput(data, input) {
+function validatePackageInput(data, input, inputPath) {
   const code = data.region.code;
-  const official = require('../region-builder/official.cjs').officialSnapshot(input);
+  const official = require('../region-builder/official.cjs').officialSnapshot(input, inputPath);
   const sources = official ? { ...input.sources, neighborhoods: official.source } : input.sources;
   if (!serialize(data.sourceExclusions ?? null).equals(serialize(input.sourceExclusions ?? null)))
     throw new Error(`${code}: input source exclusions differ from package`);
