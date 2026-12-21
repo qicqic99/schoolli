@@ -55,3 +55,4 @@ dist/site/
 /.scratch/penghu-ingest/sites.json
 /.scratch/penghu-ingest/stats.cjs
 /.scratch/penghu-ingest/zones.py
+/.data-release/

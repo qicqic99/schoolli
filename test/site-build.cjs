@@ -22,7 +22,10 @@ test('site notices preserve source links and both lists of 22 counties', () => {
     for (const file of ['docs/data-sources/addresses.md', 'docs/data-sources/district-announcements.md']) {
       const source = fs.readFileSync(path.join(root, file), 'utf8').trimEnd();
       assert.ok(notices.includes(source), file);
-      const rows = [...source.matchAll(/^\| ([^\s|]{2,3}[縣市])(?:（[^）]+）)? \|/gm)].map(match => match[1]);
+      // The separate review table repeats counties whose rules are still withheld.
+      const inventory = source.split(/\r?\n\r?\n/).find(block => block.startsWith('| 縣市'));
+      assert.ok(inventory, file);
+      const rows = [...inventory.matchAll(/^\| ([^\s|]{2,3}[縣市])(?:（[^）]+）)? \|/gm)].map(match => match[1]);
       assert.deepEqual(rows.sort(), counties.slice().sort(), file);
     }
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }

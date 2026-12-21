@@ -4,6 +4,10 @@
   "private": true,
   "description": "學區里 SchoolLi：用門牌或學校查詢臺灣國中小公告學區，並檢視登記里鄰與推估鄰界",
   "scripts": {
+    "data:pack": "python3 scripts/data-release/release.py pack",
+    "data:download": "python3 scripts/data-release/release.py download",
+    "data:verify": "python3 scripts/data-release/release.py verify",
+    "test:release": "python3 test/data-release.py",
     "build": "node scripts/build-site.cjs",
     "test": "node --test --test-concurrency=1 test/region-builder.cjs test/tm2.cjs test/district-rules.cjs test/chiayi-city-rules.cjs test/chiayi-addresses.cjs test/hsinchu-city-rules.cjs test/hsinchu-addresses.cjs test/official-neighborhoods.cjs test/taipei-city-rules.cjs test/taipei-addresses.cjs test/new-taipei-addresses.cjs test/new-taipei-rules.cjs test/taoyuan-addresses.cjs test/taoyuan-city-rules.cjs test/tainan-addresses.cjs test/tainan-city-rules.cjs test/hsinchu-county-addresses.cjs test/hsinchu-county-rules.cjs test/changhua-addresses.cjs test/changhua-rules.cjs test/nantou-addresses.cjs test/nantou-rules.cjs test/chiayi-county-addresses.cjs test/chiayi-county-rules.cjs test/pingtung-addresses.cjs test/pingtung-rules.cjs test/hualien-addresses.cjs test/hualien-rules.cjs test/taitung-addresses.cjs test/taitung-rules.cjs test/taichung-addresses.cjs test/taichung-city-rules.cjs test/kaohsiung-addresses.cjs test/kaohsiung-city-rules.cjs test/keelung-addresses.cjs test/keelung-rules.cjs test/penghu-addresses.cjs test/penghu-rules.cjs test/kinmen-addresses.cjs test/kinmen-rules.cjs test/miaoli-addresses.cjs test/miaoli-rules.cjs test/yilan-rules.cjs test/school-directory.cjs test/campus-review.cjs test/site-indexes.cjs test/source-exceptions.cjs test/yunlin-county.cjs test/estimated-neighborhoods.cjs test/citywide-neighborhoods.cjs test/neighborhood-publication.cjs test/citywide-snapshot.cjs && node test/boundary-experiment.cjs && node test/map.cjs",
     "test:quick": "node --test test/tm2.cjs test/school-directory.cjs && node --test --test-name-pattern=\"produces the pinned legacy HTML\" test/region-builder.cjs && node --test --test-name-pattern=\"^(site notices|regional snapshots)\" test/site-build.cjs",
