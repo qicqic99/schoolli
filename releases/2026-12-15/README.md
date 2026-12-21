@@ -36,6 +36,8 @@
 
 ## 本機還原與驗證
 
+全國單檔 `SchoolLi-2026-12-15.zip` 共 160,625,111 位元組，SHA-256 為 `201cc92a9040c44ce7fb7bcfce4c40fff5184c9e73313e26307658bf995f32e3`。內含同一份清單及 21 個 ZIP。詳見[全國單檔還原說明](../../docs/data-release.md#全國公開包單檔攜帶)。
+
 在同版專案根目錄操作。將 `manifest.json`、`shared.zip` 與所需的 ZIP 放在 `.data-release/public/pack/`。以下還原基隆市，請使用尚未存在的輸出目錄。全國還原備妥所有 ZIP 並省略 `--county`。
 
 ```sh

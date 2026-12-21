@@ -106,6 +106,47 @@ class ReleaseTest(unittest.TestCase):
         self.restore(ok=False)
         self.assertFalse(self.restored.exists())
 
+    def test_public_bundle(self):
+        script = self.script.with_name("bundle.py")
+        shutil.copy(SCRIPT.with_name("bundle.py"), script)
+        sealed = self.root / "releases/sample"
+        sealed.mkdir(parents=True)
+        shutil.copy(self.manifest, sealed)
+
+        def bundle(output, ok=True):
+            result = subprocess.run(
+                [sys.executable, script, "--input-dir", self.pack, "--out", output],
+                capture_output=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode == 0, ok, result.stderr)
+
+        output = self.root / "national.zip"
+        bundle(output)
+        with ZipFile(output) as archive:
+            self.assertEqual(
+                archive.namelist(), sorted(p.name for p in self.pack.iterdir())
+            )
+            for info in archive.infolist():
+                self.assertEqual(info.compress_type, 0)
+                self.assertEqual(
+                    archive.read(info), (self.pack / info.filename).read_bytes()
+                )
+        second = self.root / "repeat.zip"
+        bundle(second)
+        self.assertEqual(second.read_bytes(), output.read_bytes())
+        bundle(output, ok=False)
+        second.unlink()
+        extra = self.pack / "extra"
+        extra.touch()
+        bundle(second, ok=False)
+        extra.unlink()
+        target = self.pack / "shared.zip"
+        data = target.read_bytes()
+        target.write_bytes(bytes([data[0] ^ 1]) + data[1:])
+        bundle(second, ok=False)
+        self.assertFalse(second.exists())
+
     def test_subset(self):
         self.restore("--county", "63000")
         self.assertEqual(

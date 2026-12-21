@@ -103,3 +103,16 @@ node scripts/build-region.cjs --input .data-release/keelung/data/regions/1001701
 將同版完整公開包放入 `.data-release/public/pack/` 後，直接執行 `npm run data:download`。程式從 `releases/2026-12-15/manifest.json` 計算可信 SHA-256，再核對資料包內的 manifest。手邊沒有資料時，須先向維護者取得公開 ZIP 與 manifest；有可信的同版完整原始資料時亦可自行執行 `npm run data:pack`。目前未設正式下載端點。若收到 HTTPS 公開包網址，可透過 `--manifest` 指定並使用同一份內建信任值。私用包須明確指定 `--sha256`。不同壓縮環境若產生有效但不同的 manifest，應獨立確認發行者提供的 SHA 後再手動指定。
 
 版本輪替由維護者先審核來源與授權，逐檔更新 policy.json 的原始雜湊、必要的轉換清單與 transformed-sha256.json，並更新版本及隨附文件。重建公開包、驗收全部內容與轉換後 SHA，再人工複製該次公開 manifest 到 releases/新版本/manifest.json，將政策與可信清單一起交付。打包與下載命令皆不會更新可信清單。
+
+## 全國公開包單檔攜帶
+
+將封版公開分片放入 `.data-release/public/pack/` 後，執行 `npm run data:bundle`。命令依程式內同版可信清單核對檔名、大小及 SHA-256，產生 `.data-release/SchoolLi-2026-12-15.zip`。外層含 `manifest.json` 與 21 個原樣 ZIP。輸出檔案須尚未存在，可用 `--input-dir`、`--out` 指定其他目錄或檔名。
+
+接收端請先核對[本版說明](../releases/2026-12-15/README.md)中的全國單檔 SHA-256。使用同版程式，解開外層到新的目錄，再執行公開資料還原與驗證。建置期間請勿更新還原目錄。
+
+```sh
+mkdir .data-release/received &&
+python3 -m zipfile -e .data-release/SchoolLi-2026-12-15.zip .data-release/received &&
+npm run data:download -- --manifest .data-release/received/manifest.json --out .data-release/verified &&
+npm run data:verify -- --input-dir .data-release/verified
+```
