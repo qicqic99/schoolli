@@ -26,32 +26,27 @@ npm run preview:demo
 
 開啟 <http://127.0.0.1:4173/>，搜尋「合成縣甲太平路」，進入甲區後可選「太平路2號」查看合成國小與國中學區。輸出位於 `.build/demo`，只需要程式、測試用合成樣本和 npm 相依套件，地圖使用本機圖層。安裝 Chromium 後可執行 `npm run test:demo` 驗證這條流程。
 
-### 公開資料包與全國正式版
+### 下載公開資料
 
-[2026-12-15 公開候選包](releases/2026-12-15/README.md)收錄 352 區基礎快照，以及基隆市、苗栗縣、雲林縣、桃園市、花蓮縣、金門縣及澎湖縣共 83 區的公告學區規則。基礎快照可用於重建單區門牌與界線幾何，有對應公告規則的區域也可重建學區判讀。下載、驗證與單區建置步驟見[資料發行](docs/data-release.md)。公開下載端點尚未發布。
+程式庫只有程式與文件。門牌、界線與學區規則放在 [GitHub Releases](https://github.com/qicqic99/schoolli/releases)，依縣市分成 ZIP。[2026-12-15 版](releases/2026-12-15/README.md)收錄 20 縣市 352 區的門牌與里界，以及 16 縣市 288 區的公告學區規則。臺北市、新竹市、屏東縣及臺東縣目前只有門牌與界線，原因見[公告來源清冊](docs/data-sources/district-announcements.md#其餘縣市學區規則的核對事項)。
 
-使用 Node.js 24 與 Python 3.10 以上版本。將同版的 `manifest.json`、`shared.zip` 與 20 個縣市 ZIP 放在 `.data-release/public/pack/`，再執行以下指令。下載器會依[本版可信清單](releases/2026-12-15/manifest.json)比對內容，僅寫入尚不存在的還原目錄。
+使用 Node.js 24 與 Python 3.10 以上版本。以下只下載基隆市，再建置可查學區的網站。
 
 ```sh
 npm ci
-npm run data:download
+npm run data:download -- --county 10017
 npm run data:verify
 npm run build:public
 npm run preview:public
 ```
 
-已還原資料時，可略過 `data:download`。預設從 `.data-release/public/download` 建置到 `.build/public-site`。安裝 Playwright Chromium 後，若建置包含基隆市，可執行 `npm run test:public` 驗證門牌查詢及總覽。
+下載器會依[本版可信清單](releases/2026-12-15/manifest.json)核對每個檔案，再寫入尚不存在的 `.data-release/public/download`。重複 `--county` 可一次選多個縣市，代碼見[檔案清單](releases/2026-12-15/README.md#檔案清單)。省略 `--county` 會下載全部約 160 MB 的資料。要換一組縣市時，加上 `--out .data-release/<新目錄>`，建置時用 `--input-dir` 指定同一目錄。
 
-只選部分縣市時，請備妥共用包及選定的縣市 ZIP，至少要有一個縣市附學區規則。若要增加縣市，請一次指定所有需要的代碼，改用新的目錄，避免覆寫已驗證的資料。例如同時還原臺北市的基礎資料和基隆市的公告學區：
-
-```sh
-npm run data:download -- --county 63000 --county 10017 --out .data-release/north
-npm run build:public -- --input-dir .data-release/north
-```
+建置結果在 `.build/public-site`。全部 288 區約需 20 GB 以上記憶體，只選幾個縣市則需求較低。安裝 Playwright Chromium 後，若建置包含基隆市，可執行 `npm run test:public` 驗證門牌查詢及總覽。離線取得、鏡像與維護者打包步驟見[資料發行](docs/data-release.md)。
 
 ### 完整網站
 
-`npm run build` 需要本機完整資料，包括所有收錄區域的學區規則、校址查證和共用索引輸入。備妥[本機完整資料](docs/data-release.md#僅供本機的全國還原驗證)及 Node.js 24 後，從專案根目錄執行：
+`npm run build` 供持有本機完整資料的維護者使用，需要 `data/` 內所有收錄區域的學區規則、校址查證和共用索引輸入。`data/` 不進版本管理，還原方式見[本機完整資料](docs/data-release.md#僅供本機的全國還原驗證)。
 
 ```sh
 npm ci
@@ -61,18 +56,19 @@ npm run preview
 
 開啟 <http://127.0.0.1:4173/>，由全國總覽查門牌、學校或村里。點選收錄統計旁的「資料來源與授權」，可開啟隨站提供的 `notices.txt`。全國站需透過 HTTP 開啟。全國建置實測約 25 分鐘，記憶體峰值約 22.3 GB，輸出約 2.6 GB，請預留至少 24 GB 記憶體。
 
-若要檢查單一行政區的資料，可在 `npm ci` 後只建置該區。以下以斗六市為例，`--rules` 會加入公告學區判讀：
+若要檢查單一行政區的資料，可只建置該區。以下以斗六市為例，先下載雲林縣，`--rules` 會加入公告學區判讀：
 
 ```sh
+npm run data:download -- --county 10009 --out .data-release/yunlin
 node scripts/build-region.cjs \
-  --input data/regions/10009010/input.json.gz \
-  --rules data/district-rules/yunlin-115/rules.json \
+  --input .data-release/yunlin/data/regions/10009010/input.json.gz \
+  --rules .data-release/yunlin/data/district-rules/yunlin-115/rules.json \
   --output .build/douliu.json
 ```
 
 參數與資料包欄位見[公告規則建置](docs/district-rules.md)。
 
-若只想查看斗六離線版，執行 `npm run build:legacy` 後開啟 `dist/Douliu-TGOS-Map.html`。地圖資料內建於單檔，TGOS 街道底圖需要網路。舊單檔的 TGOS 線上圖磚尚待實機查驗。
+持有本機完整資料時，也可執行 `npm run build:legacy` 產生斗六離線版，再開啟 `dist/Douliu-TGOS-Map.html`。地圖資料內建於單檔，TGOS 街道底圖需要網路。舊單檔的 TGOS 線上圖磚尚待實機查驗。
 
 ## 參與與授權
 
@@ -86,7 +82,7 @@ node scripts/build-region.cjs \
 
 ## 驗證指令與基準
 
-執行 `npm run test:quick` 可驗證座標轉換、學校名錄、斗六單檔建置基準、隨站來源聲明與 352 區快照的公告對應及 SHA-256。全國建置測試另外核對有效門牌總筆數。完整測試指令與歷次結果見[驗證紀錄](docs/coverage-and-research.md#驗證指令與基準)。
+執行 `npm run test:code` 可在沒有正式資料時驗證座標轉換、區域建置、學區判讀與校區核對，需要正式資料的案例會標示略過。`npm run check:tree` 確認提交只含程式與文件。持有完整資料時，`npm run test:quick` 另驗證斗六單檔建置基準與 352 區快照的公告對應及 SHA-256。全國建置測試另外核對有效門牌總筆數。完整測試指令與歷次結果見[驗證紀錄](docs/coverage-and-research.md#驗證指令與基準)。
 
 ## 設計稿與實作差異
 

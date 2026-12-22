@@ -24,7 +24,7 @@ npm ci
 .build/geojson-venv/bin/python -I scripts/taipei-comparison/run.py
 ```
 
-若共用既有環境，以上 Python 改為該鎖版環境的絕對路徑。`run.py` 先驗 SHA、擷取，再呼叫未改動的 `validateFields`／`validateGeometry`／`compute`，最後產生本 Markdown 與相鄰 JSON。可用 `--cache-dir`、`--work-dir`、`--output-dir` 指定位置，位置不寫入報告。一般專案建置／測試不讀臺北來源；專用完整實驗需快取的官方檔。
+若共用既有環境，以上 Python 改為該鎖版環境的絕對路徑。`run.py` 先驗 SHA、擷取，再呼叫未改動的 `validateFields`／`validateGeometry`／`compute`，最後產生本 Markdown 與相鄰 JSON。JSON 約 4.6 MB，不進版本管理，重跑實驗即可取得。可用 `--cache-dir`、`--work-dir`、`--output-dir` 指定位置，位置不寫入報告。一般專案建置／測試不讀臺北來源；專用完整實驗需快取的官方檔。
 
 12 份正規化 gzip 合計 13,291,860 bytes，全部保存在 repo 外的 `~/.cache/taiwan-school-district-map/taipei-comparison/`，不提交大型輸入或 metric cells。逐區 SHA、位元組數與建置統計在相鄰 JSON；固定 gzip mtime 0、空 filename、level 9，固定來源與排序可重建相同報告。
 

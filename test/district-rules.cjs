@@ -1,5 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const needsData = require('./needs-data.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
@@ -662,7 +663,7 @@ test('road-side and local unknowns stay pending, expose all branches and count e
   assert.equal(region.districts['99000010001/1'].primary.branches.length, 2);
   assert.equal(report.rules.pendingRecords.primary, 4);
 });
-test('Douliu reproduces the frozen 835 district decisions through the public build', async () => {
+test('Douliu reproduces the frozen 835 district decisions through the public build', needsData, async () => {
   const { runBuild } = require('../scripts/build-region.cjs');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'douliu-rules-'));
   try {
@@ -746,7 +747,7 @@ test('ranges and enumerated full addresses preserve unhit branches and fall back
   );
   await assert.rejects(build(bad), /P.*街路段.*不存在路/);
 });
-test('the region CLI accepts a rules file and publishes the same deterministic build report', () => {
+test('the region CLI accepts a rules file and publishes the same deterministic build report', needsData, () => {
   const { spawnSync } = require('node:child_process');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rules-cli-'));
   try {
@@ -776,7 +777,7 @@ test('the region CLI accepts a rules file and publishes the same deterministic b
     fs.rmSync(dir, { recursive: true });
   }
 });
-test('the legacy HTML embeds the same sourced decisions instead of school-specific rule code', () => {
+test('the legacy HTML embeds the same sourced decisions instead of school-specific rule code', needsData, () => {
   const { spawnSync } = require('node:child_process');
   // Only the legacy single file is under test; the nationwide site build takes over twenty minutes.
   const built = spawnSync('npm', ['run', 'build:legacy'], { encoding: 'utf8' });

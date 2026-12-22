@@ -255,7 +255,7 @@ def write_markdown(report,file):
         '安裝本專案 Node 鎖版套件與既有 GeoJSON 的鎖版 Shapely 環境後執行（Python 3.10.12、Shapely 2.1.2／GEOS 3.13.1、Node 24.14.0）：', '', '```sh', 'npm ci',
         '.build/geojson-venv/bin/python -I -m unittest discover -s test/taipei-comparison -v',
         '.build/geojson-venv/bin/python -I scripts/taipei-comparison/run.py', '```', '',
-        '若共用既有環境，以上 Python 改為該鎖版環境的絕對路徑。`run.py` 先驗 SHA、擷取，再呼叫未改動的 `validateFields`／`validateGeometry`／`compute`，最後產生本 Markdown 與相鄰 JSON。可用 `--cache-dir`、`--work-dir`、`--output-dir` 指定位置，位置不寫入報告。一般專案建置／測試不讀臺北來源；專用完整實驗需快取的官方檔。', '',
+        '若共用既有環境，以上 Python 改為該鎖版環境的絕對路徑。`run.py` 先驗 SHA、擷取，再呼叫未改動的 `validateFields`／`validateGeometry`／`compute`，最後產生本 Markdown 與相鄰 JSON。JSON 約 4.6 MB，不進版本管理，重跑實驗即可取得。可用 `--cache-dir`、`--work-dir`、`--output-dir` 指定位置，位置不寫入報告。一般專案建置／測試不讀臺北來源；專用完整實驗需快取的官方檔。', '',
         '12 份正規化 gzip 合計 '+f"{sum(r['bytes'] for r in report['extraction']['normalizedInputs']):,}"+' bytes，全部保存在 repo 外的 `~/.cache/taiwan-school-district-map/taipei-comparison/`，不提交大型輸入或 metric cells。逐區 SHA、位元組數與建置統計在相鄰 JSON；固定 gzip mtime 0、空 filename、level 9，固定來源與排序可重建相同報告。', '',
         '## 比對定義', '',
         '- 官方先以 `LIE_CODE`＋`LI_NO` 合併多筆部件，再按 SDFNAME 的範圍／清單展開鄰；有交集的鄰清單遞移合併成一個比對單位。對應推估為該單位全部登記鄰的聯集。名稱只用於核對，不作比對鍵。',

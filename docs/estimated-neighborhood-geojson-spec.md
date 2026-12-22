@@ -18,7 +18,7 @@
 
 原始正面積部件、洞與細縫完整保存在 raw metric 附檔。格網正規化可能合併部件、消除極小洞或細縫；逐里鄰保存 raw／normalized 部件數、洞數、面積、周長、雙向面積差與邊界距離，不能只報 aggregate。不得宣稱被刪除邊界全部移動 ≤1 微米，也不得將所有微洞都當作已證明的浮點 artifact。若整個有正面積的登記鍵在正規化後消失，v1 建置須停止並定位，不能悄悄改列無種子或裁空。
 
-原規格 0.001 m 等座標交換容差改為比較 **normalized metric → 最終 GeoJSON**；raw → normalized 的改變以獨立全量報告揭露，不套用該數值一致性門檻。洞／部件保存要求在 normalized metric → 最終 GeoJSON 間仍全部適用。原始嚴格方案及數值決策證據見[精度決策](../.scratch/estimated-neighborhood-geojson/02-precision-decision.md)。
+原規格 0.001 m 等座標交換容差改為比較 **normalized metric → 最終 GeoJSON**；raw → normalized 的改變以獨立全量報告揭露，不套用該數值一致性門檻。洞／部件保存要求在 normalized metric → 最終 GeoJSON 間仍全部適用。
 
 附檔包含原始 EPSG:3826 米制 JSON、normalized 米制 JSON 與逐鄰差異報告。米制 JSON 不是 RFC 7946 GeoJSON。三份附檔皆含原始快照 SHA、引擎及政策版本；不含目前時間、機器路徑或效能量測。以內容雜湊產生固定 generation-id，先寫入並驗證不可變附檔，再由 metadata 的相對路徑／SHA 引用。主 GeoJSON 為最後原子替換提交點；失敗保留舊主檔及其可解析附檔。
 

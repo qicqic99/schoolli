@@ -1,10 +1,10 @@
 # 版本化資料包
 
-本版資料日期為 2026-12-15。打包與下載使用 Python 3.10 以上版本的標準函式庫，網站建置使用 Node.js 24。在專案根目錄執行。公開範圍由[發行政策](../scripts/data-release/policy.json)的 `publicFiles` 與 `publicHashes` 決定。全國包由 `manifest.json`、`shared.zip` 與 20 個縣市 ZIP 組成。每份 ZIP 都附來源與授權文件。查詢用的學區規則限於 7 縣市 83 區，其他地區可使用基礎資料。
+本版資料日期為 2026-12-15。打包與下載使用 Python 3.10 以上版本的標準函式庫，網站建置使用 Node.js 24。在專案根目錄執行。公開範圍由[發行政策](../scripts/data-release/policy.json)的 `publicFiles` 與 `publicHashes` 決定。全國包由 `manifest.json`、`shared.zip` 與 20 個縣市 ZIP 組成。每份 ZIP 都附來源與授權文件。學區規則涵蓋 16 縣市 288 區，其他地區可使用基礎資料。
 
 ## 使用公開包
 
-將檔案放在 `.data-release/public/pack/`，或將 `--manifest` 指向同版資料的本機路徑或 HTTPS 網址。正式端點尚未上線。使用[同版可信清單](../releases/2026-12-15/manifest.json)核對來源。只查基隆市時，備妥 `manifest.json`、`shared.zip` 和 `10017.zip` 即可。
+資料放在 GitHub Release [`data-2026-12-15`](https://github.com/qicqic99/schoolli/releases/tag/data-2026-12-15)。下載器先找 `.data-release/public/pack/manifest.json`，沒有時改用[發行政策](../scripts/data-release/policy.json)的 `downloadUrl`，並以[同版可信清單](../releases/2026-12-15/manifest.json)核對來源。`--manifest` 可指定其他本機路徑或 HTTPS 鏡像。
 
 ```sh
 npm ci
@@ -60,15 +60,12 @@ node scripts/build-region.cjs \
   --output .build/release-demo/10009140-with-rules.json
 ```
 
-全站建置需要各區快照、學區規則、人工校址查證、道路門牌統計及其他共用索引輸入。全國公開包只包含核准清單。已有本機完整包時，可在另一個相同版本、資料目錄空白的程式副本中重建全站；以下用已還原且核驗完成的資料。若使用原 repo 建立新 clone，請使用 sparse checkout 先略過 data，再安裝還原結果。請在含本次版本變更的程式提交上執行。
+全站建置需要各區快照、學區規則、人工校址查證、道路門牌統計及其他共用索引輸入。全國公開包只包含核准清單。已有本機完整包時，可在另一個相同版本的程式副本中重建全站。以下用已還原且核驗完成的資料。
 
 ```sh
 (
 set -e
-git clone --no-checkout . ../schoolli-local-rebuild
-git -C ../schoolli-local-rebuild sparse-checkout set --no-cone '/*' '!/data/'
-git -C ../schoolli-local-rebuild checkout
-test ! -e ../schoolli-local-rebuild/data
+git clone . ../schoolli-local-rebuild
 cp -a .data-release/local-only/download/data ../schoolli-local-rebuild/data
 cd ../schoolli-local-rebuild
 npm ci
@@ -83,7 +80,7 @@ npm run build
 
 本版公開包涵蓋 352 區的門牌與里界快照。140 區的原始校址對照僅供本機使用。打包器先比對 policy.json 的 publicHashes 與原始檔，再從獨立 config.json 及快照內嵌 config 移除 schoolAddressMappings 欄位，以固定 gzip 表頭重建 input.json.gz 並更新 input-manifest.json。快照中的門牌、座標、來源與例外紀錄保留原始 JSON 表示。下載器對照獨立的 transformed-sha256.json 鎖定轉換後檔案，並查驗區域內部 manifest 與來源雜湊。重打這 140 區時須使用能重現相同 gzip 結果的 Python/zlib 環境。
 
-manifest 的 packages 逐包列出 filename、regionCount、layers、壓縮檔與內容 SHA-256。regionCount 計算含門牌快照的鄉鎮區數，layers 依資料目錄標示類別。基隆市、苗栗縣、雲林縣、桃園市、花蓮縣、金門縣及澎湖縣共 83 區的公告規則亦在本機公開候選包。花蓮與金門的規則依目前可追溯的公文及附件連結列入候選，正式發行前應依[資料授權](../DATA-LICENSE.md)複查。其餘縣市仍須自行取得有權使用的公告規則。顯名文件由發行者維護，同一發行版本的文件雜湊記在 manifest，每個 ZIP 均隨附。publicHashes 記錄已核准的原始資料版本。
+manifest 的 packages 逐包列出 filename、regionCount、layers、壓縮檔與內容 SHA-256。regionCount 計算含門牌快照的鄉鎮區數，layers 依資料目錄標示類別。公告規則涵蓋 16 縣市 288 區，逐件依據見[公告來源清冊](data-sources/district-announcements.md#發行範圍複核)。臺北市、新竹市、屏東縣及臺東縣仍須自行取得有權使用的公告規則。顯名文件由發行者維護，同一發行版本的文件雜湊記在 manifest，每個 ZIP 均隨附。publicHashes 記錄已核准的原始資料版本。
 
 例如還原基隆公開包後，可單獨執行下列命令產生含公告判讀的區域輸出。
 
@@ -100,9 +97,9 @@ node scripts/build-region.cjs --input .data-release/keelung/data/regions/1001701
 
 ## 使用已封版的公開清單
 
-將同版完整公開包放入 `.data-release/public/pack/` 後，直接執行 `npm run data:download`。程式從 `releases/2026-12-15/manifest.json` 計算可信 SHA-256，再核對資料包內的 manifest。手邊沒有資料時，須先向維護者取得公開 ZIP 與 manifest；有可信的同版完整原始資料時亦可自行執行 `npm run data:pack`。目前未設正式下載端點。若收到 HTTPS 公開包網址，可透過 `--manifest` 指定並使用同一份內建信任值。私用包須明確指定 `--sha256`。不同壓縮環境若產生有效但不同的 manifest，應獨立確認發行者提供的 SHA 後再手動指定。
+將同版完整公開包放入 `.data-release/public/pack/` 後，直接執行 `npm run data:download`。程式從 `releases/2026-12-15/manifest.json` 計算可信 SHA-256，再核對資料包內的 manifest。手邊沒有資料包時，同一指令會從 GitHub Release 下載。有可信的同版完整原始資料時亦可自行執行 `npm run data:pack`。使用鏡像時以 `--manifest` 指定網址，仍套用同一份內建信任值。私用包須明確指定 `--sha256`。不同壓縮環境若產生有效但不同的 manifest，應獨立確認發行者提供的 SHA 後再手動指定。
 
-版本輪替由維護者先審核來源與授權，逐檔更新 policy.json 的原始雜湊、必要的轉換清單與 transformed-sha256.json，並更新版本及隨附文件。重建公開包、驗收全部內容與轉換後 SHA，再人工複製該次公開 manifest 到 releases/新版本/manifest.json，將政策與可信清單一起交付。打包與下載命令皆不會更新可信清單。
+版本輪替由維護者先審核來源與授權，逐檔更新 policy.json 的原始雜湊、必要的轉換清單與 transformed-sha256.json，並更新版本及隨附文件。重建公開包、驗收全部內容與轉換後 SHA，再人工複製該次公開 manifest 到 releases/新版本/manifest.json，更新 `downloadUrl`，將政策與可信清單一起交付。打包與下載命令皆不會更新可信清單。
 
 ## 全國公開包單檔攜帶
 
@@ -116,3 +113,7 @@ python3 -m zipfile -e .data-release/SchoolLi-2026-12-15.zip .data-release/receiv
 npm run data:download -- --manifest .data-release/received/manifest.json --out .data-release/verified &&
 npm run data:verify -- --input-dir .data-release/verified
 ```
+
+## 發布到 GitHub Releases
+
+Release 標籤使用 `data-<資料日期>`，附件為 `manifest.json`、21 個分片 ZIP 與全國單檔。下載器以 manifest 的網址為基準尋找同目錄的 ZIP，因此附件檔名不可更動。發布後以乾淨副本執行 `npm run data:download -- --county 10017`，確認公開網址可用。已發布的附件不覆寫，內容有變更時建立新的資料日期與標籤。

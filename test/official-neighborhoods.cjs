@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const needsData = require('./needs-data.cjs');
 const { loadInput } = require('../scripts/region-builder/input.cjs');
 
 test('官方合併單位含邊界、洞、同址跨鄰與門牌筆數', async () => {
@@ -28,7 +29,7 @@ test('官方合併單位含邊界、洞、同址跨鄰與門牌筆數', async ()
   await assert.rejects(indexOfficial({ ...snapshot, units: [unit,unit] }), /重複/);
 });
 
-test('臺北全市官方圖沿用實驗的逐筆對照及聯集面積', () => {
+test('臺北全市官方圖沿用實驗的逐筆對照及聯集面積', needsData, () => {
   const s = loadInput('data/official-neighborhoods/63000/input.json.gz');
   assert.equal(s.crosswalk.length, 456);
   assert.equal(s.crosswalk.reduce((n,r) => n+r.checkedRecords,0), s.counts.records);
@@ -38,7 +39,7 @@ test('臺北全市官方圖沿用實驗的逐筆對照及聯集面積', () => {
   assert.deepEqual(s.units.find(u => u.villageCode==='63000030029' && u.numbers.includes(10)).numbers,[10,11,12,13]);
 });
 
-test('臺北區域建置使用同一還原目錄的官方鄰界快照', async t => {
+test('臺北區域建置使用同一還原目錄的官方鄰界快照', needsData, async t => {
   const fs = require('node:fs');
   const os = require('node:os');
   const path = require('node:path');

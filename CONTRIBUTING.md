@@ -6,8 +6,8 @@
 
 ## 本機驗證
 
-使用 Node.js 24 與 Python 3.12，從專案根目錄執行 `npm ci` 與 `npm run test:quick`。CI 使用相同的輕量測試，其中斗六離線版在暫存目錄建置。修改時可依影響範圍執行相關的規則、資料或瀏覽器測試。完整建置和測試的資源需求、原始來源快取與重跑路徑見[研究紀錄](docs/coverage-and-research.md#建置與測試)。
+使用 Node.js 24 與 Python 3.12，從專案根目錄執行 `npm ci`、`npm run check:tree` 與 `npm run test:code`。這些測試不需要正式資料，CI 也執行同一組。操作介面可用 `npm run build:demo` 的合成資料。修改時可依影響範圍執行相關的規則、資料或瀏覽器測試。完整建置和測試的資源需求、原始來源快取與重跑路徑見[研究紀錄](docs/coverage-and-research.md#建置與測試)。
 
-原始修改放在 `src/`、`scripts/` 和 `data/`。資料換版請附公告學年度、來源版本和可驗證的變更依據，一起核對資料包、來源說明、統計與測試。從 [區域建置](docs/region-builder.md) 或[學區規則](docs/district-rules.md)開始。
+原始修改放在 `src/` 與 `scripts/`。正式資料不進版本管理，請勿提交 `data/`、`dist/` 或下載的公告附件。公告轉寫有誤時請開 Issue，維護者會更新規則並發行新版資料包。資料換版請附公告學年度、來源版本和可驗證的變更依據，一起核對資料包、來源說明、統計與測試。從 [區域建置](docs/region-builder.md) 或[學區規則](docs/district-rules.md)開始。
 
 PR 請說明改動、重現方式及已通過的檢查。若只是測得離線資料或自動化瀏覽器流程，請另記 TGOS 是否經線上操作查驗。

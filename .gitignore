@@ -1,22 +1,7 @@
 node_modules/
 .build/
 __pycache__/
-dist/douliu-estimated-neighborhoods.geojson
-dist/douliu-estimated-neighborhood-artifacts/
 .impeccable/
-dist/regions/
-dist/coverage.json
-dist/addresses.json
-dist/villages.json
-dist/schools.json
-dist/announcements/
-dist/school-districts/
-dist/boundaries/
-dist/administration-exceptions.json
-dist/index.html
-dist/site/
-/dist/school-site-audit.json
-/dist/notices.txt
 
 # Local settings and credentials
 .env
@@ -31,28 +16,8 @@ dist/site/
 *.log
 .ruff_cache/
 
-# Generated county ingestion files
-/.scratch/*-ingest/build/
-/.scratch/*-ingest/packages/
-/.scratch/*-ingest/out/
-/.scratch/*-ingest/**/*-report.json
-/.scratch/*-ingest/brief.md
-
-# Local files from the December 2026 county ingestion work
-/.scratch/kinmen-ingest/audit.cjs
-/.scratch/kinmen-ingest/build.sh
-/.scratch/kinmen-ingest/count.py
-/.scratch/kinmen-ingest/measure.py
-/.scratch/miaoli-ingest/audit.cjs
-/.scratch/miaoli-ingest/build.sh
-/.scratch/miaoli-ingest/inside.cjs
-/.scratch/miaoli-ingest/inside.json
-/.scratch/miaoli-ingest/schools.json
-/.scratch/miaoli-ingest/stats
-/.scratch/miaoli-ingest/unmatched
-/.scratch/penghu-ingest/run.sh
-/.scratch/penghu-ingest/sites.cjs
-/.scratch/penghu-ingest/sites.json
-/.scratch/penghu-ingest/stats.cjs
-/.scratch/penghu-ingest/zones.py
+# 正式資料、建置輸出與內部工作紀錄不進版本管理。資料由 GitHub Releases 提供。
+/data/
+/dist/
 /.data-release/
+/.scratch/

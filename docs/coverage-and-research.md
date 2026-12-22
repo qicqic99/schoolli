@@ -39,7 +39,7 @@
 - **宜蘭縣**：縣府計畫處有含座標的門牌檔，但要依《宜蘭縣門牌位置資料使用及收費辦法》申請，全縣一般收費 112,950 元、學術機構 56,550 元，而且未經書面許可不得公開原始資料或加值成果。115 學年度的學區規則已轉寫完成（國小 77 校、國中 27 校），放在 `data/pending-district-rules/yilan-115/`，鄰號尚未用門牌核對。
 - **連江縣**：查無公開的門牌點位檔。學區只找到 110 年的府函，寫明以鄉為單位，但南竿鄉與莒光鄉同鄉有多所學校，查不到現行的各校範圍，因此沒有轉寫規則。
 
-兩縣的來源盤點與正式取得途徑記在 `.scratch/yilan-ingest/delivery.md` 與 `.scratch/lienchiang-ingest/delivery.md`。
+兩縣的來源盤點與取得途徑見[公告來源清冊](data-sources/district-announcements.md)與[門牌來源清冊](data-sources/addresses.md)。
 
 各縣市需要知道的事：
 
@@ -62,7 +62,7 @@
 | 澎湖縣 | 門牌座標是 TM2 119 分帶，換算後才進資料包。全縣學區表未標示學年度（表內日期 2025-02-06），馬公市另有 115 學年度的表，範圍一致。馬公市以六條路圍出的自由學區有 2,238 筆國中門牌待核對；六個離島村里的自由學區沒有列出學校，502 筆待核對。 |
 | 金門縣 | 門牌座標是 TM2 119 分帶。公告（2023-02-06 修正）未標示學年度，以村里、自然村與道路段劃分，不用鄰。自然村名與門牌地名完全相同的才逐門牌判定，沒有換算成鄰號。整個里鄰待核對的只有烏坵鄉公告漏列的 8 筆（表內 8／8）；其餘待核對發生在同一里鄰內，依門牌逐筆標示，主要是榜林村榜林、東州兩處重列與榜林村、金水里缺自然村資訊的道路，連同烏坵每個學級共 841 筆。 |
 
-各縣市的來源雜湊、逐區統計與重跑指令在 `.scratch/<縣市>-ingest/delivery.md`。臺北市、新竹市、嘉義市另有下面的專節。
+各縣市的來源雜湊記在資料包的規則檔與各區 `config.json`，重跑方式見各擷取器的 `--help`。臺北市、新竹市、嘉義市另有下面的專節。
 
 ## 校址定位與資料限制
 
@@ -77,7 +77,7 @@
 
 僑和國小採用[校方所載](https://choes.ylc.edu.tw/cp.aspx?n=7842)興桐村新莊 1 號。國土測繪中心校園圖層僅用來找出需要覆核的點，不能用最近色塊認定學校。許厝分校地址已核對，115 學年度是否仍在該址授課尚未確認。登記與地理位置有差異時，兩項資訊分別保留，不能據此更動公告學區。
 
-查閱[逐校查證結果](../.scratch/school-site-repair/review-queue.csv)、[校區欄位與來源核對](site-indexes.md)和[官方圖層重跑方式](school-tiles.md)。執行 `npm run build` 會產生 `dist/school-site-audit.json`，一般建置不會下載圖磚。
+查閱[校區欄位與來源核對](site-indexes.md)和[官方圖層重跑方式](school-tiles.md)。執行 `npm run build` 會產生 `dist/school-site-audit.json`，一般建置不會下載圖磚。
 
 ## 嘉義市
 
@@ -244,13 +244,13 @@ npm test
 npm run test:taipei
 ```
 
-2026-12-11 在本版程式重跑：四項建置成功（20 區），`test:site` **80/80**（建置 CLI 1、HTTP 79）、`test:yunlin` **25/25**、`test:indexes` **29/29**、`test:rules` **39/39**；`npm test` **142/142**、邊界實驗 **7/7**、舊單檔三段離線瀏覽器流程通過。`test:taipei` **15/15** 為第 13 票的既有驗證，本輪審查修正未重跑臺北實驗。匯出相關測試需要下節的鎖版 Python 環境，可用 `DOULIU_GEOJSON_PYTHON` 指定；瀏覽器可用 `CHROME_PATH` 指定。詳細執行證據見[最終審查修正紀錄](../.scratch/nationwide-ui/review-fixes-final.md)；臺北既有驗證見 [13 Comments](../.scratch/nationwide-ui/issues/13-docs-sync.md#comments)。臺北完整實驗、重型 GeoJSON 獨立稽核及原始來源擷取另有命令，未包含於此一般回歸。
+2026-12-11 在本版程式重跑：四項建置成功（20 區），`test:site` **80/80**（建置 CLI 1、HTTP 79）、`test:yunlin` **25/25**、`test:indexes` **29/29**、`test:rules` **39/39**；`npm test` **142/142**、邊界實驗 **7/7**、舊單檔三段離線瀏覽器流程通過。`test:taipei` **15/15** 為第 13 票的既有驗證，本輪審查修正未重跑臺北實驗。匯出相關測試需要下節的鎖版 Python 環境，可用 `DOULIU_GEOJSON_PYTHON` 指定；瀏覽器可用 `CHROME_PATH` 指定。臺北完整實驗、重型 GeoJSON 獨立稽核及原始來源擷取另有命令，未包含於此一般回歸。
 
 2026-12-12 階層導覽設計修正整合地圖效能與選校呈現後，`npm run test:site` **94/94**（建置 CLI 1、HTTP 93）通過，`npm run test:yunlin` **30/30**、`npm test` **142/142**、邊界實驗 **7/7** 與舊單檔三段離線瀏覽器流程通過；其中 12 個新測試驗證清單列布局、目前項目可見性、麵包屑、逐層清單、延後載入、歷史、鍵盤、手機與對比。
 
 斗六單檔重建後與 Git 版本逐位元組相同，SHA-256 `91566468039fd77055046b995c8ebf7e702225aa350fbf3533afb82fcb3c8efe`；正式區域包 SHA-256 `d689eb84df08c153d74bc11726ef008b99b60d0b590ac57a3d1a138bb8e78939`，仍符合[凍結基準](../test/fixtures/douliu-region-package.json)。歷史票的測試數與早期格式雜湊只適用於當時提交，不作目前基準。自動瀏覽器測試攔截外部網路，2026-12-13 另於全國網站連線抽查 TGOS 校址套疊。舊單檔的線上圖磚仍待另驗。
 
-2026-12-13 校址查證與地圖修復驗收通過。網站 105/105、雲林 34/34、嘉義 15/15、索引 50/50、規則 47/47、核心 174/174、邊界 7/7，另驗證舊單檔離線操作與 4 項校園圖磚測試。各套件有重疊案例。詳見[驗收紀錄](../.scratch/school-site-repair/acceptance.md)及[236 筆校區明細](../.scratch/school-site-repair/school-sites-20261213.csv)。
+2026-12-13 校址查證與地圖修復驗收通過。網站 105/105、雲林 34/34、嘉義 15/15、索引 50/50、規則 47/47、核心 174/174、邊界 7/7，另驗證舊單檔離線操作與 4 項校園圖磚測試。各套件有重疊案例。
 
 2026-12-14 鄉鎮查詢重構驗收通過。網站 112/112、雲林 34/34、嘉義 15/15、核心 174/174、邊界 7/7，另驗證舊單檔流程。最終手機排版調整後再跑 19 個相關案例，均通過。22 個區域資料包、學校名錄、校址核對報告與斗六單檔的雜湊均與重構前一致。
 
@@ -326,30 +326,30 @@ npm run test:taipei
 | 雲林學區公告 | 115 學年度／2026-01-19 修正版 | `2f509fed3ded76ffab91a8012a5c1c5bd04e2b5b2de917809499ff829ca1010a` |
 | 北港新街里附件 | 2026-01-01 起調整鄰別 | `b99802287ea2850236a338f036e74114c831b3fdb0d79bffac3eecd7132e25a3` |
 
-每個區域的來源 URL、檔名、來源／下載日期、原檔 SHA 記於 `data/regions/<code>/config.json`；同目錄 `input-manifest.json` 記正規化 gzip 的 SHA 與長度，建置時逐一驗證。全部區域共用上述村里與公告版本，門牌分檔依下表；兩份分檔不能當作不同日期。全站行政來源見 [sources.json](../data/administration/sources.json)，正規化快照雜湊見 [input-manifest.json](../data/administration/input-manifest.json)；教育部 115 學年三份名錄的原檔來源／SHA 見[名錄來源清單](../data/school-directory/moe-115/sources.json)，公告與北港附件見[規則檔](../data/district-rules/yunlin-115/rules.json)。全國路名預算來源見 [data/road-counts/](../data/road-counts/)。
+每個區域的來源 URL、檔名、來源／下載日期、原檔 SHA 記於 `data/regions/<code>/config.json`；同目錄 `input-manifest.json` 記正規化 gzip 的 SHA 與長度，建置時逐一驗證。全部區域共用上述村里與公告版本，門牌分檔依下表；兩份分檔不能當作不同日期。全站行政來源見 `data/administration/sources.json`，正規化快照雜湊見 `data/administration/input-manifest.json`；教育部 115 學年三份名錄的原檔來源／SHA 見名錄來源清單（`data/school-directory/moe-115/sources.json`），公告與北港附件見規則檔（`data/district-rules/yunlin-115/rules.json`）。全國路名預算來源見 `data/road-counts/`。
 
 | 區域設定（同目錄含輸入 manifest） | 門牌分檔 |
 | --- | --- |
-| [10009010 斗六市](../data/regions/10009010/config.json) | 01 |
-| [10009020 斗南鎮](../data/regions/10009020/config.json) | 01 |
-| [10009030 虎尾鎮](../data/regions/10009030/config.json) | 01 |
-| [10009040 西螺鎮](../data/regions/10009040/config.json) | 01 |
-| [10009050 土庫鎮](../data/regions/10009050/config.json) | 01 |
-| [10009060 北港鎮](../data/regions/10009060/config.json) | 01 |
-| [10009070 古坑鄉](../data/regions/10009070/config.json) | 01 |
-| [10009080 大埤鄉](../data/regions/10009080/config.json) | 01 |
-| [10009090 莿桐鄉](../data/regions/10009090/config.json) | 01 |
-| [10009100 林內鄉](../data/regions/10009100/config.json) | 01 |
-| [10009110 二崙鄉](../data/regions/10009110/config.json) | 02 |
-| [10009120 崙背鄉](../data/regions/10009120/config.json) | 02 |
-| [10009130 麥寮鄉](../data/regions/10009130/config.json) | 02 |
-| [10009140 東勢鄉](../data/regions/10009140/config.json) | 02 |
-| [10009150 褒忠鄉](../data/regions/10009150/config.json) | 02 |
-| [10009160 臺西鄉](../data/regions/10009160/config.json) | 02 |
-| [10009170 元長鄉](../data/regions/10009170/config.json) | 02 |
-| [10009180 四湖鄉](../data/regions/10009180/config.json) | 02 |
-| [10009190 口湖鄉](../data/regions/10009190/config.json) | 02 |
-| [10009200 水林鄉](../data/regions/10009200/config.json) | 02 |
+| 10009010 斗六市（`data/regions/10009010/config.json`） | 01 |
+| 10009020 斗南鎮（`data/regions/10009020/config.json`） | 01 |
+| 10009030 虎尾鎮（`data/regions/10009030/config.json`） | 01 |
+| 10009040 西螺鎮（`data/regions/10009040/config.json`） | 01 |
+| 10009050 土庫鎮（`data/regions/10009050/config.json`） | 01 |
+| 10009060 北港鎮（`data/regions/10009060/config.json`） | 01 |
+| 10009070 古坑鄉（`data/regions/10009070/config.json`） | 01 |
+| 10009080 大埤鄉（`data/regions/10009080/config.json`） | 01 |
+| 10009090 莿桐鄉（`data/regions/10009090/config.json`） | 01 |
+| 10009100 林內鄉（`data/regions/10009100/config.json`） | 01 |
+| 10009110 二崙鄉（`data/regions/10009110/config.json`） | 02 |
+| 10009120 崙背鄉（`data/regions/10009120/config.json`） | 02 |
+| 10009130 麥寮鄉（`data/regions/10009130/config.json`） | 02 |
+| 10009140 東勢鄉（`data/regions/10009140/config.json`） | 02 |
+| 10009150 褒忠鄉（`data/regions/10009150/config.json`） | 02 |
+| 10009160 臺西鄉（`data/regions/10009160/config.json`） | 02 |
+| 10009170 元長鄉（`data/regions/10009170/config.json`） | 02 |
+| 10009180 四湖鄉（`data/regions/10009180/config.json`） | 02 |
+| 10009190 口湖鄉（`data/regions/10009190/config.json`） | 02 |
+| 10009200 水林鄉（`data/regions/10009200/config.json`） | 02 |
 
 教育部衍生名錄快照 SHA-256 為 `f1ec60224d98a9d2f9b4471f8f8ac6ff9d0089ea31cefac6effbbed2e97132ae`，含 3,579 筆校級；雲林 197 筆中 182 筆有座標、15 筆無座標（含 2 筆待確認）。全站資產由實際區域包重建；`build:indexes` 標準輸出列每份資產的 SHA／bytes／gzip bytes，`coverage.json` 列各區域包的來源版本、SHA 與 generation。建置契約版本為區域輸入 v1、區域資料包 v2／`region-builder-v2`、全站索引 v1。不同層的雜湊不可互換。
 
@@ -363,7 +363,7 @@ npm run test:taipei
 
 `npm run experiment:boundaries` 使用隨附的門牌與里界快照重跑兩組五折空間留出實驗，輸出 JSON 明細及 Markdown 摘要到 `experiments/results/`。`npm run test:boundaries` 可單獨驗證實驗規則及現行 50 公尺色塊的一致性。實驗比較未知位置的鄰別推估，詳細設定、結果與限制見[留出實驗說明](boundary-experiment.md)及[結果表](../experiments/results/boundary-experiment.md)。
 
-臺北市網站區域已改用官方鄰界呈現。以下對照研究量測的是「若改用門牌推估」與官方鄰界的差異，供其他沒有官方鄰界的縣市參考。固定報告的全市比較範圍 D 為 267,811,631.174735 m²，一致率 **34.1973%**、錯鄰率 **5.9236%**、未覆蓋率 **59.8791%**；9,561 個有效單位的 IoU 中位數為 **70.8690%**。三率同以扣除多重覆蓋的 D 為分母，未覆蓋也計入；不是門牌查詢正確率。來源日期不同，差異不能全歸因於推估；臺北是密集都市，不能直接套用到鄉村。完整定義、例外與逐區結果見[臺北報告](../experiments/results/taipei-official-comparison.md)及[機器可讀結果](../experiments/results/taipei-official-comparison.json)。
+臺北市網站區域已改用官方鄰界呈現。以下對照研究量測的是「若改用門牌推估」與官方鄰界的差異，供其他沒有官方鄰界的縣市參考。固定報告的全市比較範圍 D 為 267,811,631.174735 m²，一致率 **34.1973%**、錯鄰率 **5.9236%**、未覆蓋率 **59.8791%**；9,561 個有效單位的 IoU 中位數為 **70.8690%**。三率同以扣除多重覆蓋的 D 為分母，未覆蓋也計入；不是門牌查詢正確率。來源日期不同，差異不能全歸因於推估；臺北是密集都市，不能直接套用到鄉村。完整定義、例外與逐區結果見[臺北報告](../experiments/results/taipei-official-comparison.md)。機器可讀的 JSON 由 `npm run experiment:taipei` 重新產生。
 
 臺北官方鄰界對照另用 `npm run experiment:taipei` 從外部官方快取重跑，`npm run test:taipei` 驗證其 Python 契約；兩者沿用下節的鎖版環境與 `DOULIU_GEOJSON_PYTHON`。來源、比對方法及歷史方法紀錄見[臺北報告](../experiments/results/taipei-official-comparison.md)。
 
@@ -393,7 +393,7 @@ npm run test:neighborhoods:citywide
 
 命令先沿用原建置器重建 `.build/city-data.json`。CLI 只接受固定快照，不接受自訂 input；未知里名、未登記鄰號或無效 cell 契約會停止並定位。835 個登記鍵逐一列於 manifest，有面結果與 omitted 互斥且完備。無種子記 `no_seed`；有種子但裁後無正面積記 `no_positive_area_after_clip`。六個無種子鄰為虎溪里 26、仁愛里 18／19／20、榴北里 9、嘉東里 9。829 是本版有種子的輸入核對數，不是硬編成功 Feature 數。
 
-2026-12-09 使用者批准 `metric-grid-1e-6-v1`：依原精度種子重建 cell、逐格裁到**原始公分量化顯示里界**、同鄰聯集後，才以 GEOS `set_precision(..., 0.000001 m, mode=valid_output)` 正規化。原始圖形仍完整保存；格網可合併部件或消除極細洞／縫，差異報告逐鄰揭露部件、洞、雙向面積差、獨立對稱差、量測殘差及被移除邊界距離。raw→normalized 不宣稱所有邊界只移動 1 微米。此政策不改來源泰森模型、門牌登記或公告學區，也不授權其他修補。詳見[正式規格](estimated-neighborhood-geojson-spec.md#approved-precision-policy)及[決策證據](../.scratch/estimated-neighborhood-geojson/02-precision-decision.md)。
+2026-12-09 使用者批准 `metric-grid-1e-6-v1`：依原精度種子重建 cell、逐格裁到**原始公分量化顯示里界**、同鄰聯集後，才以 GEOS `set_precision(..., 0.000001 m, mode=valid_output)` 正規化。原始圖形仍完整保存；格網可合併部件或消除極細洞／縫，差異報告逐鄰揭露部件、洞、雙向面積差、獨立對稱差、量測殘差及被移除邊界距離。raw→normalized 不宣稱所有邊界只移動 1 微米。此政策不改來源泰森模型、門牌登記或公告學區，也不授權其他修補。詳見[正式規格](estimated-neighborhood-geojson-spec.md#approved-precision-policy)。
 
 每次發布伴隨三份內容定址、不可變的附檔：raw EPSG:3826 米制 JSON、normalized 米制 JSON、全量逐鄰差異報告。米制 JSON 不是 RFC 7946 GeoJSON。它們放在主檔旁的 `douliu-estimated-neighborhood-artifacts/<generation-id>/`；GeoJSON metadata 記相對路徑、SHA-256 與來源快照 SHA。搬移成品時須連同這個附檔目錄一起搬移。檔內不含目前時間、效能量測或機器路徑，相同快照、設定與鎖版工具可重現相同位元組。
 
@@ -403,13 +403,13 @@ raw／normalized 量測副本先經 WKB 重讀清除 precision model，分列 wo
 
 附檔先寫入並驗證，主 GeoJSON 最後以同目錄暫存檔原子替換；失敗保留舊主檔及其可解析附檔。未引用但完整的內容定址附檔可供重試／追溯；暫存檔會清理。公開入口 `buildMetricInventory(cityData, selection, sources)` 批次產生米制盤點，`buildFeatureCollection(cityData, selection, sources, prepared)` 只組裝 collection，`runExport({ selection, outputPath })` 負責固定來源與發布。原 `buildNeighborhoodGeometry(group, neighborhood)` 與未提供 prepared 的 collection 保留 strict 合成／回歸入口。 `publishCollection`／`writeCollection` 另要求獨立的可信 `{ cityData, selection, sources }`；正規化發布再提供完整 `inventory`，只傳 geometry Map 不足以驗證來源、逐鍵盤點與三份附檔。發布器在 I/O 前複製必要契約，並在最終位元組幾何回驗後核對來源檔及附檔的實際 SHA-256，再替換主檔。
 
-本版實際輸出 829 筆 Feature（313 Polygon／516 MultiPolygon）、2,833 部件及 5,284 洞；835 登記鍵由 829 有面鍵與 6 個無種子鍵核銷。有種子卻裁後無面的鍵為 0。型別按部件數正規化：單一部件輸出 Polygon，即使 GEOS 原回傳單部件 MultiPolygon。實測與交付雜湊見 [02 驗證](../.scratch/estimated-neighborhood-geojson/02-validation.md)及[交付清單](../.scratch/estimated-neighborhood-geojson/02-delivery.json)。文化里 1 鄰示例及其三份小附檔隨 Git 保留；全市主檔與大型附檔為忽略的本機產物。
+本版實際輸出 829 筆 Feature（313 Polygon／516 MultiPolygon）、2,833 部件及 5,284 洞；835 登記鍵由 829 有面鍵與 6 個無種子鍵核銷。有種子卻裁後無面的鍵為 0。型別按部件數正規化：單一部件輸出 Polygon，即使 GEOS 原回傳單部件 MultiPolygon。所有匯出檔都是本機產物，不進版本管理。
 
-全市獨立驗收入口為 `npm run audit:neighborhoods`，公開 CLI 從原始 city-data 重算 raw／normalized 參考並核對實際 GeoJSON 及全部附檔。完整逐鄰、逐里與真正全市空間聯集報告在 `.build/neighborhood-audit/validation.json` 與相鄰 Markdown；可用 `npm run test:neighborhoods:audit` 重跑故障注入。重型驗收未併入一般 `npm test`，依賴、重跑方式與量測限制見[獨立驗收說明](independent-neighborhood-audit.md)。[04 工作票](../.scratch/estimated-neighborhood-geojson/issues/04-citywide-validation.md)的獨立審查與必要修正已完成，最終程式碼／來源／附檔校驗及重驗結果見[審查修正紀錄](../.scratch/estimated-neighborhood-geojson/review-fixes.md)。TGOS 線上圖磚仍待實機查驗。
+全市獨立驗收入口為 `npm run audit:neighborhoods`，公開 CLI 從原始 city-data 重算 raw／normalized 參考並核對實際 GeoJSON 及全部附檔。完整逐鄰、逐里與真正全市空間聯集報告在 `.build/neighborhood-audit/validation.json` 與相鄰 Markdown；可用 `npm run test:neighborhoods:audit` 重跑故障注入。重型驗收未併入一般 `npm test`，依賴、重跑方式與量測限制見[獨立驗收說明](independent-neighborhood-audit.md)。獨立審查與必要修正已完成。TGOS 線上圖磚仍待實機查驗。
 
 ## 設計稿與實作差異
 
-[DESIGN.md](../DESIGN.md) 記錄已落地的 CSS、元件與學區畫法。OpenPencil v2 `全國版設計稿.fig` 位於 repo 外的 Windows `Documents\OpenPencil\taiwan-school-district-map`；本次不修改或複製設計稿、匯出圖與繪圖原始檔，以下是交付採用的差異紀錄：
+[DESIGN.md](../DESIGN.md) 記錄已落地的 CSS、元件與學區畫法。設計稿未隨程式庫提供。以下是交付採用的差異紀錄：
 
 - 設計稿的收錄狀態與學校卡為斗六先行示意；網站依真實全縣資料顯示雲林已收錄，雲林國中清單完整，東和國中仍揭露未對應地名。西螺示意門牌與固定校數不作正式答案。
 - 總覽預設不選斗六，依網址還原；狀態表顯示公告學年度，詳細版本放在卡片。篩選與排序使用原生選單／欄頭；官方快照的遠方島嶼部件保留、另框標示比例，不照示意圖省略。

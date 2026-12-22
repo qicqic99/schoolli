@@ -133,7 +133,7 @@ positions[位置鍵].registrations[登記點鍵] = {
 
 ## 基準與量測
 
-`test/fixtures/douliu-legacy-build.json` 在修改舊建置前，從 a895660 的公開建置凍結：完整 city-data SHA、每里幾何／登記點與旗標／最近鄰／cell／邊線／標籤／鄰清單／box 雜湊、精簡筆數與文化里範例。不含學區規則。測試會解碼新資料包逐欄核對，cell 忽略環起點；只有邊線依使用者決定重凍結。`test/fixtures/douliu-canonical-edges.json` 固定新邊線雜湊及新 city-data SHA，也固定移除邊線後與原版相同的完整 city-data SHA；邊線差異不得超出已量測的 542 筆改變、1 筆消失、2 筆新增及 1.6387 m 位移。另在沒有舊 JSON 或原始檔的獨立目錄執行舊 CLI，核對新完整 city-data 位元組 SHA。決定、量測方法、最大例與凍結參考見[順序決策報告](region-order-decision.md)。
+`test/fixtures/douliu-legacy-build.json` 在修改舊建置前，從 2026-12-11 的公開建置凍結：完整 city-data SHA、每里幾何／登記點與旗標／最近鄰／cell／邊線／標籤／鄰清單／box 雜湊、精簡筆數與文化里範例。不含學區規則。測試會解碼新資料包逐欄核對，cell 忽略環起點；只有邊線依使用者決定重凍結。`test/fixtures/douliu-canonical-edges.json` 固定新邊線雜湊及新 city-data SHA，也固定移除邊線後與原版相同的完整 city-data SHA；邊線差異不得超出已量測的 542 筆改變、1 筆消失、2 筆新增及 1.6387 m 位移。另在沒有舊 JSON 或原始檔的獨立目錄執行舊 CLI，核對新完整 city-data 位元組 SHA。決定、量測方法、最大例與凍結參考見[順序決策報告](region-order-decision.md)。
 
 第 01 票幾何等價基準為 40 里、835 鄰、829 鄰有色塊、56,579 筆來源門牌（56,572 個門牌鍵）、45,797 個位置、45,850 個登記點、44,769 個上色位置、987 個界外位置、52 個同址異鄰位置；7 組完全重複門牌保留筆數。文化里 1,269 筆門牌的鄰、正規化文字與座標逐筆對照 `test/wenhua-baseline.json`，並核對 982 個界內登記點；等價測試解碼實際寫出的檔案。
 

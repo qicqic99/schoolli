@@ -1,5 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const needsData = require('./needs-data.cjs');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -29,7 +30,7 @@ function expectedVillages({ normalizeCells = false } = {}) {
   );
 }
 
-test('the legacy Douliu build changes only the approved canonical edges from its frozen baseline', () => {
+test('the legacy Douliu build changes only the approved canonical edges from its frozen baseline', needsData, () => {
   const result = spawnSync(process.execPath, ['scripts/build-data.cjs'], {
     encoding: 'utf8',
   });
@@ -44,7 +45,7 @@ test('the legacy Douliu build changes only the approved canonical edges from its
   );
 });
 
-test('the public region CLI builds the Douliu normalized snapshot offline', () => {
+test('the public region CLI builds the Douliu normalized snapshot offline', needsData, () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'region-build-'));
   try {
     const result = spawnSync(
@@ -95,7 +96,7 @@ test('the public region CLI builds the Douliu normalized snapshot offline', () =
   }
 });
 
-test('the decoded Douliu package equals every legacy geometry, registration, link, cell and statistic', async () => {
+test('the decoded Douliu package equals every legacy geometry, registration, link, cell and statistic', needsData, async () => {
   const { runBuild } = require('../scripts/build-region.cjs');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'region-equivalence-'));
   try {
@@ -241,7 +242,7 @@ test('the decoded Douliu package equals every legacy geometry, registration, lin
   }
 });
 
-test('canonical edges stay pinned and never exceed the approved legacy differences', async () => {
+test('canonical edges stay pinned and never exceed the approved legacy differences', needsData, async () => {
   const zlib = require('node:zlib');
   const { loadInput } = require('../scripts/region-builder/input.cjs');
   const bytes = fs.readFileSync(
@@ -270,7 +271,7 @@ test('canonical edges stay pinned and never exceed the approved legacy differenc
 
 const { buildInput } = require('./region-builder/helpers.cjs');
 const regionA = require('./fixtures/region-a.json');
-test('normalized and retained legacy snapshots contain identical source rows and village boundaries', () => {
+test('normalized and retained legacy snapshots contain identical source rows and village boundaries', needsData, () => {
   const { loadInput } = require('../scripts/region-builder/input.cjs');
   const input = loadInput('data/regions/10009010/input.json.gz');
   const fields = [
@@ -568,7 +569,7 @@ test('lossless position, registration and address keys survive reordered rows, d
   );
 });
 
-test('Douliu is byte-reproducible after reordering all input rows and villages in a different directory', async () => {
+test('Douliu is byte-reproducible after reordering all input rows and villages in a different directory', needsData, async () => {
   const zlib = require('node:zlib');
   const input = JSON.parse(
     zlib.gunzipSync(fs.readFileSync('data/regions/10009010/input.json.gz')),
@@ -603,7 +604,7 @@ test('Douliu is byte-reproducible after reordering all input rows and villages i
   );
 });
 
-test('a mismatched normalized input hash stops before touching an existing package', async () => {
+test('a mismatched normalized input hash stops before touching an existing package', needsData, async () => {
   const { runBuild } = require('../scripts/build-region.cjs');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'region-hash-'));
   try {
@@ -654,7 +655,7 @@ test('edges and label points reference registration and position keys', async ()
     assert.ok(region.positions[key]);
 });
 
-test('the legacy single-file build reads only normalized inputs and pins city bytes with approved edges', () => {
+test('the legacy single-file build reads only normalized inputs and pins city bytes with approved edges', needsData, () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'region-legacy-offline-'));
   try {
     fs.mkdirSync(path.join(dir, 'scripts'), { recursive: true });
@@ -688,7 +689,7 @@ test('the legacy single-file build reads only normalized inputs and pins city by
   }
 });
 
-test('npm run build:legacy produces the pinned legacy HTML without installed packages or region output', () => {
+test('npm run build:legacy produces the pinned legacy HTML without installed packages or region output', needsData, () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'region-legacy-build-'));
   try {
     for (const name of ['scripts', 'src', 'data'])

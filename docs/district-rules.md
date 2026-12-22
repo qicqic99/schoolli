@@ -13,7 +13,7 @@ npm run test:rules
 
 ### 2026-12-14 收錄的十二個縣市
 
-每個縣市一個規則目錄與一支擷取器。擷取器帶 `--check` 會核對原始檔雜湊、公告文字與已產生的規則；不帶則重寫 `data/district-rules/<目錄>/`。原始檔在 `~/.cache/taiwan-school-district-map/raw/`，各檔的網址、日期與 SHA-256 記在規則檔的 `announcement` 與 `attachments`。逐縣市的判讀依據與來源差異見 `.scratch/<縣市>-ingest/delivery.md`。
+每個縣市一個規則目錄與一支擷取器。擷取器帶 `--check` 會核對原始檔雜湊、公告文字與已產生的規則；不帶則重寫 `data/district-rules/<目錄>/`。原始檔在 `~/.cache/taiwan-school-district-map/raw/`，各檔的網址、日期與 SHA-256 記在規則檔的 `announcement` 與 `attachments`。逐縣市的來源差異見[公告來源清冊](data-sources/district-announcements.md)。
 
 | 縣市 | 規則目錄 | 擷取器 | 公告來源 |
 | --- | --- | --- | --- |

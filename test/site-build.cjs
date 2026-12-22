@@ -1,5 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const needsData = require('./needs-data.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
@@ -31,7 +32,7 @@ test('site notices preserve source links and both lists of 22 counties', () => {
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('regional snapshots match the release coverage, manifests and announcements', () => {
+test('regional snapshots match the release coverage, manifests and announcements', needsData, () => {
   const dataDir = path.resolve(__dirname, '../data');
   const { regions, rulesPaths } = regionCatalog(dataDir);
   const snapshotCodes = regions.map(region => region.code);
@@ -51,7 +52,7 @@ test('regional snapshots match the release coverage, manifests and announcements
 });
 
 // A nationwide build of 352 regions takes about 25 minutes on the reference machine.
-test('one public CLI builds the HTTP site, indexes, all configured regions and unchanged legacy HTML', { timeout: 3600000 }, () => {
+test('one public CLI builds the HTTP site, indexes, all configured regions and unchanged legacy HTML', { ...needsData, timeout: 3600000 }, () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'school-site-build-'));
   try {
     const result = spawnSync(process.execPath, ['scripts/build-site.cjs', '--output-dir', dir], { encoding: 'utf8', timeout: 3540000, maxBuffer: 64 * 1024 * 1024 });

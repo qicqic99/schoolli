@@ -49,6 +49,6 @@ node scripts/audit-neighborhoods.cjs \
 
 ## 證據與限制
 
-`.build/neighborhood-audit/` 內包含完整 `validation.json/.md`、835 鍵的 `reference.json`、WKB `reference.sqlite` 及效能 `reference.run.json`。這些大型產物由 Git 忽略，重跑可重建；票 04 的摘要與校驗清單會留在 `.scratch/estimated-neighborhood-geojson/`。
+`.build/neighborhood-audit/` 內包含完整 `validation.json/.md`、835 鍵的 `reference.json`、WKB `reference.sqlite` 及效能 `reference.run.json`。這些大型產物由 Git 忽略，重跑可重建。
 
 Hausdorff 使用 GEOS `densify=0.25` 的離散取樣，弦差也是有限檢查點的觀察量；兩者都不是連續精確最大值或上界證明。格網不保證所有邊界只移動 1 微米。GEOS 浮點布林運算仍有面積恆等式殘差。數值交換門檻不代表官方位置精度；來源位置精度未知，EPSG:3830 的名義 datum operation 精度仍為 1 m。TGOS 線上圖磚須另做實機驗證。
