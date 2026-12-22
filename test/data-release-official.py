@@ -26,7 +26,8 @@ assert (manifest["version"], manifest["scope"], manifest["schema"]) == (
 )
 packages = manifest["packages"]
 assert packages.keys() == groups.keys() and "shared" in groups and len(groups) == 21
-expected_rules = {"09020", "10005", "10009", "10015", "10016", "10017", "68000"}
+withheld_rules = {"10013", "10014", "10018", "63000"}
+expected_rules = set(groups) - withheld_rules - {"shared"}
 notices = {
     "DATA-LICENSE.md",
     "DATA-SOURCES.md",
@@ -59,7 +60,7 @@ for county, names in groups.items():
             if (ROOT / "data").is_dir():
                 rule = json.loads(read_source(name, pins))
                 assert set(rule["announcement"]["regions"]) == codes, name
-assert len(regions) == 352 and len(rule_regions) == 83 and rules == expected_rules
+assert len(regions) == 352 and len(rule_regions) == 288 and rules == expected_rules
 print(
-    "Verified 21 public packages, 352 regions, 83 regions with rules and four notices."
+    "Verified 21 public packages, 352 regions, 288 regions with rules and four notices."
 )

@@ -4,12 +4,12 @@
       "filename": "09020.zip",
       "files": {
         "DATA-LICENSE.md": {
-          "sha256": "51ac7c73b9820c394f0b7531988890bfbcd5084cd8abe47893323046b2a18d43",
-          "size": 5769
+          "sha256": "656de389400bb436bfc17b5264bf4dd357450ca4c2ec646183673bdd45541686",
+          "size": 6051
         },
         "DATA-SOURCES.md": {
-          "sha256": "60de376382cf0c1c7ad4623a5ff8249f221591fe68b19a0402dbd6d3d3a153bb",
-          "size": 6808
+          "sha256": "fa73b83e5572ef270bd64bb9c0f4161981f3e09c3020f193288b2f60c3c996b7",
+          "size": 6320
         },
         "data/district-rules/kinmen-current/row-ids.json": {
           "sha256": "c99282b35283dc36c16a50535c68977a636b101509e5d154eed56c62c6d2b5c0",
@@ -96,12 +96,12 @@
           "size": 2085
         },
         "docs/data-sources/addresses.md": {
-          "sha256": "9635077d502170911b76c0db81e679dcb1767f576094bb8ab6e04644fae0297a",
-          "size": 8071
+          "sha256": "b17e78ca099fbd14fb19b562cce0a97699a0b213a9d95530b6d40132ad2ae14e",
+          "size": 7766
         },
         "docs/data-sources/district-announcements.md": {
-          "sha256": "36dbb69594f68b9a408f507213b144be843416cdf56fbba9f073fd394586b796",
-          "size": 18386
+          "sha256": "e440e4b15a3261c9869d1da2b3b6c2527337654a32050c2460bb61d3b06be8ce",
+          "size": 19769
         }
       },
       "layers": [
@@ -109,19 +109,31 @@
         "regions"
       ],
       "regionCount": 6,
-      "sha256": "de67a853a76ddc9dae8e2a9f0ea22e43c1a98a41fa50a2324d03f85f6a3071cb",
-      "size": 984345
+      "sha256": "a0da8eb292cc730e125e314b206131b58d35d9dd68efcd3f70ddb2042c7380aa",
+      "size": 984398
     },
     "10004": {
       "filename": "10004.zip",
       "files": {
         "DATA-LICENSE.md": {
-          "sha256": "51ac7c73b9820c394f0b7531988890bfbcd5084cd8abe47893323046b2a18d43",
-          "size": 5769
+          "sha256": "656de389400bb436bfc17b5264bf4dd357450ca4c2ec646183673bdd45541686",
+          "size": 6051
         },
         "DATA-SOURCES.md": {
-          "sha256": "60de376382cf0c1c7ad4623a5ff8249f221591fe68b19a0402dbd6d3d3a153bb",
-          "size": 6808
+          "sha256": "fa73b83e5572ef270bd64bb9c0f4161981f3e09c3020f193288b2f60c3c996b7",
+          "size": 6320
+        },
+        "data/district-rules/hsinchu-county-115/row-ids.json": {
+          "sha256": "f13da88fb471d1243e11247c2c2d8dc09d51d4bce1d6105926b5fd725b44d27d",
+          "size": 1259
+        },
+        "data/district-rules/hsinchu-county-115/rules.json": {
+          "sha256": "9f2e94c55073276c3ca7629d9885d4271b520af2b73879dfa6af347c4ab551c2",
+          "size": 452370
+        },
+        "data/district-rules/hsinchu-county-115/source-fragments.json": {
+          "sha256": "e492dab08a2a6641da5c8eace1f00aa9c957bf77963937f61571c496db758028",
+          "size": 100855
         },
         "data/regions/10004010/config.json": {
           "sha256": "0820ebfe2cb38ee79968d6470917ab2b472c26a8a38522cba6f404cfd97e380d",
@@ -280,31 +292,32 @@
           "size": 74164
         },
         "docs/data-sources/addresses.md": {
-          "sha256": "9635077d502170911b76c0db81e679dcb1767f576094bb8ab6e04644fae0297a",
-          "size": 8071
+          "sha256": "b17e78ca099fbd14fb19b562cce0a97699a0b213a9d95530b6d40132ad2ae14e",
+          "size": 7766
         },
         "docs/data-sources/district-announcements.md": {
-          "sha256": "36dbb69594f68b9a408f507213b144be843416cdf56fbba9f073fd394586b796",
-          "size": 18386
+          "sha256": "e440e4b15a3261c9869d1da2b3b6c2527337654a32050c2460bb61d3b06be8ce",
+          "size": 19769
         }
       },
       "layers": [
+        "district-rules",
         "regions"
       ],
       "regionCount": 13,
-      "sha256": "2ae943290caef76b418f067d52689d4984d711a71cb18493cf7a72fb3aef1ddd",
-      "size": 4029764
+      "sha256": "6ce97a1b2fcf438ed8d33724fc5e33f271558973a15a63941bf46d901be73309",
+      "size": 4071430
     },
     "10005": {
       "filename": "10005.zip",
       "files": {
         "DATA-LICENSE.md": {
-          "sha256": "51ac7c73b9820c394f0b7531988890bfbcd5084cd8abe47893323046b2a18d43",
-          "size": 5769
+          "sha256": "656de389400bb436bfc17b5264bf4dd357450ca4c2ec646183673bdd45541686",
+          "size": 6051
         },
         "DATA-SOURCES.md": {
-          "sha256": "60de376382cf0c1c7ad4623a5ff8249f221591fe68b19a0402dbd6d3d3a153bb",
-          "size": 6808
+          "sha256": "fa73b83e5572ef270bd64bb9c0f4161981f3e09c3020f193288b2f60c3c996b7",
+          "size": 6320
         },
         "data/district-rules/miaoli-current/announcement-gaps.json": {
           "sha256": "0ee53c48ddb018c9099382c7bd79f8fc3f7e5f751462704995823d3a0cc3f398",
@@ -539,12 +552,12 @@
           "size": 102473
         },
         "docs/data-sources/addresses.md": {
-          "sha256": "9635077d502170911b76c0db81e679dcb1767f576094bb8ab6e04644fae0297a",
-          "size": 8071
+          "sha256": "b17e78ca099fbd14fb19b562cce0a97699a0b213a9d95530b6d40132ad2ae14e",
+          "size": 7766
         },
         "docs/data-sources/district-announcements.md": {
-          "sha256": "36dbb69594f68b9a408f507213b144be843416cdf56fbba9f073fd394586b796",
-          "size": 18386
+          "sha256": "e440e4b15a3261c9869d1da2b3b6c2527337654a32050c2460bb61d3b06be8ce",
+          "size": 19769
         }
       },
       "layers": [
@@ -552,19 +565,31 @@
         "regions"
       ],
       "regionCount": 18,
-      "sha256": "743179009b58b68a1a86c0f207264eed67ca90b62e27e4e0dc707dbfaccb7039",
-      "size": 4823300
+      "sha256": "c88c1b42b756bbf0e73fc0eaf93435eaba37f9b8cb57a54e2b2388b9a532f3e1",
+      "size": 4823353
     },
     "10007": {
       "filename": "10007.zip",
       "files": {
         "DATA-LICENSE.md": {
-          "sha256": "51ac7c73b9820c394f0b7531988890bfbcd5084cd8abe47893323046b2a18d43",
-          "size": 5769
+          "sha256": "656de389400bb436bfc17b5264bf4dd357450ca4c2ec646183673bdd45541686",
+          "size": 6051
         },
         "DATA-SOURCES.md": {
-          "sha256": "60de376382cf0c1c7ad4623a5ff8249f221591fe68b19a0402dbd6d3d3a153bb",
-          "size": 6808
+          "sha256": "fa73b83e5572ef270bd64bb9c0f4161981f3e09c3020f193288b2f60c3c996b7",
+          "size": 6320
+        },
+        "data/district-rules/changhua-current/row-ids.json": {
+          "sha256": "f73116289166ff2e179cab1bb6e4a46215f8d11f3268b39d93f078e0a91c9e8f",
+          "size": 3076
+        },
+        "data/district-rules/changhua-current/rules.json": {
+          "sha256": "4139abd3fd67a462720e6f4136ef744c58e2a731ba80920cb4a2fa15d58cb566",
+          "size": 877957
+        },
+        "data/district-rules/changhua-current/source-fragments.json": {
+          "sha256": "12f1e2e8fb7db15885523b5eb44f9ea5af7625296745be95f0034106e7d5769c",
+          "size": 201566
         },
         "data/regions/10007010/config.json": {
           "sha256": "188ca030f6df2aaf8c06c80c0c16b2295eb4aea9b38ef6bbb7d25ca4ea44ddee",
@@ -879,31 +904,48 @@
           "size": 196220
         },
         "docs/data-sources/addresses.md": {
-          "sha256": "9635077d502170911b76c0db81e679dcb1767f576094bb8ab6e04644fae0297a",
-          "size": 8071
+          "sha256": "b17e78ca099fbd14fb19b562cce0a97699a0b213a9d95530b6d40132ad2ae14e",
+          "size": 7766
         },
         "docs/data-sources/district-announcements.md": {
-          "sha256": "36dbb69594f68b9a408f507213b144be843416cdf56fbba9f073fd394586b796",
-          "size": 18386
+          "sha256": "e440e4b15a3261c9869d1da2b3b6c2527337654a32050c2460bb61d3b06be8ce",
+          "size": 19769
         }
       },
       "layers": [
+        "district-rules",
         "regions"
       ],
       "regionCount": 26,
-      "sha256": "d7c91c91e79e8d9c86da9c3de94dd5f184eae74373a02b7652a2503bcd76cecd",
-      "size": 8054300
+      "sha256": "4155885024ffee6c1fd229e9c182775e311ee0df5ebe7f5ac1a26dbb9934cda4",
+      "size": 8127718
     },
     "10008": {
       "filename": "10008.zip",
       "files": {
         "DATA-LICENSE.md": {
-          "sha256": "51ac7c73b9820c394f0b7531988890bfbcd5084cd8abe47893323046b2a18d43",
-          "size": 5769
+          "sha256": "656de389400bb436bfc17b5264bf4dd357450ca4c2ec646183673bdd45541686",
+          "size": 6051
         },
         "DATA-SOURCES.md": {
-          "sha256": "60de376382cf0c1c7ad4623a5ff8249f221591fe68b19a0402dbd6d3d3a153bb",
-          "size": 6808
+          "sha256": "fa73b83e5572ef270bd64bb9c0f4161981f3e09c3020f193288b2f60c3c996b7",
+          "size": 6320
+        },
+        "data/district-rules/nantou-115/row-ids.json": {
+          "sha256": "3f624dac0567a17967aee37b62c4a8957a6e46db1ba5f86bc84bb555adb5720e",
+          "size": 2367
+        },
+        "data/district-rules/nantou-115/rules.json": {
+          "sha256": "c30b3ba31453977a81f571a06f25a80c4f6e10798b99411e2c738317fe754803",
+          "size": 575396
+        },
+        "data/district-rules/nantou-115/source-fragments.json": {
+          "sha256": "75fb9ec246724a85d0faa2a851821afe2d1e95bb9bdf8adac37beb3bbc98500c",
+          "size": 57784
+        },
+        "data/district-rules/nantou-115/source-rows.json": {
+          "sha256": "0fc938a3f8ceaae72b0992948fbc0dcef590b650af3b5027aa9d985578ddf904",
+          "size": 44098
         },
         "data/regions/10008010/config.json": {
           "sha256": "53402b6a33ec22aa4c2ae91c579d3f643e0bfe3eb0812c185e0cfa87605a05f0",
@@ -1062,31 +1104,32 @@
           "size": 386719
         },
         "docs/data-sources/addresses.md": {
-          "sha256": "9635077d502170911b76c0db81e679dcb1767f576094bb8ab6e04644fae0297a",
-          "size": 8071
+          "sha256": "b17e78ca099fbd14fb19b562cce0a97699a0b213a9d95530b6d40132ad2ae14e",
+          "size": 7766
         },
         "docs/data-sources/district-announcements.md": {
-          "sha256": "36dbb69594f68b9a408f507213b144be843416cdf56fbba9f073fd394586b796",
-          "size": 18386
+          "sha256": "e440e4b15a3261c9869d1da2b3b6c2527337654a32050c2460bb61d3b06be8ce",
+          "size": 19769
         }
       },
       "layers": [
+        "district-rules",
         "regions"
       ],
       "regionCount": 13,
-      "sha256": "822801d10a6ff78c9516e9aeb8d1b4fa722f6a05e9280deb5ff78d841e134792",
-      "size": 4187388
+      "sha256": "6ce45543bea240dafe21ff5d1200f7088de9a3860ad2a9039b5d0f2a93a47e5e",
+      "size": 4243217
     },
     "10009": {
       "filename": "10009.zip",
       "files": {
         "DATA-LICENSE.md": {
-          "sha256": "51ac7c73b9820c394f0b7531988890bfbcd5084cd8abe47893323046b2a18d43",
-          "size": 5769
+          "sha256": "656de389400bb436bfc17b5264bf4dd357450ca4c2ec646183673bdd45541686",
+          "size": 6051
         },
         "DATA-SOURCES.md": {
-          "sha256": "60de376382cf0c1c7ad4623a5ff8249f221591fe68b19a0402dbd6d3d3a153bb",
-          "size": 6808
+          "sha256": "fa73b83e5572ef270bd64bb9c0f4161981f3e09c3020f193288b2f60c3c996b7",
+          "size": 6320
         },
         "data/district-rules/yunlin-115/row-ids.json": {
           "sha256": "438e90bc9774e939ab516e056c37d931f7f064ffd6905bba634db6bcff232892",
@@ -1341,12 +1384,12 @@
           "size": 188166
         },
         "docs/data-sources/addresses.md": {
-          "sha256": "9635077d502170911b76c0db81e679dcb1767f576094bb8ab6e04644fae0297a",
-          "size": 8071
+          "sha256": "b17e78ca099fbd14fb19b562cce0a97699a0b213a9d95530b6d40132ad2ae14e",
+          "size": 7766
         },
         "docs/data-sources/district-announcements.md": {
-          "sha256": "36dbb69594f68b9a408f507213b144be843416cdf56fbba9f073fd394586b796",
-          "size": 18386
+          "sha256": "e440e4b15a3261c9869d1da2b3b6c2527337654a32050c2460bb61d3b06be8ce",
+          "size": 19769
         }
       },
       "layers": [
@@ -1354,19 +1397,31 @@
         "regions"
       ],
       "regionCount": 20,
-      "sha256": "81e664d4b917705307c005a5184f28c0da05c5e42e9b5ace5453e1191ebe5eeb",
-      "size": 5452875
+      "sha256": "b60ac038d0d10db451f4fded6d989e29a77e1b3f4392a4eebf8506c44e9da1b7",
+      "size": 5452928
     },
     "10010": {
       "filename": "10010.zip",
       "files": {
         "DATA-LICENSE.md": {
-          "sha256": "51ac7c73b9820c394f0b7531988890bfbcd5084cd8abe47893323046b2a18d43",
-          "size": 5769
+          "sha256": "656de389400bb436bfc17b5264bf4dd357450ca4c2ec646183673bdd45541686",
+          "size": 6051
         },
         "DATA-SOURCES.md": {
-          "sha256": "60de376382cf0c1c7ad4623a5ff8249f221591fe68b19a0402dbd6d3d3a153bb",
-          "size": 6808
+          "sha256": "fa73b83e5572ef270bd64bb9c0f4161981f3e09c3020f193288b2f60c3c996b7",
+          "size": 6320
+        },
+        "data/district-rules/chiayi-county-115/row-ids.json": {
+          "sha256": "1b07ad60756e0637b014f124ec54d37a3c209128204e505f0f7a9c7afd8660b0",
+          "size": 1567
+        },
+        "data/district-rules/chiayi-county-115/rules.json": {
+          "sha256": "b1dae571b987810e62ffcf7b1578419215323058bcabeccc6b9d17265a18ab1e",
+          "size": 675424
+        },
+        "data/district-rules/chiayi-county-115/source-fragments.json": {
+          "sha256": "3ac970f32958816fd710d896eb4dc6c3a38941bfd8676a74dfa2c6a7226d861f",
+          "size": 50356
         },
         "data/regions/10010010/config.json": {
           "sha256": "6e4538732bf0343880d4e0b20c681a82d9f63da32bd21588b3a3dee13b29e6ca",
@@ -1585,31 +1640,32 @@
           "size": 111439
         },
         "docs/data-sources/addresses.md": {
-          "sha256": "9635077d502170911b76c0db81e679dcb1767f576094bb8ab6e04644fae0297a",
-          "size": 8071
+          "sha256": "b17e78ca099fbd14fb19b562cce0a97699a0b213a9d95530b6d40132ad2ae14e",
+          "size": 7766
         },
         "docs/data-sources/district-announcements.md": {
-          "sha256": "36dbb69594f68b9a408f507213b144be843416cdf56fbba9f073fd394586b796",
-          "size": 18386
+          "sha256": "e440e4b15a3261c9869d1da2b3b6c2527337654a32050c2460bb61d3b06be8ce",
+          "size": 19769
         }
       },
       "layers": [
+        "district-rules",
         "regions"
       ],
       "regionCount": 18,
-      "sha256": "326ecd90ce88b1bc07490e6c878ae4766a51aff2544b8e8e59fa6374ce493d23",
-      "size": 4260474
+      "sha256": "3e346cbf75cec59d8447fba20e89f03b0783576b1f2978b2d7192708c453f64e",
+      "size": 4309305
     },
     "10013": {
       "filename": "10013.zip",
       "files": {
         "DATA-LICENSE.md": {
-          "sha256": "51ac7c73b9820c394f0b7531988890bfbcd5084cd8abe47893323046b2a18d43",
-          "size": 5769
+          "sha256": "656de389400bb436bfc17b5264bf4dd357450ca4c2ec646183673bdd45541686",
+          "size": 6051
         },
         "DATA-SOURCES.md": {
-          "sha256": "60de376382cf0c1c7ad4623a5ff8249f221591fe68b19a0402dbd6d3d3a153bb",
-          "size": 6808
+          "sha256": "fa73b83e5572ef270bd64bb9c0f4161981f3e09c3020f193288b2f60c3c996b7",
+          "size": 6320
         },
         "data/regions/10013010/config.json": {
           "sha256": "40c06631b1eae39eac285c4dea3755a82a2bff0956cb56bc45ca0f32faf6b946",
@@ -2008,31 +2064,31 @@
           "size": 108931
         },
         "docs/data-sources/addresses.md": {
-          "sha256": "9635077d502170911b76c0db81e679dcb1767f576094bb8ab6e04644fae0297a",
-          "size": 8071
+          "sha256": "b17e78ca099fbd14fb19b562cce0a97699a0b213a9d95530b6d40132ad2ae14e",
+          "size": 7766
         },
         "docs/data-sources/district-announcements.md": {
-          "sha256": "36dbb69594f68b9a408f507213b144be843416cdf56fbba9f073fd394586b796",
-          "size": 18386
+          "sha256": "e440e4b15a3261c9869d1da2b3b6c2527337654a32050c2460bb61d3b06be8ce",
+          "size": 19769
         }
       },
       "layers": [
         "regions"
       ],
       "regionCount": 33,
-      "sha256": "bf8f5e022814dba0da766dd934765cf0aaa9354d38cf147a578753c041efbde6",
-      "size": 6593007
+      "sha256": "af8da2c88f8811c0552da6d3e748c97a151de7f54549bb2644fb0ed70080c8b1",
+      "size": 6593060
     },
     "10014": {
       "filename": "10014.zip",
       "files": {
         "DATA-LICENSE.md": {
-          "sha256": "51ac7c73b9820c394f0b7531988890bfbcd5084cd8abe47893323046b2a18d43",
-          "size": 5769
+          "sha256": "656de389400bb436bfc17b5264bf4dd357450ca4c2ec646183673bdd45541686",
+          "size": 6051
         },
         "DATA-SOURCES.md": {
-          "sha256": "60de376382cf0c1c7ad4623a5ff8249f221591fe68b19a0402dbd6d3d3a153bb",
-          "size": 6808
+          "sha256": "fa73b83e5572ef270bd64bb9c0f4161981f3e09c3020f193288b2f60c3c996b7",
+          "size": 6320
         },
         "data/regions/10014010/config.json": {
           "sha256": "367c0ccc58e8ee7ba1652950fc42cf071d3e5433ffb8fd3a663a0d05a1b9649a",
@@ -2227,31 +2283,31 @@
           "size": 32025
         },
         "docs/data-sources/addresses.md": {
-          "sha256": "9635077d502170911b76c0db81e679dcb1767f576094bb8ab6e04644fae0297a",
-          "size": 8071
+          "sha256": "b17e78ca099fbd14fb19b562cce0a97699a0b213a9d95530b6d40132ad2ae14e",
+          "size": 7766
         },
         "docs/data-sources/district-announcements.md": {
-          "sha256": "36dbb69594f68b9a408f507213b144be843416cdf56fbba9f073fd394586b796",
-          "size": 18386
+          "sha256": "e440e4b15a3261c9869d1da2b3b6c2527337654a32050c2460bb61d3b06be8ce",
+          "size": 19769
         }
       },
       "layers": [
         "regions"
       ],
       "regionCount": 16,
-      "sha256": "d74527aa4894ea179b0585d8ade4327ad8663f823ce895bdcf01223afa2e5cb6",
-      "size": 2250436
+      "sha256": "3b22167db9a735673e23be52cefe116a22e0fa7aaaee5c42f1cd056a938197ec",
+      "size": 2250489
     },
     "10015": {
       "filename": "10015.zip",
       "files": {
         "DATA-LICENSE.md": {
-          "sha256": "51ac7c73b9820c394f0b7531988890bfbcd5084cd8abe47893323046b2a18d43",
-          "size": 5769
+          "sha256": "656de389400bb436bfc17b5264bf4dd357450ca4c2ec646183673bdd45541686",
+          "size": 6051
         },
         "DATA-SOURCES.md": {
-          "sha256": "60de376382cf0c1c7ad4623a5ff8249f221591fe68b19a0402dbd6d3d3a153bb",
-          "size": 6808
+          "sha256": "fa73b83e5572ef270bd64bb9c0f4161981f3e09c3020f193288b2f60c3c996b7",
+          "size": 6320
         },
         "data/district-rules/hualien-115/row-ids.json": {
           "sha256": "f77fcc446c851fd196de8fa2dd54539656cba550ede960be2dcf48e4b115867b",
@@ -2422,12 +2478,12 @@
           "size": 129996
         },
         "docs/data-sources/addresses.md": {
-          "sha256": "9635077d502170911b76c0db81e679dcb1767f576094bb8ab6e04644fae0297a",
-          "size": 8071
+          "sha256": "b17e78ca099fbd14fb19b562cce0a97699a0b213a9d95530b6d40132ad2ae14e",
+          "size": 7766
         },
         "docs/data-sources/district-announcements.md": {
-          "sha256": "36dbb69594f68b9a408f507213b144be843416cdf56fbba9f073fd394586b796",
-          "size": 18386
+          "sha256": "e440e4b15a3261c9869d1da2b3b6c2527337654a32050c2460bb61d3b06be8ce",
+          "size": 19769
         }
       },
       "layers": [
@@ -2435,19 +2491,19 @@
         "regions"
       ],
       "regionCount": 13,
-      "sha256": "45a86258591e472d4925884b7e27aac625982d5c638ca28abcf256344d78e9c7",
-      "size": 3071816
+      "sha256": "e3b6a148788dae4c44d23bce35c9a7ac910a6e7fc274cabee62a9bd9df137f8f",
+      "size": 3071869
     },
     "10016": {
       "filename": "10016.zip",
       "files": {
         "DATA-LICENSE.md": {
-          "sha256": "51ac7c73b9820c394f0b7531988890bfbcd5084cd8abe47893323046b2a18d43",
-          "size": 5769
+          "sha256": "656de389400bb436bfc17b5264bf4dd357450ca4c2ec646183673bdd45541686",
+          "size": 6051
         },
         "DATA-SOURCES.md": {
-          "sha256": "60de376382cf0c1c7ad4623a5ff8249f221591fe68b19a0402dbd6d3d3a153bb",
-          "size": 6808
+          "sha256": "fa73b83e5572ef270bd64bb9c0f4161981f3e09c3020f193288b2f60c3c996b7",
+          "size": 6320
         },
         "data/district-rules/penghu-current/row-ids.json": {
           "sha256": "819e58cbb2f271954243a8b543d20f245463b26051e5e513adc1edf394015807",
@@ -2534,12 +2590,12 @@
           "size": 50045
         },
         "docs/data-sources/addresses.md": {
-          "sha256": "9635077d502170911b76c0db81e679dcb1767f576094bb8ab6e04644fae0297a",
-          "size": 8071
+          "sha256": "b17e78ca099fbd14fb19b562cce0a97699a0b213a9d95530b6d40132ad2ae14e",
+          "size": 7766
         },
         "docs/data-sources/district-announcements.md": {
-          "sha256": "36dbb69594f68b9a408f507213b144be843416cdf56fbba9f073fd394586b796",
-          "size": 18386
+          "sha256": "e440e4b15a3261c9869d1da2b3b6c2527337654a32050c2460bb61d3b06be8ce",
+          "size": 19769
         }
       },
       "layers": [
@@ -2547,19 +2603,19 @@
         "regions"
       ],
       "regionCount": 6,
-      "sha256": "bd5e82961e480cf95507f6311b65bb14a76d0bb51ccb1c315a52fac935c93452",
-      "size": 1569533
+      "sha256": "b4c3fa45699baa59589442287579e74db0f08d1dd7efbbb5de1a3c0c37a45826",
+      "size": 1569586
     },
     "10017": {
       "filename": "10017.zip",
       "files": {
         "DATA-LICENSE.md": {
-          "sha256": "51ac7c73b9820c394f0b7531988890bfbcd5084cd8abe47893323046b2a18d43",
-          "size": 5769
+          "sha256": "656de389400bb436bfc17b5264bf4dd357450ca4c2ec646183673bdd45541686",
+          "size": 6051
         },
         "DATA-SOURCES.md": {
-          "sha256": "60de376382cf0c1c7ad4623a5ff8249f221591fe68b19a0402dbd6d3d3a153bb",
-          "size": 6808
+          "sha256": "fa73b83e5572ef270bd64bb9c0f4161981f3e09c3020f193288b2f60c3c996b7",
+          "size": 6320
         },
         "data/district-rules/keelung-115/row-ids.json": {
           "sha256": "2dc2d2a15c810f1daa6f03929f53ae4cffb49f7c28a9f33a9f2f12021286e33c",
@@ -2658,12 +2714,12 @@
           "size": 295835
         },
         "docs/data-sources/addresses.md": {
-          "sha256": "9635077d502170911b76c0db81e679dcb1767f576094bb8ab6e04644fae0297a",
-          "size": 8071
+          "sha256": "b17e78ca099fbd14fb19b562cce0a97699a0b213a9d95530b6d40132ad2ae14e",
+          "size": 7766
         },
         "docs/data-sources/district-announcements.md": {
-          "sha256": "36dbb69594f68b9a408f507213b144be843416cdf56fbba9f073fd394586b796",
-          "size": 18386
+          "sha256": "e440e4b15a3261c9869d1da2b3b6c2527337654a32050c2460bb61d3b06be8ce",
+          "size": 19769
         }
       },
       "layers": [
@@ -2671,19 +2727,19 @@
         "regions"
       ],
       "regionCount": 7,
-      "sha256": "ed4bda4996b7b8309f185b88610bcc17946c20deb4aba001eadb4e62162b9a1b",
-      "size": 2100875
+      "sha256": "9dd68ca00be2fe67c841ceb382e0c1e67a4d7cdb16b6a098d9b41aad0f752eb0",
+      "size": 2100928
     },
     "10018": {
       "filename": "10018.zip",
       "files": {
         "DATA-LICENSE.md": {
-          "sha256": "51ac7c73b9820c394f0b7531988890bfbcd5084cd8abe47893323046b2a18d43",
-          "size": 5769
+          "sha256": "656de389400bb436bfc17b5264bf4dd357450ca4c2ec646183673bdd45541686",
+          "size": 6051
         },
         "DATA-SOURCES.md": {
-          "sha256": "60de376382cf0c1c7ad4623a5ff8249f221591fe68b19a0402dbd6d3d3a153bb",
-          "size": 6808
+          "sha256": "fa73b83e5572ef270bd64bb9c0f4161981f3e09c3020f193288b2f60c3c996b7",
+          "size": 6320
         },
         "data/regions/10018010/config.json": {
           "sha256": "bfc77f2413f04156d6489a7276bea43dced8d80cb6a9e3bd57dbcd5c0df0b19d",
@@ -2722,31 +2778,43 @@
           "size": 639802
         },
         "docs/data-sources/addresses.md": {
-          "sha256": "9635077d502170911b76c0db81e679dcb1767f576094bb8ab6e04644fae0297a",
-          "size": 8071
+          "sha256": "b17e78ca099fbd14fb19b562cce0a97699a0b213a9d95530b6d40132ad2ae14e",
+          "size": 7766
         },
         "docs/data-sources/district-announcements.md": {
-          "sha256": "36dbb69594f68b9a408f507213b144be843416cdf56fbba9f073fd394586b796",
-          "size": 18386
+          "sha256": "e440e4b15a3261c9869d1da2b3b6c2527337654a32050c2460bb61d3b06be8ce",
+          "size": 19769
         }
       },
       "layers": [
         "regions"
       ],
       "regionCount": 3,
-      "sha256": "277ec91e129c198e4901ce3bdb73aabfc7cb6c061d6b45e00fd5b8b3abcf9540",
-      "size": 3087669
+      "sha256": "c55c802c91913a457b34ea180d4843dfa8ccc6a82d3d2eef35a17a3f4772af08",
+      "size": 3087722
     },
     "10020": {
       "filename": "10020.zip",
       "files": {
         "DATA-LICENSE.md": {
-          "sha256": "51ac7c73b9820c394f0b7531988890bfbcd5084cd8abe47893323046b2a18d43",
-          "size": 5769
+          "sha256": "656de389400bb436bfc17b5264bf4dd357450ca4c2ec646183673bdd45541686",
+          "size": 6051
         },
         "DATA-SOURCES.md": {
-          "sha256": "60de376382cf0c1c7ad4623a5ff8249f221591fe68b19a0402dbd6d3d3a153bb",
-          "size": 6808
+          "sha256": "fa73b83e5572ef270bd64bb9c0f4161981f3e09c3020f193288b2f60c3c996b7",
+          "size": 6320
+        },
+        "data/district-rules/chiayi-city-115/row-ids.json": {
+          "sha256": "c223b580494c481fc464c746d2874157109b55a3d417f73b670c5b62c04585f3",
+          "size": 395
+        },
+        "data/district-rules/chiayi-city-115/rules.json": {
+          "sha256": "04ad021228f38867917270368333ad9cf29e91aeda3300d377f24810c6e27787",
+          "size": 278809
+        },
+        "data/district-rules/chiayi-city-115/source-fragments.json": {
+          "sha256": "6406c5f8af0706f3f751b08cab511d3966adca25667d965ab872e36e3169edf8",
+          "size": 11371
         },
         "data/regions/10020010/config.json": {
           "sha256": "4e7a13252d14f0e0e748736b62b10514287e4c75990cebac9fc7f7714e5989ad",
@@ -2773,31 +2841,32 @@
           "size": 937265
         },
         "docs/data-sources/addresses.md": {
-          "sha256": "9635077d502170911b76c0db81e679dcb1767f576094bb8ab6e04644fae0297a",
-          "size": 8071
+          "sha256": "b17e78ca099fbd14fb19b562cce0a97699a0b213a9d95530b6d40132ad2ae14e",
+          "size": 7766
         },
         "docs/data-sources/district-announcements.md": {
-          "sha256": "36dbb69594f68b9a408f507213b144be843416cdf56fbba9f073fd394586b796",
-          "size": 18386
+          "sha256": "e440e4b15a3261c9869d1da2b3b6c2527337654a32050c2460bb61d3b06be8ce",
+          "size": 19769
         }
       },
       "layers": [
+        "district-rules",
         "regions"
       ],
       "regionCount": 2,
-      "sha256": "933afecdfc00019f444ef42c76cd1e5b08d2a1dbc3fb2c9c233bec9aa0fe6cde",
-      "size": 1728600
+      "sha256": "eda1de452c4e1ce166cd5279d64a77361f56d2b7c5a8f55b0b844e903e179a9d",
+      "size": 1746337
     },
     "63000": {
       "filename": "63000.zip",
       "files": {
         "DATA-LICENSE.md": {
-          "sha256": "51ac7c73b9820c394f0b7531988890bfbcd5084cd8abe47893323046b2a18d43",
-          "size": 5769
+          "sha256": "656de389400bb436bfc17b5264bf4dd357450ca4c2ec646183673bdd45541686",
+          "size": 6051
         },
         "DATA-SOURCES.md": {
-          "sha256": "60de376382cf0c1c7ad4623a5ff8249f221591fe68b19a0402dbd6d3d3a153bb",
-          "size": 6808
+          "sha256": "fa73b83e5572ef270bd64bb9c0f4161981f3e09c3020f193288b2f60c3c996b7",
+          "size": 6320
         },
         "data/official-neighborhoods/63000/input-manifest.json": {
           "sha256": "d563572e57d1d3793b493582bfef09873a1cbcea06d2031b7804f87792511c10",
@@ -2952,12 +3021,12 @@
           "size": 1254811
         },
         "docs/data-sources/addresses.md": {
-          "sha256": "9635077d502170911b76c0db81e679dcb1767f576094bb8ab6e04644fae0297a",
-          "size": 8071
+          "sha256": "b17e78ca099fbd14fb19b562cce0a97699a0b213a9d95530b6d40132ad2ae14e",
+          "size": 7766
         },
         "docs/data-sources/district-announcements.md": {
-          "sha256": "36dbb69594f68b9a408f507213b144be843416cdf56fbba9f073fd394586b796",
-          "size": 18386
+          "sha256": "e440e4b15a3261c9869d1da2b3b6c2527337654a32050c2460bb61d3b06be8ce",
+          "size": 19769
         }
       },
       "layers": [
@@ -2965,19 +3034,31 @@
         "regions"
       ],
       "regionCount": 12,
-      "sha256": "f345c4d69397d155f458122f57be7e29eeb34665432f8b449746757851d4bfb1",
-      "size": 14846472
+      "sha256": "f1df5b22716a6dd4d21bdab032b088530ee7e3d5ce09f58f60c1efc11f137e64",
+      "size": 14846525
     },
     "64000": {
       "filename": "64000.zip",
       "files": {
         "DATA-LICENSE.md": {
-          "sha256": "51ac7c73b9820c394f0b7531988890bfbcd5084cd8abe47893323046b2a18d43",
-          "size": 5769
+          "sha256": "656de389400bb436bfc17b5264bf4dd357450ca4c2ec646183673bdd45541686",
+          "size": 6051
         },
         "DATA-SOURCES.md": {
-          "sha256": "60de376382cf0c1c7ad4623a5ff8249f221591fe68b19a0402dbd6d3d3a153bb",
-          "size": 6808
+          "sha256": "fa73b83e5572ef270bd64bb9c0f4161981f3e09c3020f193288b2f60c3c996b7",
+          "size": 6320
+        },
+        "data/district-rules/kaohsiung-city-115/row-ids.json": {
+          "sha256": "f8ea4f82a283fc486d2a83885181d76e83762ae88ad4e5bfca445b55a489bb97",
+          "size": 3480
+        },
+        "data/district-rules/kaohsiung-city-115/rules.json": {
+          "sha256": "32ab154cb3c6e6f5e69392504590c09fca96d2920c29d1823ca11ef1e639e5d6",
+          "size": 1995504
+        },
+        "data/district-rules/kaohsiung-city-115/source-fragments.json": {
+          "sha256": "1b1cc8b1e4e1dd9346549cf7f4ee7a3862e4bf4f8f5b1112fc5b47207f254251",
+          "size": 235654
         },
         "data/regions/64000010/config.json": {
           "sha256": "a99110edda0ba3cfd7ea68eca3ee31c70436a8c9ea6cc60bbe2a80dfb28b8d42",
@@ -3436,31 +3517,44 @@
           "size": 47513
         },
         "docs/data-sources/addresses.md": {
-          "sha256": "9635077d502170911b76c0db81e679dcb1767f576094bb8ab6e04644fae0297a",
-          "size": 8071
+          "sha256": "b17e78ca099fbd14fb19b562cce0a97699a0b213a9d95530b6d40132ad2ae14e",
+          "size": 7766
         },
         "docs/data-sources/district-announcements.md": {
-          "sha256": "36dbb69594f68b9a408f507213b144be843416cdf56fbba9f073fd394586b796",
-          "size": 18386
+          "sha256": "e440e4b15a3261c9869d1da2b3b6c2527337654a32050c2460bb61d3b06be8ce",
+          "size": 19769
         }
       },
       "layers": [
+        "district-rules",
         "regions"
       ],
       "regionCount": 38,
-      "sha256": "7a5fb4fcfa14163c8d9d528d06add9f78b5f11a41c7cf3760de02d0c13714b39",
-      "size": 16419851
+      "sha256": "4bfdd3dbbd7c5db27ebdbd37a9fefdc03b71e939b7a0baecdc0dad7592c1144d",
+      "size": 16573562
     },
     "65000": {
       "filename": "65000.zip",
       "files": {
         "DATA-LICENSE.md": {
-          "sha256": "51ac7c73b9820c394f0b7531988890bfbcd5084cd8abe47893323046b2a18d43",
-          "size": 5769
+          "sha256": "656de389400bb436bfc17b5264bf4dd357450ca4c2ec646183673bdd45541686",
+          "size": 6051
         },
         "DATA-SOURCES.md": {
-          "sha256": "60de376382cf0c1c7ad4623a5ff8249f221591fe68b19a0402dbd6d3d3a153bb",
-          "size": 6808
+          "sha256": "fa73b83e5572ef270bd64bb9c0f4161981f3e09c3020f193288b2f60c3c996b7",
+          "size": 6320
+        },
+        "data/district-rules/new-taipei-city-115/row-ids.json": {
+          "sha256": "ee654bfbd6e016668eb6300dbc76624c6de2fea779f093c2ac87f774f63afa9e",
+          "size": 4112
+        },
+        "data/district-rules/new-taipei-city-115/rules.json": {
+          "sha256": "99ef0820411c1d14fb85e9db375e333756f59bbee0e1cfa06d428aa793b7c792",
+          "size": 3319365
+        },
+        "data/district-rules/new-taipei-city-115/source-fragments.json": {
+          "sha256": "f339e1c37429e97c03df98b4de2a2af2fc786d70be180acea4cea94221b4d8b2",
+          "size": 417135
         },
         "data/regions/65000010/config.json": {
           "sha256": "4e90318c585bcf92e33e13444f37e58383783d0cf11a131926d33d985042eb44",
@@ -3811,31 +3905,44 @@
           "size": 102295
         },
         "docs/data-sources/addresses.md": {
-          "sha256": "9635077d502170911b76c0db81e679dcb1767f576094bb8ab6e04644fae0297a",
-          "size": 8071
+          "sha256": "b17e78ca099fbd14fb19b562cce0a97699a0b213a9d95530b6d40132ad2ae14e",
+          "size": 7766
         },
         "docs/data-sources/district-announcements.md": {
-          "sha256": "36dbb69594f68b9a408f507213b144be843416cdf56fbba9f073fd394586b796",
-          "size": 18386
+          "sha256": "e440e4b15a3261c9869d1da2b3b6c2527337654a32050c2460bb61d3b06be8ce",
+          "size": 19769
         }
       },
       "layers": [
+        "district-rules",
         "regions"
       ],
       "regionCount": 29,
-      "sha256": "411d01b5c93556d19bd55251d09dbf91e7e049209c0967a9103dec505cbbca4b",
-      "size": 21264796
+      "sha256": "b60a1d5a517833cf8e4db61910705d743edebaa3430cf6bd08678a44b919a72d",
+      "size": 21482815
     },
     "66000": {
       "filename": "66000.zip",
       "files": {
         "DATA-LICENSE.md": {
-          "sha256": "51ac7c73b9820c394f0b7531988890bfbcd5084cd8abe47893323046b2a18d43",
-          "size": 5769
+          "sha256": "656de389400bb436bfc17b5264bf4dd357450ca4c2ec646183673bdd45541686",
+          "size": 6051
         },
         "DATA-SOURCES.md": {
-          "sha256": "60de376382cf0c1c7ad4623a5ff8249f221591fe68b19a0402dbd6d3d3a153bb",
-          "size": 6808
+          "sha256": "fa73b83e5572ef270bd64bb9c0f4161981f3e09c3020f193288b2f60c3c996b7",
+          "size": 6320
+        },
+        "data/district-rules/taichung-city-115/row-ids.json": {
+          "sha256": "88483cc33a95ef50b835edadb9e98277fac70c60f3223ac5db7d75fa89eaef26",
+          "size": 3345
+        },
+        "data/district-rules/taichung-city-115/rules.json": {
+          "sha256": "391e49a98e523d4f043c340a1e0fe168424e8e41c698f8c6c1916288ce59ba19",
+          "size": 1612261
+        },
+        "data/district-rules/taichung-city-115/source-fragments.json": {
+          "sha256": "ebca30216a38aa0d26125687655b0ebb6c1ad4dcc1f654b26c760693bda23fdc",
+          "size": 130566
         },
         "data/regions/66000010/config.json": {
           "sha256": "b2a9a95d57875bdd4f5bfe09e6ec19e30e52c4cff7776d0d907af3616347779b",
@@ -4186,31 +4293,44 @@
           "size": 220867
         },
         "docs/data-sources/addresses.md": {
-          "sha256": "9635077d502170911b76c0db81e679dcb1767f576094bb8ab6e04644fae0297a",
-          "size": 8071
+          "sha256": "b17e78ca099fbd14fb19b562cce0a97699a0b213a9d95530b6d40132ad2ae14e",
+          "size": 7766
         },
         "docs/data-sources/district-announcements.md": {
-          "sha256": "36dbb69594f68b9a408f507213b144be843416cdf56fbba9f073fd394586b796",
-          "size": 18386
+          "sha256": "e440e4b15a3261c9869d1da2b3b6c2527337654a32050c2460bb61d3b06be8ce",
+          "size": 19769
         }
       },
       "layers": [
+        "district-rules",
         "regions"
       ],
       "regionCount": 29,
-      "sha256": "a4a1eab467edce5344d53ebed8710304b27ea6634c6514178922fee2f381c0b8",
-      "size": 28592632
+      "sha256": "b6b32152de0075aed425649a502375f2f353a7c4bf5ae4ed7762106993d81884",
+      "size": 28719514
     },
     "67000": {
       "filename": "67000.zip",
       "files": {
         "DATA-LICENSE.md": {
-          "sha256": "51ac7c73b9820c394f0b7531988890bfbcd5084cd8abe47893323046b2a18d43",
-          "size": 5769
+          "sha256": "656de389400bb436bfc17b5264bf4dd357450ca4c2ec646183673bdd45541686",
+          "size": 6051
         },
         "DATA-SOURCES.md": {
-          "sha256": "60de376382cf0c1c7ad4623a5ff8249f221591fe68b19a0402dbd6d3d3a153bb",
-          "size": 6808
+          "sha256": "fa73b83e5572ef270bd64bb9c0f4161981f3e09c3020f193288b2f60c3c996b7",
+          "size": 6320
+        },
+        "data/district-rules/tainan-city-115/row-ids.json": {
+          "sha256": "b9c96166684f9cf995fc00d893eaa09299102693788fcd06577708e2cb73732c",
+          "size": 2878
+        },
+        "data/district-rules/tainan-city-115/rules.json": {
+          "sha256": "71d148c28ad30062a3ddda8f9a0f6886fd4bb1c3e290e8b40a8a43e16112cdfd",
+          "size": 1864416
+        },
+        "data/district-rules/tainan-city-115/source-fragments.json": {
+          "sha256": "3126a45d9f05686c8db03b1503b5073de65685fbcefe31fb8216525eeb11ee1b",
+          "size": 162917
         },
         "data/regions/67000010/config.json": {
           "sha256": "6eed4643014281ae366af0a6e62e661e513302d2b9dae99539af3e966491c128",
@@ -4657,31 +4777,32 @@
           "size": 526378
         },
         "docs/data-sources/addresses.md": {
-          "sha256": "9635077d502170911b76c0db81e679dcb1767f576094bb8ab6e04644fae0297a",
-          "size": 8071
+          "sha256": "b17e78ca099fbd14fb19b562cce0a97699a0b213a9d95530b6d40132ad2ae14e",
+          "size": 7766
         },
         "docs/data-sources/district-announcements.md": {
-          "sha256": "36dbb69594f68b9a408f507213b144be843416cdf56fbba9f073fd394586b796",
-          "size": 18386
+          "sha256": "e440e4b15a3261c9869d1da2b3b6c2527337654a32050c2460bb61d3b06be8ce",
+          "size": 19769
         }
       },
       "layers": [
+        "district-rules",
         "regions"
       ],
       "regionCount": 37,
-      "sha256": "e31538220628f85d79103f453e2656fdfbf33ea284113f71b38ba300e6755157",
-      "size": 12547119
+      "sha256": "cca6675e1e896d82ac8752496f17a2ef5344c51f83a3e43df59cf12f871a72e8",
+      "size": 12660190
     },
     "68000": {
       "filename": "68000.zip",
       "files": {
         "DATA-LICENSE.md": {
-          "sha256": "51ac7c73b9820c394f0b7531988890bfbcd5084cd8abe47893323046b2a18d43",
-          "size": 5769
+          "sha256": "656de389400bb436bfc17b5264bf4dd357450ca4c2ec646183673bdd45541686",
+          "size": 6051
         },
         "DATA-SOURCES.md": {
-          "sha256": "60de376382cf0c1c7ad4623a5ff8249f221591fe68b19a0402dbd6d3d3a153bb",
-          "size": 6808
+          "sha256": "fa73b83e5572ef270bd64bb9c0f4161981f3e09c3020f193288b2f60c3c996b7",
+          "size": 6320
         },
         "data/district-rules/taoyuan-city-115/row-ids.json": {
           "sha256": "147ac5f87d8ec8bbf2388cba9c635f84f9f246f4059b014491f1405b1e05697a",
@@ -4852,12 +4973,12 @@
           "size": 136798
         },
         "docs/data-sources/addresses.md": {
-          "sha256": "9635077d502170911b76c0db81e679dcb1767f576094bb8ab6e04644fae0297a",
-          "size": 8071
+          "sha256": "b17e78ca099fbd14fb19b562cce0a97699a0b213a9d95530b6d40132ad2ae14e",
+          "size": 7766
         },
         "docs/data-sources/district-announcements.md": {
-          "sha256": "36dbb69594f68b9a408f507213b144be843416cdf56fbba9f073fd394586b796",
-          "size": 18386
+          "sha256": "e440e4b15a3261c9869d1da2b3b6c2527337654a32050c2460bb61d3b06be8ce",
+          "size": 19769
         }
       },
       "layers": [
@@ -4865,19 +4986,19 @@
         "regions"
       ],
       "regionCount": 13,
-      "sha256": "c941afac4f70248f7f7b9ee774d12eb94b83f8e8a59f419959081010b2972c88",
-      "size": 13684574
+      "sha256": "9b5195306142ba86a1104e5e4f5304cec8d358b00e7ca337538111c2d9c4c11d",
+      "size": 13684627
     },
     "shared": {
       "filename": "shared.zip",
       "files": {
         "DATA-LICENSE.md": {
-          "sha256": "51ac7c73b9820c394f0b7531988890bfbcd5084cd8abe47893323046b2a18d43",
-          "size": 5769
+          "sha256": "656de389400bb436bfc17b5264bf4dd357450ca4c2ec646183673bdd45541686",
+          "size": 6051
         },
         "DATA-SOURCES.md": {
-          "sha256": "60de376382cf0c1c7ad4623a5ff8249f221591fe68b19a0402dbd6d3d3a153bb",
-          "size": 6808
+          "sha256": "fa73b83e5572ef270bd64bb9c0f4161981f3e09c3020f193288b2f60c3c996b7",
+          "size": 6320
         },
         "data/administration/input-manifest.json": {
           "sha256": "3535cddd75af0f5eab74b8cbc4e85e8c618e4a08c9bd93f5b929dd4e431e8069",
@@ -4900,12 +5021,12 @@
           "size": 1748
         },
         "docs/data-sources/addresses.md": {
-          "sha256": "9635077d502170911b76c0db81e679dcb1767f576094bb8ab6e04644fae0297a",
-          "size": 8071
+          "sha256": "b17e78ca099fbd14fb19b562cce0a97699a0b213a9d95530b6d40132ad2ae14e",
+          "size": 7766
         },
         "docs/data-sources/district-announcements.md": {
-          "sha256": "36dbb69594f68b9a408f507213b144be843416cdf56fbba9f073fd394586b796",
-          "size": 18386
+          "sha256": "e440e4b15a3261c9869d1da2b3b6c2527337654a32050c2460bb61d3b06be8ce",
+          "size": 19769
         }
       },
       "layers": [
@@ -4913,8 +5034,8 @@
         "school-directory"
       ],
       "regionCount": 0,
-      "sha256": "7f598dd4643e78fa9d523153fa375d4a7563bbe716b79406a674dd2abb980c58",
-      "size": 866231
+      "sha256": "9eba8479869ef4f4cfd4e318b86629ee9361239572e0e449a10d159276cf2bdd",
+      "size": 866284
     }
   },
   "schema": 1,

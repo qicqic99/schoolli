@@ -354,7 +354,10 @@ def main():
         p.add_argument("--scope", choices=["public", "local-only"], default="public")
         p.add_argument("--out", type=Path)
         if command == "download":
-            p.add_argument("--manifest", help="local manifest.json or HTTPS URL")
+            p.add_argument(
+                "--manifest",
+                help="manifest.json path or HTTPS URL (default: local pack, then GitHub Release)",
+            )
             p.add_argument("--sha256", help="trusted manifest SHA-256")
             p.add_argument(
                 "--county", action="append", help="county code (default: all)"
@@ -365,7 +368,14 @@ def main():
     )
     args = parser.parse_args()
     if args.command == "download" and args.manifest is None:
-        args.manifest = str(ROOT / ".data-release" / args.scope / "pack/manifest.json")
+        local = ROOT / ".data-release" / args.scope / "pack/manifest.json"
+        policy = json.loads((HERE / "policy.json").read_bytes())
+        args.manifest = (
+            policy["downloadUrl"]
+            if args.scope == "public" and not local.exists()
+            else str(local)
+        )
+        print("manifest", args.manifest)
     if args.command == "verify":
         print(json.dumps(verify(args.input_dir)))
         return

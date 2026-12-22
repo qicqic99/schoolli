@@ -137,5 +137,5 @@ async function main() {
   }
 }
 
-require('./heap.cjs').ensureHeap(12000);
+require('./heap.cjs').ensureHeap(24000);
 main().catch(error => { console.error(error.message); process.exitCode = 1; });

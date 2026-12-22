@@ -199,6 +199,15 @@ class ReleaseTest(unittest.TestCase):
         for item in self.pack.iterdir():
             self.assertEqual(item.read_bytes(), (second / item.name).read_bytes())
 
+    def use_release_url(self, address):
+        policy = self.script.with_name("policy.json")
+        policy.write_text(
+            json.dumps({**json.loads(policy.read_text()), "downloadUrl": address})
+        )
+        trusted = self.root / "releases/sample"
+        trusted.mkdir(parents=True)
+        shutil.copy(self.pack / "manifest.json", trusted)
+
     def test_http(self):
         handler = partial(SimpleHTTPRequestHandler, directory=self.pack)
         with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
@@ -207,6 +216,10 @@ class ReleaseTest(unittest.TestCase):
             try:
                 self.manifest = f"http://127.0.0.1:{server.server_port}/manifest.json"
                 self.restore("--county", "63000")
+                self.use_release_url(self.manifest)
+                out = self.root / "from-release"
+                self.cli("download", "--county", "64000", "--out", out)
+                self.assertTrue((out / "data/kaohsiung").is_file())
             finally:
                 server.shutdown()
                 worker.join()

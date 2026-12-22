@@ -1,5 +1,6 @@
 {
   "version": "2026-12-15",
+  "downloadUrl": "https://github.com/qicqic99/schoolli/releases/download/data-2026-12-15/manifest.json",
   "notices": [
     "DATA-LICENSE.md",
     "DATA-SOURCES.md",
@@ -116,7 +117,10 @@
       "data/regions/10004120/config.json",
       "data/regions/10004130/input.json.gz",
       "data/regions/10004130/input-manifest.json",
-      "data/regions/10004130/config.json"
+      "data/regions/10004130/config.json",
+      "data/district-rules/hsinchu-county-115/rules.json",
+      "data/district-rules/hsinchu-county-115/row-ids.json",
+      "data/district-rules/hsinchu-county-115/source-fragments.json"
     ],
     "10005": [
       "data/regions/10005010/input.json.gz",
@@ -256,7 +260,10 @@
       "data/regions/10007250/config.json",
       "data/regions/10007260/input.json.gz",
       "data/regions/10007260/input-manifest.json",
-      "data/regions/10007260/config.json"
+      "data/regions/10007260/config.json",
+      "data/district-rules/changhua-current/rules.json",
+      "data/district-rules/changhua-current/row-ids.json",
+      "data/district-rules/changhua-current/source-fragments.json"
     ],
     "10008": [
       "data/regions/10008010/input.json.gz",
@@ -297,7 +304,11 @@
       "data/regions/10008120/config.json",
       "data/regions/10008130/input.json.gz",
       "data/regions/10008130/input-manifest.json",
-      "data/regions/10008130/config.json"
+      "data/regions/10008130/config.json",
+      "data/district-rules/nantou-115/rules.json",
+      "data/district-rules/nantou-115/row-ids.json",
+      "data/district-rules/nantou-115/source-fragments.json",
+      "data/district-rules/nantou-115/source-rows.json"
     ],
     "10009": [
       "data/regions/10009010/input.json.gz",
@@ -418,7 +429,10 @@
       "data/regions/10010170/config.json",
       "data/regions/10010180/input.json.gz",
       "data/regions/10010180/input-manifest.json",
-      "data/regions/10010180/config.json"
+      "data/regions/10010180/config.json",
+      "data/district-rules/chiayi-county-115/rules.json",
+      "data/district-rules/chiayi-county-115/row-ids.json",
+      "data/district-rules/chiayi-county-115/source-fragments.json"
     ],
     "10013": [
       "data/regions/10013010/input.json.gz",
@@ -681,7 +695,10 @@
       "data/regions/10020010/config.json",
       "data/regions/10020020/input.json.gz",
       "data/regions/10020020/input-manifest.json",
-      "data/regions/10020020/config.json"
+      "data/regions/10020020/config.json",
+      "data/district-rules/chiayi-city-115/rules.json",
+      "data/district-rules/chiayi-city-115/row-ids.json",
+      "data/district-rules/chiayi-city-115/source-fragments.json"
     ],
     "64000": [
       "data/regions/64000010/input.json.gz",
@@ -797,7 +814,10 @@
       "data/regions/64000370/config.json",
       "data/regions/64000380/input.json.gz",
       "data/regions/64000380/input-manifest.json",
-      "data/regions/64000380/config.json"
+      "data/regions/64000380/config.json",
+      "data/district-rules/kaohsiung-city-115/rules.json",
+      "data/district-rules/kaohsiung-city-115/row-ids.json",
+      "data/district-rules/kaohsiung-city-115/source-fragments.json"
     ],
     "65000": [
       "data/regions/65000010/input.json.gz",
@@ -886,7 +906,10 @@
       "data/regions/65000280/config.json",
       "data/regions/65000290/input.json.gz",
       "data/regions/65000290/input-manifest.json",
-      "data/regions/65000290/config.json"
+      "data/regions/65000290/config.json",
+      "data/district-rules/new-taipei-city-115/rules.json",
+      "data/district-rules/new-taipei-city-115/row-ids.json",
+      "data/district-rules/new-taipei-city-115/source-fragments.json"
     ],
     "66000": [
       "data/regions/66000010/input.json.gz",
@@ -975,7 +998,10 @@
       "data/regions/66000280/config.json",
       "data/regions/66000290/input.json.gz",
       "data/regions/66000290/input-manifest.json",
-      "data/regions/66000290/config.json"
+      "data/regions/66000290/config.json",
+      "data/district-rules/taichung-city-115/rules.json",
+      "data/district-rules/taichung-city-115/row-ids.json",
+      "data/district-rules/taichung-city-115/source-fragments.json"
     ],
     "67000": [
       "data/regions/67000010/input.json.gz",
@@ -1088,7 +1114,10 @@
       "data/regions/67000360/config.json",
       "data/regions/67000370/input.json.gz",
       "data/regions/67000370/input-manifest.json",
-      "data/regions/67000370/config.json"
+      "data/regions/67000370/config.json",
+      "data/district-rules/tainan-city-115/rules.json",
+      "data/district-rules/tainan-city-115/row-ids.json",
+      "data/district-rules/tainan-city-115/source-fragments.json"
     ],
     "68000": [
       "data/regions/68000010/input.json.gz",
@@ -2220,7 +2249,35 @@
     "data/district-rules/kinmen-current/source-fragments.json": "ebcd62053ecc27bb77d7fab2bf8fba97c9a01deb4624c6d04c138a860d469745",
     "data/district-rules/penghu-current/rules.json": "223fd5941960226ca2a5e6b81af50a04d641bd3fa3d7906917ef44e89e169e16",
     "data/district-rules/penghu-current/row-ids.json": "819e58cbb2f271954243a8b543d20f245463b26051e5e513adc1edf394015807",
-    "data/district-rules/penghu-current/source-fragments.json": "b659ba0144e84ab62ebc6b312bb0a66787ebad6bc8f379b6162113c95019dbc3"
+    "data/district-rules/penghu-current/source-fragments.json": "b659ba0144e84ab62ebc6b312bb0a66787ebad6bc8f379b6162113c95019dbc3",
+    "data/district-rules/hsinchu-county-115/rules.json": "9f2e94c55073276c3ca7629d9885d4271b520af2b73879dfa6af347c4ab551c2",
+    "data/district-rules/hsinchu-county-115/row-ids.json": "f13da88fb471d1243e11247c2c2d8dc09d51d4bce1d6105926b5fd725b44d27d",
+    "data/district-rules/hsinchu-county-115/source-fragments.json": "e492dab08a2a6641da5c8eace1f00aa9c957bf77963937f61571c496db758028",
+    "data/district-rules/changhua-current/rules.json": "4139abd3fd67a462720e6f4136ef744c58e2a731ba80920cb4a2fa15d58cb566",
+    "data/district-rules/changhua-current/row-ids.json": "f73116289166ff2e179cab1bb6e4a46215f8d11f3268b39d93f078e0a91c9e8f",
+    "data/district-rules/changhua-current/source-fragments.json": "12f1e2e8fb7db15885523b5eb44f9ea5af7625296745be95f0034106e7d5769c",
+    "data/district-rules/nantou-115/rules.json": "c30b3ba31453977a81f571a06f25a80c4f6e10798b99411e2c738317fe754803",
+    "data/district-rules/nantou-115/row-ids.json": "3f624dac0567a17967aee37b62c4a8957a6e46db1ba5f86bc84bb555adb5720e",
+    "data/district-rules/nantou-115/source-fragments.json": "75fb9ec246724a85d0faa2a851821afe2d1e95bb9bdf8adac37beb3bbc98500c",
+    "data/district-rules/nantou-115/source-rows.json": "0fc938a3f8ceaae72b0992948fbc0dcef590b650af3b5027aa9d985578ddf904",
+    "data/district-rules/chiayi-county-115/rules.json": "b1dae571b987810e62ffcf7b1578419215323058bcabeccc6b9d17265a18ab1e",
+    "data/district-rules/chiayi-county-115/row-ids.json": "1b07ad60756e0637b014f124ec54d37a3c209128204e505f0f7a9c7afd8660b0",
+    "data/district-rules/chiayi-county-115/source-fragments.json": "3ac970f32958816fd710d896eb4dc6c3a38941bfd8676a74dfa2c6a7226d861f",
+    "data/district-rules/chiayi-city-115/rules.json": "04ad021228f38867917270368333ad9cf29e91aeda3300d377f24810c6e27787",
+    "data/district-rules/chiayi-city-115/row-ids.json": "c223b580494c481fc464c746d2874157109b55a3d417f73b670c5b62c04585f3",
+    "data/district-rules/chiayi-city-115/source-fragments.json": "6406c5f8af0706f3f751b08cab511d3966adca25667d965ab872e36e3169edf8",
+    "data/district-rules/kaohsiung-city-115/rules.json": "32ab154cb3c6e6f5e69392504590c09fca96d2920c29d1823ca11ef1e639e5d6",
+    "data/district-rules/kaohsiung-city-115/row-ids.json": "f8ea4f82a283fc486d2a83885181d76e83762ae88ad4e5bfca445b55a489bb97",
+    "data/district-rules/kaohsiung-city-115/source-fragments.json": "1b1cc8b1e4e1dd9346549cf7f4ee7a3862e4bf4f8f5b1112fc5b47207f254251",
+    "data/district-rules/new-taipei-city-115/rules.json": "99ef0820411c1d14fb85e9db375e333756f59bbee0e1cfa06d428aa793b7c792",
+    "data/district-rules/new-taipei-city-115/row-ids.json": "ee654bfbd6e016668eb6300dbc76624c6de2fea779f093c2ac87f774f63afa9e",
+    "data/district-rules/new-taipei-city-115/source-fragments.json": "f339e1c37429e97c03df98b4de2a2af2fc786d70be180acea4cea94221b4d8b2",
+    "data/district-rules/taichung-city-115/rules.json": "391e49a98e523d4f043c340a1e0fe168424e8e41c698f8c6c1916288ce59ba19",
+    "data/district-rules/taichung-city-115/row-ids.json": "88483cc33a95ef50b835edadb9e98277fac70c60f3223ac5db7d75fa89eaef26",
+    "data/district-rules/taichung-city-115/source-fragments.json": "ebca30216a38aa0d26125687655b0ebb6c1ad4dcc1f654b26c760693bda23fdc",
+    "data/district-rules/tainan-city-115/rules.json": "71d148c28ad30062a3ddda8f9a0f6886fd4bb1c3e290e8b40a8a43e16112cdfd",
+    "data/district-rules/tainan-city-115/row-ids.json": "b9c96166684f9cf995fc00d893eaa09299102693788fcd06577708e2cb73732c",
+    "data/district-rules/tainan-city-115/source-fragments.json": "3126a45d9f05686c8db03b1503b5073de65685fbcefe31fb8216525eeb11ee1b"
   },
   "stripSchoolAddressMappings": [
     "09020010",
@@ -2365,7 +2422,7 @@
     "68000120"
   ],
   "excludedComponents": {
-    "districtRules": "本機公開候選範圍包含基隆、苗栗、雲林、桃園、花蓮、金門、澎湖 83 區的規則與其驗證清冊。其他規則與原始公告附件留待個別查證。",
+    "districtRules": "公開範圍含 16 縣市 288 區的規則與驗證清冊。臺北、新竹市、屏東、臺東共 64 區的規則及各縣市原始公告附件留待權利確認。",
     "derivedRegionPackages": "含公告判讀、人工校址資料或其他未核定成果。",
     "schoolSiteReviews": "校網、校務與主管機關資料中的查證引文及人工成果須分別核對。",
     "tileAssets": "圖磚與影像須依個別服務與圖層條款核對。",
