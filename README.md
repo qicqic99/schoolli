@@ -42,7 +42,7 @@ npm run preview:public
 
 下載器會依[本版可信清單](releases/2026-12-15/manifest.json)核對每個檔案，再寫入尚不存在的 `.data-release/public/download`。重複 `--county` 可一次選多個縣市，代碼見[檔案清單](releases/2026-12-15/README.md#檔案清單)。省略 `--county` 會下載全部約 160 MB 的資料。要換一組縣市時，加上 `--out .data-release/<新目錄>`，建置時用 `--input-dir` 指定同一目錄。
 
-建置結果在 `.build/public-site`。全部 288 區約需 20 GB 以上記憶體，只選幾個縣市則需求較低。安裝 Playwright Chromium 後，若建置包含基隆市，可執行 `npm run test:public` 驗證門牌查詢及總覽。離線取得、鏡像與維護者打包步驟見[資料發行](docs/data-release.md)。
+建置結果在 `.build/public-site`。全部 288 區實測約 24 分鐘，記憶體峰值約 20.9 GB，輸出約 2.2 GB，請預留至少 24 GB 記憶體。只選幾個縣市則需求較低，單一基隆市約 15 秒。安裝 Playwright Chromium 後，若建置包含基隆市，可執行 `npm run test:public` 驗證門牌查詢及總覽。離線取得、鏡像與維護者打包步驟見[資料發行](docs/data-release.md)。
 
 ### 完整網站
 
