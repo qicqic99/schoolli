@@ -1,0 +1,43 @@
+name: Pages
+
+# 全國網站建置約需 21 GB 記憶體，超過 GitHub 執行環境的 16 GB。
+# 網站在本機建置並上傳到 Release，這裡核對 releases/site.json 的 SHA-256 後發布。
+on:
+  push:
+    branches: [main]
+    paths: [releases/site.json, .github/workflows/pages.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Download and verify the built site
+        run: |
+          url=$(jq -er '"https://github.com/\(env.GITHUB_REPOSITORY)/releases/download/\(.tag)/\(.file)"' releases/site.json)
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/site.tar" "$url"
+          echo "$(jq -er .sha256 releases/site.json)  $RUNNER_TEMP/site.tar" | sha256sum -c
+          mkdir "$RUNNER_TEMP/site"
+          tar -xf "$RUNNER_TEMP/site.tar" -C "$RUNNER_TEMP/site"
+          test -f "$RUNNER_TEMP/site/index.html"
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ runner.temp }}/site
+      - id: deployment
+        uses: actions/deploy-pages@v5

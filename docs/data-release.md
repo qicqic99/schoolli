@@ -117,3 +117,27 @@ npm run data:verify -- --input-dir .data-release/verified
 ## 發布到 GitHub Releases
 
 Release 標籤使用 `data-<資料日期>`，附件為 `manifest.json`、21 個分片 ZIP 與全國單檔。下載器以 manifest 的網址為基準尋找同目錄的 ZIP，因此附件檔名不可更動。發布後以乾淨副本執行 `npm run data:download -- --county 10017`，確認公開網址可用。已發布的附件不覆寫，內容有變更時建立新的資料日期與標籤。
+
+## 發布到 GitHub Pages
+
+線上網站是 <https://qicqic99.github.io/schoolli/>，內容為公開資料包的 16 縣市 288 區。
+
+- **大小**：GitHub Pages 的網站上限為 1 GB。公開建置約 2.2 GB，將 JSON 壓縮後約 355 MB。
+- **建置位置**：全國建置約需 21 GB 記憶體，超過 GitHub 執行環境的 16 GB，因此在本機建置。
+- **可信版本**：[releases/site.json](../releases/site.json) 記錄 Release 標籤、檔名、SHA-256 與建置所用的提交。[Pages 工作流程](../.github/workflows/pages.yml)核對雜湊後才發布。
+
+更新步驟：
+
+1. 還原全部公開資料，提交網站程式後執行建置。
+
+   ```sh
+   npm run build:public
+   npm run test:public
+   npm run build:pages -- --archive .data-release/SchoolLi-site-<日期>.tar
+   ```
+
+2. 以 `npm run preview:pages` 檢查成品。
+3. 建立標籤為 `site-<日期>` 的 Release，附上封存檔。已發布的附件不覆寫。
+4. 更新 `releases/site.json` 並推送到 `main`，工作流程會自動發布。
+
+要退回前一版時，將 `releases/site.json` 改回舊內容再推送。

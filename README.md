@@ -2,6 +2,8 @@
 
 用門牌查國小、國中的公告學區，或由學校反查公告涵蓋的里鄰。
 
+**[開啟網站](https://qicqic99.github.io/schoolli/)**，可查 16 縣市、288 個鄉鎮市區。
+
 ![斗六市鎮西國小的學區地圖，左側列出涵蓋的 8 村里 116 鄰](docs/images/school.png)
 
 ## 可以做什麼
@@ -24,7 +26,7 @@
 | ![斗六市文化里 21 鄰的推估鄰界與門牌登記點](docs/images/village.png) | <img src="docs/images/mobile.png" alt="手機版的鎮西國小學區" width="260"> |
 | 文化里的推估鄰界、登記點與核對標記 | 同一筆學校查詢在手機寬度的畫面 |
 
-- 畫面由 2026-12-15 公開資料包建置，使用離線圖層，沒有載入線上底圖。資料來源與顯名見[資料來源](DATA-SOURCES.md)。
+- 線上網站與畫面由 2026-12-15 公開資料包建置，使用離線圖層，沒有載入線上底圖。資料來源與顯名見[資料來源](DATA-SOURCES.md)。
 - 建置含雲林縣的公開網站後，可執行 `npm run docs:screenshots` 重拍。
 
 ## 使用前請注意
@@ -89,6 +91,7 @@ npm run preview:public
 - **所需資源**：基隆市約 15 秒。全部 288 區約 24 分鐘，記憶體峰值約 20.9 GB，輸出約 2.2 GB，請預留至少 24 GB 記憶體。
 - **測試**：建置包含基隆市時，可執行 `npm run test:public`。
 - **離線取得、鏡像與打包**：見[資料發行](docs/data-release.md)。
+- **發布到 GitHub Pages**：見[網站發布](docs/data-release.md#發布到-github-pages)。
 
 ### 單一行政區
 
@@ -125,6 +128,7 @@ npm run preview
 | `npm run test:code` | 座標轉換、區域建置、學區判讀與校區核對 | 無，需要正式資料的案例會略過 |
 | `npm run check:tree` | 確認提交只含程式與文件 | 無 |
 | `npm run test:demo` | 合成示範的門牌查詢 | 合成示範建置 |
+| `npm run test:pages` | 壓縮資料後的 GitHub Pages 版本 | 合成示範建置 |
 | `npm run test:public` | 公開網站的門牌查詢與總覽 | 含基隆市的公開建置 |
 | `npm run test:quick` | 斗六單檔基準、352 區快照的公告對應與 SHA-256 | 完整資料 |
 
