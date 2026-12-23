@@ -92,18 +92,14 @@ async function main() {
     const schoolDirectorySha256 = sha256(copyPinnedFile(input, stagedRules, schoolDirectory));
     const schoolDirectoryPath = path.join(stagedRules, schoolDirectory);
     const knownCounties = new Set(selected.map(region => region.code.slice(0, 5)));
-    const recoveredCounties = new Set(verified.counties);
     const notes = {};
     for (const county of administration.counties) {
       if (knownCounties.has(county.code)) continue;
       const files = policy.publicFiles[county.code];
-      notes[county.code] = [recoveredCounties.has(county.code)
-        ? '已下載基礎資料，公告學區規則未發行'
-        : files?.some(file => file.endsWith('/rules.json'))
-          ? '本次未下載此縣市的公開公告'
-          : files ? '公開包僅提供基礎資料' : '本版未發行此縣市資料'];
+      notes[county.code] = [files?.some(file => file.endsWith('/rules.json'))
+        ? '本次未下載此縣市的公開公告'
+        : files ? '學區規則尚未開放查詢' : '尚無可公開的門牌資料'];
     }
-    const names = administration.counties.filter(county => knownCounties.has(county.code)).map(county => county.name);
     const regions = [];
     for (const { code, inputPath, rulesPath } of selected) {
       console.log(`建置公開學區：${code}`);
@@ -124,11 +120,9 @@ async function main() {
     writeSiteShell(root, stage, { offline: true });
     writeSiteNotices(root, stage);
     const index = path.join(stage, 'index.html');
-    const coverage = `公開學區查詢｜本次可查 ${names.join('、')}共 ${selected.length} 區，其他地區的收錄狀態請見總覽。`;
     fs.writeFileSync(index, fs.readFileSync(index, 'utf8')
       .replace('<html lang="zh-Hant">', '<html lang="zh-Hant" data-offline-map>')
-      .replace(/<title>.*?<\/title>/, '<title>學區里 SchoolLi｜公開學區查詢</title>')
-      .replace('<main id="app">', `<p role="note" style="padding: 0.5rem 1rem">${coverage}</p>\n<main id="app">`));
+      .replace(/<title>.*?<\/title>/, '<title>學區里 SchoolLi｜公開學區查詢</title>'));
     fs.rmSync(output, { recursive: true, force: true });
     fs.renameSync(stage, output);
     console.log(path.relative(root, output));

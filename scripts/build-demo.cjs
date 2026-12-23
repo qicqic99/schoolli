@@ -45,7 +45,7 @@ async function main() {
       .replace('<meta charset="utf-8">', `<meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-src 'none'">`)
       .replace(/<title>.*?<\/title>/, '<title>學區里 SchoolLi｜合成資料示範</title>')
-      .replace('<main id="app">', `<p class="demo-notice" style="padding: 0.5rem 1rem; background: #fff3cd; color: #423200">${notice}</p>\n<main id="app">`));
+      .replace(/<p class="site-notice".*?<\/p>/, `<p class="site-notice" role="note" style="background: #fff3cd; color: #423200">${notice}</p>`));
     fs.writeFileSync(path.join(stage, 'notices.txt'), `${notice}\n本網站的行政區、學校、門牌及公告均為本專案測試用合成資料。\n`);
     fs.rmSync(output, { recursive: true, force: true });
     fs.renameSync(stage, output);

@@ -14,6 +14,7 @@
   .national-search [role=status], body.is-overview .national-search [role=status] { position: static; width: 100%; color: white; background: transparent; padding: 0; }
   .national-search [role=status]:empty { display: none; }
   main { padding: 12px; }
+  .site-notice { padding: 4px 12px; font-size: 13px; }
   button, input:not([type=checkbox]), select, summary, a { min-height: 44px; min-width: 44px; }
   button, select { max-width: 100%; }
   summary { padding: 10px 4px; }

@@ -83,7 +83,7 @@ main:has(.region-workspace) { max-width: 1600px; margin: auto; padding: 0 clamp(
   .map-view-controls button, .map-disclosure > summary { font-size: 13px; padding-inline: 4px; }
   .map-disclosure > summary .navigation-icon { width: 16px; flex-basis: 16px; }
   .region-workspace { gap: 8px; align-items: stretch; }
-  header:has(.regional-global-search) { display: grid; grid-template-columns: 1fr auto auto; gap: 2px 8px; }
+  header:has(.regional-global-search) { display: grid; grid-template-columns: 1fr auto auto; gap: 2px 8px; padding-block: 4px; }
   header:has(.regional-global-search) h1 { grid-area: 1 / 1; }
   header:has(.regional-global-search) > a { grid-area: 1 / 3; }
   header:has(.regional-global-search) #location-navigation { grid-area: 2 / 1 / auto / -1; }

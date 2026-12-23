@@ -442,7 +442,7 @@ export function regionView({
         return (data.villages[v]?.name || v) + ' ' + neighborhoodRanges(ns.split(',').map(Number)) + ' 鄰';
       }).join('、')));
     card.append(element('p', source ? '依門牌登記里鄰判讀學區，官方鄰界僅供核對。' : '官方里界：實線 · 鄰別：門牌登記 · 色塊：推估鄰界，非官方界線'));
-    card.append(element('p', '實際入學與總量管制以教育處與學校公告為準'));
+    card.append(element('p', '實際入學與總量管制以主管機關與學校公告為準'));
     const candidates = matches.filter(
       (row) => row.positionKey === selected.positionKey,
     );

@@ -10,11 +10,17 @@ test('downloaded Keelung rules resolve a doorplate and identify areas without pu
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(origin);
-  await page.getByRole('note').filter({ hasText: /本次可查.*基隆市/ }).waitFor();
+  await page.getByRole('note').filter({ hasText: '查詢結果供參考，入學資格以主管機關與學校公告為準。' }).waitFor();
+  await page.getByRole('row').filter({ has: page.getByRole('button', { name: '基隆市', exact: true }) })
+    .getByText('已收錄', { exact: true }).waitFor();
   const taipei = page.getByRole('row').filter({
     has: page.getByRole('button', { name: '臺北市', exact: true }),
   });
-  await taipei.getByText(/公開包僅提供基礎資料|已下載基礎資料，公告學區規則未發行/).waitFor();
+  await taipei.getByText('學區規則尚未開放查詢', { exact: true }).waitFor();
+  const yilan = page.getByRole('row').filter({
+    has: page.getByRole('button', { name: '宜蘭縣', exact: true }),
+  });
+  await yilan.getByText('尚無可公開的門牌資料', { exact: true }).waitFor();
   const search = page.getByRole('searchbox');
   await search.fill('基隆市中正區中正路391號');
   await search.press('Enter');
@@ -25,6 +31,8 @@ test('downloaded Keelung rules resolve a doorplate and identify areas without pu
   const text = await answer.innerText();
   assert.match(text, /國小公告原文/);
   assert.match(text, /國中公告原文/);
+  assert.match(text, /實際入學與總量管制以主管機關與學校公告為準/);
+  await page.getByRole('note').filter({ hasText: '入學資格以主管機關與學校公告為準' }).waitFor();
   assert.deepEqual(errors, []);
 });
 

@@ -205,6 +205,14 @@ header h1 {
   font-size: 1.35rem;
   margin: 0;
 }
+.site-notice {
+  margin: 0;
+  padding: 0.5rem 1rem;
+  background: var(--plate-tint);
+  color: var(--plate-deep);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.9rem;
+}
 main > h2 {
   margin: 0.25rem 0;
 }

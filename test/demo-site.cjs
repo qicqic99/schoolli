@@ -18,6 +18,7 @@ test('demo searches synthetic addresses and shows the schools for a selected doo
   });
   await page.goto(origin);
   await page.getByText('合成資料示範，請勿用於實際入學或學區查詢。', { exact: true }).waitFor();
+  assert.equal(await page.getByRole('note').count(), 1);
   const search = page.getByRole('searchbox');
   await search.fill('合成縣甲太平路');
   await search.press('Enter');
