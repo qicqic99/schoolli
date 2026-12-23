@@ -131,11 +131,6 @@ npm run preview
 - 完整測試指令與歷次結果見[驗證紀錄](docs/coverage-and-research.md#驗證指令與基準)。
 - 來源版本、雜湊與斗六基準見[資料版本](docs/coverage-and-research.md#資料版本)。
 
-## 設計稿與實作差異
-
-- 顏色、圖例與地圖畫法見[設計紀錄](DESIGN.md)。
-- 與設計稿的差異見[差異紀錄](docs/coverage-and-research.md#設計稿與實作差異)。
-
 ## 參與
 
 - 歡迎回報資料缺漏、公告差異與網站問題，做法見[貢獻指南](CONTRIBUTING.md)。

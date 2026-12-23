@@ -1,6 +1,6 @@
 # 門牌藍設計紀錄
 
-本文件記錄 2026-12-11 已落地的全國網站，不把示意設計稿當資料或互動契約。色彩來源為 [region.css](src/site/region.css)，學區畫法為 [district-style.js](src/site/district-style.js) 與 [region-map.js](src/site/region-map.js)；總覽、搜尋與手機分別由同目錄的 overview.css、search.css、mobile.css 延伸。斗六保留單檔沿用既有外觀。外部 OpenPencil v2 與實作差異見 [README](README.md#設計稿與實作差異)。
+本文件記錄 2026-12-11 已落地的全國網站，不把示意設計稿當資料或互動契約。色彩來源為 [region.css](src/site/region.css)，學區畫法為 [district-style.js](src/site/district-style.js) 與 [region-map.js](src/site/region-map.js)；總覽、搜尋與手機分別由同目錄的 overview.css、search.css、mobile.css 延伸。斗六保留單檔沿用既有外觀。外部 OpenPencil v2 與實作差異見 [差異紀錄](docs/coverage-and-research.md#設計稿與實作差異)。
 
 ## 顏色角色
 
