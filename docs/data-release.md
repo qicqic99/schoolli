@@ -122,7 +122,8 @@ Release 標籤使用 `data-<資料日期>`，附件為 `manifest.json`、21 個�
 
 線上網站是 <https://qicqic99.github.io/schoolli/>，內容為公開資料包的 16 縣市 288 區。
 
-- **大小**：GitHub Pages 的網站上限為 1 GB。公開建置約 2.2 GB，將 JSON 壓縮後約 355 MB。
+- **大小**：GitHub Pages 的網站上限為 1 GB。公開建置約 2.2 GB，將 JSON 壓縮後約 351 MB。
+- **流量**：每月彈性上限為 100 GB。實測首次查詢一筆門牌約下載 2.6 至 7 MB。
 - **建置位置**：全國建置約需 21 GB 記憶體，超過 GitHub 執行環境的 16 GB，因此在本機建置。
 - **可信版本**：[releases/site.json](../releases/site.json) 記錄 Release 標籤、檔名、SHA-256 與建置所用的提交。[Pages 工作流程](../.github/workflows/pages.yml)核對雜湊後才發布。
 
