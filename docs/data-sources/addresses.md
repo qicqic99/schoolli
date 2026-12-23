@@ -35,6 +35,8 @@
 
 雲林縣兩個 115 年 9 月 XLSX 的本機原始檔 SHA-256 分別以 `3c58d608` 與 `116ef5d8` 開頭，與區域設定相符。本次直接重抓兩個檔案的端點回傳 HTTP 403，使用縣府目錄的下載連結與本機原始檔完成來源比對。
 
+臺南市門牌檔早於部分里鄰改編。官田區東庄里、西庄里依官田戶政事務所對照表換算，安平區[國平里](https://bca.tainan.gov.tw/News_Content.aspx?n=1066&s=8807360)（2026-04-07 生效）、東區[大學里與德高里](https://bca.tainan.gov.tw/News_Content.aspx?n=1066&s=8784694)（2025-12-06 生效）、歸仁區[沙崙里](https://bca.tainan.gov.tw/News_Content.aspx?n=1066&s=8826546)（2026-07-18 生效）依臺南市政府民政局的新舊里鄰門牌對照表換算，共 2,098 筆。民政局網站依[資料開放宣告](https://bca.tainan.gov.tw/cp.aspx?n=38764)允許重製、改作及再授權。原里鄰保留在各筆的 `sourceVillage` 與 `sourceNeighborhood`。
+
 宜蘭縣政府已在[政府資料開放平台回覆](https://data.gov.tw/suggests/136573)，門牌坐標依縣府辦法辦理申請。連江縣[審計紀錄](https://www.audit.gov.tw/p/405-1000-10464%2Cc91.php?Lang=zh-tw)證實縣府維護門牌點位並提供地圖查詢。本版仍缺具再利用依據且含登記里鄰的全縣批次來源，應取得主管機關釋出檔及適用條款後再納入。
 
 公開資料包的 352 區門牌覆蓋範圍依本表。16 縣市 288 區另附公告規則，其來源及適用條款單獨列於[學區公告來源](district-announcements.md)。

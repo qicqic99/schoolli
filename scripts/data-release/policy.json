@@ -1,6 +1,6 @@
 {
-  "version": "2026-12-15",
-  "downloadUrl": "https://github.com/qicqic99/schoolli/releases/download/data-2026-12-15/manifest.json",
+  "version": "2026-12-23",
+  "downloadUrl": "https://github.com/qicqic99/schoolli/releases/download/data-2026-12-23/manifest.json",
   "notices": [
     "DATA-LICENSE.md",
     "DATA-SOURCES.md",
@@ -1115,9 +1115,9 @@
       "data/regions/67000370/input.json.gz",
       "data/regions/67000370/input-manifest.json",
       "data/regions/67000370/config.json",
-      "data/district-rules/tainan-city-115/rules.json",
-      "data/district-rules/tainan-city-115/row-ids.json",
-      "data/district-rules/tainan-city-115/source-fragments.json"
+      "data/district-rules/tainan-city-116/rules.json",
+      "data/district-rules/tainan-city-116/row-ids.json",
+      "data/district-rules/tainan-city-116/source-fragments.json"
     ],
     "68000": [
       "data/regions/68000010/input.json.gz",
@@ -2159,9 +2159,9 @@
     "data/regions/67000270/input.json.gz": "bc8003295fb096dd2e981b876c76fc3cdf96586d3743eae3c7879f0a95bfa655",
     "data/regions/67000270/input-manifest.json": "307e643a7f4dca12917acbad3f6a528f55cf179562c71914c429a571cf78839e",
     "data/regions/67000270/config.json": "07bb850914a759d0b3e3f69ea5be7e767116e33bf2074625b4952672319e87d6",
-    "data/regions/67000280/input.json.gz": "eca563ca6d60645eb08b8268e4a3959285316ad14441a72a1b29d15b7b1bdb66",
-    "data/regions/67000280/input-manifest.json": "df52586449052453e019637aeb5d04d0c6809cc7d8c957fc68c706cf1051d1f0",
-    "data/regions/67000280/config.json": "5cc6bf8497884ff4a18ac68a57bf9ed9c81ec862275e8a5dc113ab85500cf04c",
+    "data/regions/67000280/input.json.gz": "867faa3251f285fcaf90ec92775d4c0006a52fe806826e7f9b35ca12d660fbde",
+    "data/regions/67000280/input-manifest.json": "59501c50e017b17325434094303d5ce6f897eec7962c3c9b618f4f7916e2df71",
+    "data/regions/67000280/config.json": "28eab8175fb221ae45044fbd420581f2ba4f4376f16e5b23e2daf14f40a3f96c",
     "data/regions/67000290/input.json.gz": "6738708219dd73a03d523293b79d9b0aeadb9ccc52eaded2add5a820a6523962",
     "data/regions/67000290/input-manifest.json": "5cae8b84e2de686ad59b42fb60ac9ea8dac5a32e3d459afcc9a421617ee277db",
     "data/regions/67000290/config.json": "886cff74e2eb9b7f086370fe647318b7ccc92a7d9d1c3b605e68bf47d6b203cf",
@@ -2171,9 +2171,9 @@
     "data/regions/67000310/input.json.gz": "76a72c246884ffb73e17f2c999d16bb1a94a9679a3482d05a9e3f2a5e9c995da",
     "data/regions/67000310/input-manifest.json": "62c643a6eddb767e54206fe6a95ec9ef3a0f08c166134366ff1d15c413362417",
     "data/regions/67000310/config.json": "a80e53b6a78ce28316d19855cadf4b28a03f070527b226fa4a2eee476ca35d73",
-    "data/regions/67000320/input.json.gz": "fdc9cc306bda045d0e74b42ff2a5dd13ff04a885f513722a24ff77f411a9fea1",
-    "data/regions/67000320/input-manifest.json": "2b6f62cc6bb3ed41f8383c7876a45389cdd78383f0ef7aa2f96b1746d71644c0",
-    "data/regions/67000320/config.json": "26c45ed555a5e5a70b09707a3e64b9ab348c1fd35b25d3c1ac0b288c02d763d0",
+    "data/regions/67000320/input.json.gz": "22142344fe250d8902eb4c7d164c53be7bd295a1a89d402e28d401e23a575096",
+    "data/regions/67000320/input-manifest.json": "95ca73950babc90a0f71306ce09863d1c9d42a2f82e844aa0bb3f71c5e045aa8",
+    "data/regions/67000320/config.json": "d4893f0fed2a34c5be55a4094b0e99cb0fd6260177402ffa3243f4f169cdf2d5",
     "data/regions/67000330/input.json.gz": "63d18c781d626d53393dad448d0bacc44ddf2161504f18b332e9ea818b7e349c",
     "data/regions/67000330/input-manifest.json": "8cb67bcfb4d76d7c660a5eec243051fe06e86543e3d1c39fcf759c9033bcfcff",
     "data/regions/67000330/config.json": "aff0985a93ac0d5b41b2a71739fc2f95e30e6d907ecd06148b77ff9999c077e1",
@@ -2183,9 +2183,9 @@
     "data/regions/67000350/input.json.gz": "3cf62de9914801eeb048672307c23087dcf49111d0d6c24be282cc8188cce544",
     "data/regions/67000350/input-manifest.json": "07f04f65f60190e1ee6978adf0b92284b5e9e4e67b2ffdd267c863403840d37e",
     "data/regions/67000350/config.json": "6790c447719970dfb6e64add65b1c253fef2f63a438388ae4992ad19e007a177",
-    "data/regions/67000360/input.json.gz": "dc41cd224ea53cf6c059d80c3c93cdd795e85bcdffcb7ee22f2ed021bc64ee09",
-    "data/regions/67000360/input-manifest.json": "6b981ce9f9cf468036daa98f3656ea82716e305c39002da794cd597fdc4926e3",
-    "data/regions/67000360/config.json": "b82761e1a50c24bf3bbb63560536cd48c266a6b8add9f9e84855a2e5bb40d0ca",
+    "data/regions/67000360/input.json.gz": "2a0ea5ecf8c8ef0713bf946b4916fe3707cb563880658aa2657e4ee2385826d0",
+    "data/regions/67000360/input-manifest.json": "50acc6a8e78fefd5476b32d8c72894a11ceba43af5c1eeec18a07da691dfd053",
+    "data/regions/67000360/config.json": "cb0b6e557c1f7e9af07e508272ef758f7e82202769d5a88fb4b22f36bd009ddb",
     "data/regions/67000370/input.json.gz": "3a71cf145469041dbfaf20162e55478021207f33530b8b546f5e2a232ba282c6",
     "data/regions/67000370/input-manifest.json": "f647daa21af3fc427c1f1fa614510563960b71d303bb2cfff07b2a064ea2173e",
     "data/regions/67000370/config.json": "0320cf62f51ff185237568223b0effe684072906f9c32221159a3856937a514f",
@@ -2275,9 +2275,9 @@
     "data/district-rules/taichung-city-115/rules.json": "391e49a98e523d4f043c340a1e0fe168424e8e41c698f8c6c1916288ce59ba19",
     "data/district-rules/taichung-city-115/row-ids.json": "88483cc33a95ef50b835edadb9e98277fac70c60f3223ac5db7d75fa89eaef26",
     "data/district-rules/taichung-city-115/source-fragments.json": "ebca30216a38aa0d26125687655b0ebb6c1ad4dcc1f654b26c760693bda23fdc",
-    "data/district-rules/tainan-city-115/rules.json": "71d148c28ad30062a3ddda8f9a0f6886fd4bb1c3e290e8b40a8a43e16112cdfd",
-    "data/district-rules/tainan-city-115/row-ids.json": "b9c96166684f9cf995fc00d893eaa09299102693788fcd06577708e2cb73732c",
-    "data/district-rules/tainan-city-115/source-fragments.json": "3126a45d9f05686c8db03b1503b5073de65685fbcefe31fb8216525eeb11ee1b"
+    "data/district-rules/tainan-city-116/rules.json": "d378e06a74fc55282c95f550a8f21fd8d86b745907f8c12eb7f460835a0ccf38",
+    "data/district-rules/tainan-city-116/row-ids.json": "cb0d5799ef9746ed659375efc6085219fb2e5a8efc43e3fe692ae70ca9f533d4",
+    "data/district-rules/tainan-city-116/source-fragments.json": "548028fa9be12117446ff05c29b3edd46716432516236e0447664264dda0a60e"
   },
   "stripSchoolAddressMappings": [
     "09020010",

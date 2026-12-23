@@ -96,7 +96,7 @@ function resolveStatements(statements, context) {
         : {
             kind: 'pending',
             schools: [],
-            label: '公告未列共用學校',
+            label: group[0].unlistedSchool ? group[0].label : '公告未列共用學校',
             sources: group.map(source),
           },
     }));

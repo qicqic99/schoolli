@@ -7,6 +7,8 @@ import itertools
 import json
 import runpy
 import sys
+import unicodedata
+from collections import Counter
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -34,12 +36,34 @@ CROSSWALK = {
     for v, units in OLD_UNITS.items()
     for new, old in enumerate(units, 1)
 }
+# 民政局新舊里鄰門牌對照表。未列 doorplates 者整鄰改編，其餘只移動列出的門牌號。
+RENUMBERING = json.loads((HERE / "tainan-renumbering.json").read_bytes())
+
+
+def renumber(row, moved):
+    """Return the new neighborhood for a doorplate the bureau reassigned."""
+    parts = (row[k] for k in ("street", "locality", "lane", "alley", "number"))
+    text = "".join(unicodedata.normalize("NFKC", "".join(parts)).split())
+    doorplate = text[: text.find("號") + 1]
+    found = [
+        i
+        for i, move in enumerate(RENUMBERING)
+        if (move["regionCode"], move["village"], move["from"])
+        == (row["regionCode"], row["village"], row["neighborhood"])
+        and doorplate in move.get("doorplates", [doorplate])
+    ]
+    if len(found) > 1:
+        raise ValueError(f"Ambiguous renumbering: {row}")
+    if found:
+        moved[found[0]] += 1
+        return RENUMBERING[found[0]]["to"]
 
 
 def records(stream):
     rows = csv.reader(stream, strict=True)
     if next(rows) != HEADER:
         raise ValueError("Unexpected CSV header")
+    moved = Counter()
     for i, values in enumerate(rows, 2):
         row = dict(zip(region.ADDRESS_FIELDS, values, strict=True), sourceRow=i)
         if row["countyCode"] != "67000":
@@ -51,7 +75,15 @@ def records(stream):
                 sourceVillage=row["village"], sourceNeighborhood=row["neighborhood"]
             )
             row["village"], row["neighborhood"] = CROSSWALK[row["neighborhood"]]
+        elif target := renumber(row, moved):
+            row.update(
+                sourceVillage=row["village"], sourceNeighborhood=row["neighborhood"]
+            )
+            row["neighborhood"] = target
         yield row
+    for i, move in enumerate(RENUMBERING):
+        if moved[i] != move["records"]:
+            raise ValueError(f"Renumbered {moved[i]} records: {move}")
 
 
 def build(args):
@@ -66,6 +98,8 @@ def build(args):
         for key, source in config["sources"].items():
             path = args.cache_dir / source["cacheDirectory"] / source["filename"]
             pair = (path, source["sha256"])
+            if key == "crosswalk":
+                key = code
             if key in paths and paths[key] != pair:
                 raise ValueError(key)
             if key not in paths and (

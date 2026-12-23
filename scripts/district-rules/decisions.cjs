@@ -20,6 +20,9 @@ function buildDistricts(input, rules) {
       level: entry.level,
       owner: entry.schoolCode,
       ...(entry.branchName ? { branchName: entry.branchName } : {}),
+      // The announcement names a school that the MOE directory lacks, so the statement has no code.
+      ...(entry.unlistedSchool && entry.unlistedSchool.sourceRowId === statement.sourceRowId
+        ? { unlistedSchool: true } : {}),
     })),
   );
   validateStatements(rules, all, input);

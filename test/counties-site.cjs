@@ -67,6 +67,35 @@ for (const [code, name, regions, region, village, neighborhood, address, primary
   });
 }
 
+test('Tainan shows the 116 table with its start date and the renumbered neighborhoods', async t => {
+  const page = await open(t);
+  await page.clock.install({ time: new Date('2027-07-31T12:00:00+08:00') });
+  await page.goto(origin + '/#/r/67000360');
+  await page.reload();
+  await page.getByText('116 學年度（2027 年 8 月起） · 學區公告 2026-12-16', { exact: true }).first().waitFor();
+  const joint = await addressAnswer(page, '67000360', '國平里', '健康二街325號');
+  assert.match(await joint.innerText(), /門牌登記：國平里第 20 鄰/);
+  for (const name of ['金城國中', '安平國中'])
+    assert.equal(await level(page, joint, '國中').getByRole('button', { name, exact: true }).count(), 1);
+  const single = await addressAnswer(page, '67000360', '國平里', '健康三街240號');
+  assert.match(await single.innerText(), /門牌登記：國平里第 19 鄰/);
+  assert.equal(await level(page, single, '國中').getByRole('button', { name: '安平國中', exact: true }).count(), 1);
+  assert.equal(await level(page, single, '國中').getByRole('button', { name: '金城國中', exact: true }).count(), 0);
+  await page.clock.setSystemTime(new Date('2027-08-01T12:00:00+08:00'));
+  await page.reload();
+  await page.getByText('116 學年度 · 學區公告 2026-12-16', { exact: true }).first().waitFor();
+});
+
+test('Tainan keeps the ordinary school beside the separately listed Science Park primary section', async t => {
+  const page = await open(t);
+  const card = await addressAnswer(page, '67000200', '三舍里', '三舍75號');
+  const primary = level(page, card, '國小');
+  assert.match(await primary.innerText(), /待核對：另列南科實中國小部學區/);
+  assert.match(await primary.innerText(), /南科實中國小部（未列於教育部國小名錄）/);
+  assert.doesNotMatch(await primary.innerText(), /公告未列共用學校/);
+  assert.equal(await primary.getByRole('button', { name: '新市國小', exact: true }).count(), 1);
+});
+
 test('Changhua shows that its tables carry no academic year instead of inventing one', async t => {
   const page = await open(t, '#/r/10007010');
   await page.getByText(/現行公告（未標示學年度） · 學區公告 2026-05-08/).first().waitFor();

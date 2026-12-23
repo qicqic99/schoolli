@@ -19,9 +19,10 @@ export function versions(data, summaries, showExpiration = true) {
   return node;
 }
 
-// Some counties publish their tables without naming an academic year.
-export function academicYearLabel(announcement) {
-  return announcement.academicYearUnlabelled ? '現行公告（未標示學年度）' : `${announcement.academicYear} 學年度`;
+// Some counties publish their tables without naming an academic year. Others publish next year's table early.
+export function academicYearLabel({ academicYear, academicYearUnlabelled }, date = new Date()) {
+  if (academicYearUnlabelled) return '現行公告（未標示學年度）';
+  return `${academicYear} 學年度${academicYear > academicYearAt(date) ? `（${academicYear + 1911} 年 8 月起）` : ''}`;
 }
 
 export function academicYearAt(date) {

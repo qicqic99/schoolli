@@ -10,12 +10,14 @@ const { addressText } = require('../scripts/region-builder/keys.cjs');
 const root = process.env.TAINAN_DATA_ROOT || path.resolve(__dirname, '../data');
 const admin = JSON.parse(gunzipSync(readFileSync(path.resolve(__dirname, '../data/administration/input.json.gz'))));
 const districts = admin.regions.filter(r => r.countyCode === '67000');
+const renumbering = require('../scripts/tainan-renumbering.json');
 
-test('臺南 37 區對齊全國行政快照，逐列保留 CSV 與官田舊里鄰', () => {
+test('臺南 37 區對齊全國行政快照，逐列保留 CSV 與改編前里鄰', () => {
   assert.equal(districts.length, 37);
   const fields = 'countyCode regionCode village neighborhood street locality lane alley number x y'.split(' ');
   const excluded = [];
   const oldUnits = [null, '東5', '東4', '東3', '東7', '東6', '東8', '東9', '西1', '西2', '西3', '西4', '西5', '東2', '東1'];
+  const moved = renumbering.map(() => 0);
   let next = 2, changed = 0, aliases = 0, mappings = 0, collected = 0;
   for (const { code, name } of districts) {
     const folder = path.join(root, 'regions', code);
@@ -38,7 +40,14 @@ test('臺南 37 區對齊全國行政快照，逐列保留 CSV 與官田舊里�
       assert.equal(row.sourceRow, next++);
       assert.equal(row.regionCode, config.addressRegionCode);
       assert.ok(fields.every(k => typeof row[k] === 'string'));
-      if (row.sourceVillage) {
+      if (row.sourceVillage === row.village) {
+        const doorplate = addressText(row).normalize('NFKC').replace(/號.*/, '號');
+        const found = renumbering.flatMap((m, i) => m.regionCode === row.regionCode && m.village === row.village
+          && m.from === row.sourceNeighborhood && m.to === row.neighborhood
+          && (!m.doorplates || m.doorplates.includes(doorplate)) ? [i] : []);
+        assert.equal(found.length, 1, addressText(row));
+        moved[found[0]]++;
+      } else if (row.sourceVillage) {
         assert.equal(row.sourceVillage, '東西庄里');
         assert.equal(code, '67000100');
         assert.equal(row.village[0] + row.neighborhood, oldUnits[row.sourceNeighborhood]);
@@ -57,6 +66,9 @@ test('臺南 37 區對齊全國行政快照，逐列保留 CSV 與官田舊里�
       aliases += alias.expectedCount;
     }
   }
+  // 國平里 1,218 筆、大學里與德高里 814 筆、沙崙里 66 筆，逐項筆數取自民政局對照表。
+  assert.deepEqual(moved, renumbering.map(m => m.records));
+  assert.equal(moved.reduce((a, b) => a + b), 2098);
   assert.deepEqual(excluded.sort(), [373912, 644810, 797250, 797252]);
   assert.deepEqual([next - 2, collected, changed, aliases, mappings], [847103, 847099, 618, 3790, 49]);
 });

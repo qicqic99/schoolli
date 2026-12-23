@@ -1,4 +1,4 @@
-"""Compile reviewed Tainan 115 PDF cells, school codes and mirrored scopes.
+"""Compile reviewed Tainan 116 PDF cells, school codes and mirrored scopes.
 
 transcription.tsv is PyMuPDF table text excluding layout whitespace. codes.tsv
 maps physical rows to MOE codes. scopes.tsv gives file, town, village, units
@@ -47,6 +47,22 @@ LIMITS = {
     "6": {1, 3, 9, 12, 21, 42, 47, 58, 65},
 }
 OPEN = "實驗教育學校，可招收設籍本市學生。"
+# 兩校都把同一範圍列為基本學區，公告未註明共同學區。
+DOUBLED = {
+    ("5", "32,38"): "待核對：海東、鎮海國小均將塩田里8鄰列為基本學區，未註明共同學區",
+    ("6", "8,9"): "待核對：中山、建興國中均列為基本學區，未註明共同學區",
+}
+# 表末備註(二)(三)說明里鄰調整，附在受影響的學校。
+RENUMBERED = {
+    ("5", "109"): "(二)",
+    ("6", "14"): "(二)",
+    ("6", "15"): "(二)",
+    ("6", "35"): "(三)",
+}
+SCIENCE_PARK = [
+    ("新市區", "三舍 大洲 社內 豐華"),
+    ("善化區", "文昌 坐駕 南關 胡厝"),
+]
 
 
 def sha(b):
@@ -74,22 +90,19 @@ def verify(folder, args):
         if not path.is_file() or sha(path.read_bytes()) != s["sha256"]:
             raise ValueError(f"Missing or changed {path}, download {s['url']}")
         files.append(path)
-    if sources[0]["sha256"] != sources[4]["sha256"]:
-        raise ValueError("Primary republication differs")
+    for name in ("5.pdf", "6.pdf"):
+        copies = [s["sha256"] for s in sources if s["filename"] == name]
+        if len(copies) != 4 or len(set(copies)) != 1:
+            raise ValueError(f"Republished {name} differs")
 
     def lines(path):
         text = subprocess.check_output(["pdftotext", "-raw", str(path), "-"]).decode()
         return "".join(text.split())
 
-    old = "大營(1至11鄰)"
-    new = "大營(1至11鄰、13至17鄰)"
-    ref = lines(files[5])
-    if ref.count(old) != 1 or ref.replace(old, new) != lines(files[1]):
-        raise ValueError("Unreviewed junior republication difference")
     # Include headings and page numbers so no PDF cell can silently disappear.
     table = (folder / "transcription.tsv").read_text().splitlines()
-    for i, level, pages in [("5", "小", 23), ("6", "中", 10)]:
-        heading = f"臺南市115學年度國民{level}學學區一覽表"
+    for i, level, pages in [("5", "小", 23), ("6", "中", 11)]:
+        heading = f"臺南市116學年度國民{level}學學區一覽表"
         content = "".join(
             "".join(row.split("\t")[2:]) for row in table if row.startswith(i + "\t")
         )
@@ -110,7 +123,7 @@ def units(spec):
 
 
 def build(args):
-    folder = args.data_root / "district-rules/tainan-city-115"
+    folder = args.data_root / "district-rules/tainan-city-116"
     sources = verify(folder, args)
     moe = args.data_root / "school-directory/moe-115/snapshot.json"
     snapshot = json.loads(moe.read_bytes())
@@ -137,16 +150,25 @@ def build(args):
     def tsv(file):
         return [line.split("\t") for line in (folder / file).read_text().splitlines()]
 
-    cells, footers = {}, {}
+    cells, footers, footer_pages = {}, {}, {}
     for i, p, n, town, title, basic, joint in tsv("transcription.tsv"):
         if n == "備註":
             footers[i] = title or town
+            footer_pages[i] = int(p)
         elif n.isdigit():
             cells[i, n] = (int(p), title, basic, joint)
     if list(cells) != [
         (i, str(n)) for i, k in (("5", 212), ("6", 65)) for n in range(1, k + 1)
     ]:
         raise ValueError("PDF row inventory differs")
+
+    def footnote(i, mark):
+        """Return one numbered item of the closing note, without its mark."""
+        marks = ["(一)", "(二)", "(三)", "(四)"]
+        text = footers[i].split(mark)[1]
+        following = marks[marks.index(mark) + 1 :]
+        return text.split(following[0])[0] if following else text
+
     directory, entries, fragments, refs, mappings = {}, {}, [], {}, []
 
     def school(i, code):
@@ -183,12 +205,7 @@ def build(args):
             id=e["rowId"] + ":" + str(len(e["statements"]) + 1),
             scope=scope,
             schools=targets,
-            label=label
-            or (
-                "沙崙高中（國小部）名錄待核對"
-                if n == "193"
-                else "府東戶政轉載未列大營里13至17鄰"
-            ),
+            label=label,
             role="primary",
             **ref,
         )
@@ -210,11 +227,7 @@ def build(args):
                 spec.lstrip("!")
             )
         if source_name and source_name != v:
-            why = (
-                "官田戶政115年4月30日里鄰調整，原東西庄里分為東庄里與西庄里"
-                if source_name == "東西庄里"
-                else "公告與同區官方里名異體字或造字標記不同"
-            )
+            why = "公告與同區官方里名異體字或造字標記不同"
             mapping = dict(**item, sourceName=source_name, reason=why)
             if mapping not in mappings:
                 mappings.append(mapping)
@@ -263,6 +276,18 @@ def build(args):
             e = entry(i, n, code, title)
             if (i, n) == ("5", "192"):
                 e["rowId"] = "P:192-193"
+            if (i, n) == ("5", "166"):
+                # 南科實中國小部不在教育部國小名錄，暫存於新市國小列，
+                # 判讀不借用國中部或新市國小代碼。
+                entries["5", "備註一"] = e
+                e["rowId"] = "P:166-備註一"
+                e["sourceRowIds"] = ["166", "備註一"]
+                e["unlistedSchool"] = dict(
+                    sourceRowId="備註一",
+                    name="南科實中(國小部)",
+                    page=footer_pages["5"],
+                    sourceText=footnote("5", "(一)"),
+                )
         if basic:
             evidence(i, n, "basic", basic, page)
         if joint.endswith(OPEN):
@@ -280,79 +305,55 @@ def build(args):
         if joint:
             evidence(i, n, "joint", joint, page)
         if int(n) in LIMITS[i] and code != "-":
-            text = footers[i].split("(二)")[-1] if i == "6" else footers[i]
-            ref = evidence(i, n, "limit", text, 23 if i == "5" else 10)
+            text = footnote(i, "(三)" if i == "5" else "(四)")
+            ref = evidence(i, n, "limit", text, footer_pages[i])
             e["notes"].append(dict(**ref, tags=["總量管制"]))
+        if (i, n) in RENUMBERED:
+            text = footnote(i, RENUMBERED[i, n])
+            ref = evidence(i, n, "renumbered", text, footer_pages[i])
+            e["notes"].append(dict(**ref, tags=["歷史說明"]))
     if set(codes) != set(cells):
         raise ValueError("School crosswalk differs")
     for i, t, v, spec, group in tsv("scopes.tsv"):
         rows = group.split(",")
         targets = sorted({codes[i, x.rstrip("+")] for x in rows} - {"-"})
-        names = ["東庄里", "西庄里"] if v == "東西庄里" else [NAMES.get(v, v)]
+        name = NAMES.get(v, v)
         for row in rows:
             n = row.rstrip("+")
             ref = refs[i, n, "joint" if row.endswith("+") else "basic"]
             if v.removesuffix("里") not in ref["sourceText"]:
                 raise ValueError((i, n, v))
-            for name in names:
-                if (i, n) == ("5", "193"):
-                    text = "沙崙高中(國小部)" + ref["sourceText"]
-                    add(
-                        i,
-                        n,
-                        scope(t, name, spec, v),
-                        [],
-                        dict(ref, sourceText=text),
-                        sourceRowId=n,
-                        condition=dict(
-                            kind="unknown",
-                            text=text,
-                            pendingLabel="待核對：沙崙高中國小部未列於教育部國小名錄",
-                        ),
-                    )
-                elif (i, n, v) == ("6", "48", "大營里"):
-                    if spec != "1-11,13-17":
-                        raise ValueError(spec)
-                    add(i, n, scope(t, name, "1-11"), targets, ref)
-                    old = evidence(
-                        i,
-                        n,
-                        "reprint",
-                        ref["sourceText"].replace("、13至17鄰", ""),
-                        8,
-                        sources[5],
-                    )
-                    for src, choices, reason in [
-                        (ref, targets, "教育局列大營里13至17鄰為新市國中"),
-                        (old, [], "府東戶政轉載未列13至17鄰"),
-                    ]:
-                        add(
-                            i,
-                            n,
-                            scope(t, name, "13-17"),
-                            choices,
-                            src,
-                            condition=dict(
-                                kind="unknown",
-                                text=reason,
-                                pendingLabel="待核對：教育局列新市國中，府東戶政轉載漏列大營里13至17鄰",
-                            ),
-                        )
-                elif i == "6" and group == "8,9":
-                    add(
-                        i,
-                        n,
-                        scope(t, name, spec),
-                        [codes[i, n]],
-                        ref,
-                        condition=dict(
-                            kind="unknown",
-                            text=entries[i, n]["sourceSchoolName"] + "基本學區",
-                            pendingLabel="待核對：中山、建興國中均列為基本學區，未註明共同學區",
-                        ),
-                    )
-                else:
-                    add(i, n, scope(t, name, spec, v), targets, ref)
+            if (i, n) == ("5", "193"):
+                text = "沙崙高中(國小部)" + ref["sourceText"]
+                add(
+                    i,
+                    n,
+                    scope(t, name, spec, v),
+                    [],
+                    dict(ref, sourceText=text),
+                    label="沙崙高中國小部（未列於教育部國小名錄）",
+                    sourceRowId=n,
+                    condition=dict(
+                        kind="unknown",
+                        text=text,
+                        pendingLabel="待核對：沙崙高中國小部未列於教育部國小名錄",
+                    ),
+                )
+            elif (i, group) in DOUBLED:
+                add(
+                    i,
+                    n,
+                    scope(t, name, spec, v),
+                    [codes[i, n]],
+                    ref,
+                    condition=dict(
+                        kind="unknown",
+                        text=entries[i, n]["sourceSchoolName"] + "基本學區",
+                        pendingLabel=DOUBLED[i, group],
+                    ),
+                )
+            else:
+                add(i, n, scope(t, name, spec, v), targets, ref)
 
     school("6", "104518")
     cross = refs["6", "26", "joint"]
@@ -365,38 +366,40 @@ def build(args):
         crossCounty=dict(sourceText=cross["sourceText"]),
         unpaired=dict(page=6, reason="嘉義縣中埔國中不在本市學校表"),
     )
-    entry("6", "備註一", "110328", "南科實中")
-    ref = evidence("6", "備註一", "district", footers["6"].split("(二)")[0], 10)
-    for t, vs in [("新市區", "三舍 大洲 社內 豐華"), ("善化區", "文昌 坐駕 南關 胡厝")]:
-        for v in vs.split():
-            area = scope(t, v + "里")
-            area["kind"] = "local"
-            add(
-                "6",
-                "備註一",
-                area,
-                ["110328"],
-                ref,
-                noteTags=["實驗教育"],
-                interpretation=dict(
-                    kind="local", reason="表末另列南科實中範圍，入學資格及分發須另核對"
-                ),
-                condition=dict(
-                    kind="unknown",
-                    text="南科實中招生資格",
-                    pendingLabel="待核對：另列南科實中學區，須核對招生資格",
-                ),
-            )
+    entry("6", "備註一", "110328", "南科實中(國中部)")
+    for i, part in (("5", "國小部"), ("6", "國中部")):
+        text = footnote(i, "(一)")
+        ref = evidence(i, "備註一", "district", text, footer_pages[i])
+        for t, vs in SCIENCE_PARK:
+            for v in vs.split():
+                if v not in text:
+                    raise ValueError((i, v))
+                area = scope(t, v + "里")
+                area["kind"] = "local"
+                add(
+                    i,
+                    "備註一",
+                    area,
+                    ["110328"] if i == "6" else [],
+                    ref,
+                    sourceRowId="備註一",
+                    interpretation=dict(
+                        kind="local",
+                        reason=f"表末另列南科實中{part}範圍，入學資格及分發須另核對",
+                    ),
+                    condition=dict(
+                        kind="unknown",
+                        text=f"南科實中{part}招生資格",
+                        pendingLabel=f"待核對：另列南科實中{part}學區，須核對招生資格",
+                    ),
+                    **(
+                        dict(noteTags=["實驗教育"])
+                        if i == "6"
+                        else dict(label="南科實中國小部（未列於教育部國小名錄）")
+                    ),
+                )
     gaps = []
     for t, v, spec, count, pages, why in [
-        (
-            "東區",
-            "大學里",
-            "14-15",
-            113,
-            [1],
-            "勝利與博愛國小基本及共同欄合計只列1至13鄰",
-        ),
         ("安南區", "南興里", "25", 1, [6, 7], "南興國小只列2至10鄰，土城國小列1鄰"),
     ]:
         gaps.append(
@@ -426,21 +429,21 @@ def build(args):
         for fid in item["fragmentIds"]
     }:
         raise ValueError("Unaccounted source cell")
-    items = [e for (i, n), e in entries.items() if (i, n) != ("5", "193")]
+    items = list({e["rowId"]: e for e in entries.values()}.values())
     ids = [e["rowId"] for e in items]
     primary = sources[0]
     announcement = dict(
-        id="tainan-city-115-20251229",
+        id="tainan-city-116-20261216",
         authority="臺南市政府教育局",
         countyCode="67000",
-        academicYear=115,
-        name="臺南市115學年度國民小學、國民中學學區一覽表",
+        academicYear=116,
+        name="臺南市116學年度國民小學、國民中學學區一覽表",
         originalDate=primary["date"],
         **dict(primary, url=sources[2]["url"]),
         fileUrl=primary["url"],
         pages=23,
         regions=list(regions.values())[:-1],
-        attachments=[dict(sources[1], pages=10, level="junior"), *sources[2:]],
+        attachments=[dict(sources[1], pages=11, level="junior"), *sources[2:]],
     )
     output("announcement-gaps.json", gaps)
     result = dict(

@@ -1655,12 +1655,13 @@ test('overview column sorting is reversible, shareable and preserves keyboard fo
   assert.equal(await sort.evaluate(el => el === document.activeElement), true);
   await page.keyboard.press('Enter');
   await page.waitForURL(/sort=-year/);
-  // Every collected county sorts as 115; ties fall back to ascending county code, so Kinmen (09020) leads.
-  assert.match(await table.locator('tbody tr').first().innerText(), /金門縣/);
+  // Tainan alone has published 116. Every other collected county sorts as 115 in ascending county code.
+  assert.match(await table.locator('tbody tr').first().innerText(), /臺南市[\s\S]*116/);
+  assert.match(await table.locator('tbody tr').nth(1).innerText(), /金門縣/);
   assert.equal(await table.getByRole('columnheader', { name: '依公告學年度排序' }).getAttribute('aria-sort'), 'descending');
   assert.equal(await page.evaluate(() => history.length), count);
   await page.reload(); await table.waitFor();
-  assert.match(await table.locator('tbody tr').first().innerText(), /金門縣/);
+  assert.match(await table.locator('tbody tr').first().innerText(), /臺南市/);
   await page.getByLabel('收錄狀態', { exact: true }).focus();
   await page.getByLabel('收錄狀態', { exact: true }).selectOption('partial');
   await page.getByText('沒有符合收錄狀態的縣市', { exact: true }).waitFor();

@@ -20,7 +20,7 @@ npm run test:rules
 | 新北市 | `new-taipei-city-115` | `extract-new-taipei-rules.py` | 國小、國中一覽表 PDF，另以開放資料 CSV 交叉核對 |
 | 桃園市 | `taoyuan-city-115` | `extract-taoyuan-rules.py`（需 PyMuPDF） | 13 區各一份 PDF |
 | 臺中市 | `taichung-city-115` | `extract-taichung-rules.py` | 國小、國中公告 PDF，另保存教育局查詢頁原文 |
-| 臺南市 | `tainan-city-115` | `extract-tainan-rules.py` | 國小、國中一覽表 PDF，府東戶政頁轉載作核對 |
+| 臺南市 | `tainan-city-116` | `extract-tainan-rules.py` | 116 學年度國小、國中一覽表 PDF，中西區公所、府東與安南戶政事務所副本作核對 |
 | 高雄市 | `kaohsiung-city-115` | `extract-kaohsiung-rules.py`、`extract-kaohsiung-crosswalk.py` | 國小、國中公告 PDF，另有 7 月里鄰改編對照 |
 | 新竹縣 | `hsinchu-county-115` | `extract-hsinchu-county-rules.py` | 115 學年度劃分表 PDF |
 | 彰化縣 | `changhua-current` | `extract-changhua-rules.py` | 教育處現行國小、國中學區表 PDF，未標示學年度 |
@@ -45,7 +45,7 @@ uv pip install --python .build/pdf-env/bin/python pymupdf==1.28.2
 - **基本學校本身無法判定才待核對。** 路側與地物、兩份官方來源不一致、公告漏列、多校重列同一範圍、依身分證尾數分發，屬於這一類，結果保留所有候選學校。
 - **公告沒有標示學年度時不代為標示。** 彰化縣的 `announcement.academicYear` 填 115 供排序與過期判斷，另加 `academicYearUnlabelled: true`，畫面與 CSV 顯示「現行公告（未標示學年度）」。
 
-教育部名錄沒有高級中等學校附設國小部。臺南市沙崙高中國小部與臺中市中科實中國小部因此沒有校代碼，相關範圍保留公告原文與待核對，不借用國中部代碼。嘉義縣兩所已停辦的學校另存於規則檔的 `retiredRows`。臺中市與嘉義縣的 `complete` 因此為 false。
+教育部名錄沒有高級中等學校附設國小部。臺南市沙崙高中國小部、南科實中國小部與臺中市中科實中國小部因此沒有校代碼，相關範圍保留公告原文與待核對，不借用國中部代碼。嘉義縣兩所已停辦的學校另存於規則檔的 `retiredRows`。臺中市與嘉義縣的 `complete` 因此為 false。
 
 ### 2026-12-15 收錄的四個縣市與宜蘭縣規則
 
