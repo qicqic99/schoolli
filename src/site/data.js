@@ -60,11 +60,20 @@ function validate(file, data, version) {
   if (!valid) throw new Error(`${file}：資料內容不符，請更新資料後重試`);
   return data;
 }
+// Static hosts with a size limit store <file>.gz. A host that adds Content-Encoding has already decoded the body.
+async function readGzip(response) {
+  const body = await response.blob();
+  const head = new Uint8Array(await body.slice(0, 2).arrayBuffer());
+  if (head[0] !== 0x1f || head[1] !== 0x8b) return new Response(body).json();
+  return new Response(body.stream().pipeThrough(new DecompressionStream('gzip'))).json();
+}
 async function fetchJson(file, version) {
-  const response = await fetch(file);
+  const gzip = document.documentElement.hasAttribute('data-gzip');
+  if (gzip && !('DecompressionStream' in globalThis)) throw new Error('瀏覽器版本過舊，無法讀取資料，請更新瀏覽器後重試');
+  const response = await fetch(gzip ? file + '.gz' : file);
   if (!response.ok) throw new Error(`${file}：HTTP ${response.status}`);
   let data;
-  try { data = await response.json(); }
+  try { data = await (gzip ? readGzip(response) : response.json()); }
   catch { throw new Error(`${file}：資料內容不符（無法讀取 JSON）`); }
   return validate(file, data, version);
 }

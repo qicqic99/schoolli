@@ -35,6 +35,8 @@ v／n／site／addr／focus 以已載入區域的實際鍵核對，學校代碼�
 
 `src/site/data.js` 的 `loadJson(file, formatVersion, current)` 只接受網站相對資產路徑，驗證 HTTP 狀態、JSON、格式版本與目前使用的資料身分／欄位。失敗不快取。成功內容保留在本分頁記憶體；相同資產的併發請求共用一次下載。
 
+`npm run build:pages` 將 JSON 改存為 `.json.gz`，並在 `index.html` 加上 `data-gzip`。`loadJson` 看到這個標記時改讀 `.gz`，以 `DecompressionStream` 解開後套用同一套驗證。主機若已加上 `Content-Encoding`，內容不再重複解壓。瀏覽器不支援解壓時提示更新。測試見 `npm run test:pages`。
+
 `current()` 綁定導覽序號。已過期的回應不更新畫面、網址或快取；搜尋焦點和送出的非同步工作同樣受序號約束。斷網後可回到已載入的區域。重整／重開後離線不在目前交付範圍。
 
 總覽載入 coverage 與兩層簡化界線；第一次搜尋框焦點或送出搜尋載入 schools／villages／addresses。直接搜尋網址視為一次搜尋；含 school 的區域深連結從公告摘要的 schools 取得學級與縣市，再只載入該縣市學區索引；不在摘要的代碼顯示找不到項目，不載入全國登錄。未選校及單區學校只需入口區資料包。跨區選校依所選範圍按需讀取其他區包與公告摘要。進入區域前先查收錄清單；尚未收錄顯示原因與縣市總覽連結，不存在的代碼回到總覽並提示。
