@@ -1,4 +1,4 @@
-"""逐頁核對基隆市 115 學年度學區表並保留重列範圍。"""
+"""逐頁核對基隆市 116 學年度學區表並保留重列範圍。"""
 import argparse
 from collections import defaultdict
 import gzip
@@ -10,10 +10,10 @@ import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-PDF_SHA = "1437a334b4acbab10bba5f57187a5c149cbd1f23464207fc9b10934beb784158"
-PAGE_SHA = "3cb67b20e1f69a12bd620d812c4643d7679c3667ed63fcf919e600eed9affb36"
-PAGE = "https://www.klcg.gov.tw/tw/education/3489-305686.html"
-PDF = "https://www.klcg.gov.tw/wSite/public/Attachment/01008/f1755770131586.pdf"
+PDF_SHA = "bc1395367f597d691b2e36db23051f44b0661eed71144d731152a56fb7a7bbc9"
+PAGE_SHA = "a1cfbd0d55f1683231ffc20136db1be5ec637cbfcc9f7209d1425d4edb3c7ce7"
+PAGE = "https://www.klcg.gov.tw/tw/education/3489-321280.html"
+PDF = "https://www.klcg.gov.tw/wSite/public/Attachment/01008/f1794881076294.pdf"
 REGIONS = {name: f"100170{i}0" for i, name in enumerate("中正區 七堵區 暖暖區 仁愛區 中山區 安樂區 信義區".split(), 1)}
 # pdftotext -layout 每校最後行。跨區列以 tuple 記下各區格尾行，避免垂直置中的區名錯配。
 ENDS = [
@@ -28,11 +28,11 @@ def digest(data):
 
 
 def read_pdf(raw):
-    pdf = raw / "115.pdf"
+    pdf = raw / "116.pdf"
     page = (raw / "page.html").read_bytes()
     if digest(pdf.read_bytes()) != PDF_SHA or digest(page) != PAGE_SHA:
         raise ValueError("公告或附件 SHA-256 不符")
-    if "發布日期：2025/08/21" not in page.decode() or PDF.split(".tw")[1] not in page.decode():
+    if "發布日期：2026/08/21" not in page.decode() or PDF.split(".tw")[1] not in page.decode():
         raise ValueError("公告頁日期或連結不符")
     pages = subprocess.check_output(["pdftotext", "-layout", pdf, "-"]).decode().rstrip().split("\f")
     rows = []
@@ -60,8 +60,8 @@ def read_pdf(raw):
             rows.append((p, name, cells, tags))
         if start != len(lines):
             raise ValueError((p, start, len(lines)))
-    notes = re.findall(r"[一二三四五六]、.*?。", "".join(pages[3].split()))
-    if len(pages) != 4 or "備註：" + "".join(notes) != "".join(pages[3].split()) or len(notes) != 6:
+    notes = re.findall(r"[一二三四五]、.*?。", "".join(pages[3].split()))
+    if len(pages) != 4 or "備註：" + "".join(notes) != "".join(pages[3].split()) or len(notes) != 5:
         raise ValueError("備註有異動")
     return rows, notes
 
@@ -97,7 +97,7 @@ def partition(clauses):
 
 
 def build(args):
-    folder = args.data_root / "district-rules/keelung-115"
+    folder = args.data_root / "district-rules/keelung-116"
     moe = args.data_root / "school-directory/moe-115/snapshot.json"
     if digest(moe.read_bytes()) != "f1ec60224d98a9d2f9b4471f8f8ac6ff9d0089ea31cefac6effbbed2e97132ae":
         raise ValueError("教育部名錄有異動")
@@ -141,7 +141,7 @@ def build(args):
         for tag in tags:
             entry["notes"].append(dict(**fragment("tag", page, tag), tags=[tag[1:5]]))
         for i, note in enumerate(notes, 1):
-            if i in (3, 6):
+            if i in (3, 5):
                 if name == rows[0][1]:
                     entry["omitted"].append(dict(**fragment(f"general{i}", 4, note),
                                                  reason="全表通則，雙語學校依原學區" if i == 3 else "全表聯絡資訊"))
@@ -172,7 +172,7 @@ def build(args):
     fragment_ids = {f["id"] for f in fragments}
     used = {fid for e in entries for key in ("statements", "notes", "omitted")
             for item in e[key] for fid in item["fragmentIds"]}
-    if len(fragments) != 389 or len(fragment_ids) != len(fragments) or used != fragment_ids:
+    if len(fragments) != 382 or len(fragment_ids) != len(fragments) or used != fragment_ids:
         raise ValueError("公告片段遺漏或重複")
     if len(entries) != 54 or sum(len(e["statements"]) for e in entries) != 373:
         raise ValueError("學校或陳述筆數異動")
@@ -188,10 +188,10 @@ def build(args):
         return dict(file=file, sha256=digest(content))
 
     ids = [e["rowId"] for e in entries]
-    publication = dict(date="2025-08-21", downloadDate="2026-12-15", license="政府資料開放授權條款-第1版", url=PAGE)
-    announcement = dict(id="keelung-115-20250821", authority="基隆市政府教育處", countyCode="10017", academicYear=115,
-                        name="基隆市115學年度國民中小學學區劃分表（114年8月18日修正）",
-                        filename="115.pdf", fileUrl=PDF, sha256=PDF_SHA, pages=4, regions=list(REGIONS.values()),
+    publication = dict(date="2026-08-21", downloadDate="2026-12-24", license="政府資料開放授權條款-第1版", url=PAGE)
+    announcement = dict(id="keelung-116-20260821", authority="基隆市政府教育處", countyCode="10017", academicYear=116,
+                        name="基隆市116學年度國民中小學學區劃分表（115年8月19日修正）",
+                        filename="116.pdf", fileUrl=PDF, sha256=PDF_SHA, pages=4, regions=list(REGIONS.values()),
                         attachments=[dict(filename="page.html", sha256=PAGE_SHA, **publication)], **publication)
     result = dict(formatVersion=1, announcement=announcement, complete=True, transcribedRows=ids,
                   rowInventory=output("row-ids.json", ids), fragmentInventory=output("source-fragments.json", fragments),
@@ -206,6 +206,6 @@ def build(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-root", type=Path, default=os.getenv("KEELUNG_DATA_ROOT", ROOT / "data"))
-    parser.add_argument("--raw", type=Path, default=Path.home() / ".cache/taiwan-school-district-map/raw/keelung-115")
+    parser.add_argument("--raw", type=Path, default=Path.home() / ".cache/taiwan-school-district-map/raw/keelung-116")
     parser.add_argument("--check", action="store_true")
     build(parser.parse_args())

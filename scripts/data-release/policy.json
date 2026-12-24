@@ -1,6 +1,6 @@
 {
-  "version": "2026-12-23",
-  "downloadUrl": "https://github.com/qicqic99/schoolli/releases/download/data-2026-12-23/manifest.json",
+  "version": "2026-12-24",
+  "downloadUrl": "https://github.com/qicqic99/schoolli/releases/download/data-2026-12-24/manifest.json",
   "notices": [
     "DATA-LICENSE.md",
     "DATA-SOURCES.md",
@@ -674,9 +674,9 @@
       "data/regions/10017070/input.json.gz",
       "data/regions/10017070/input-manifest.json",
       "data/regions/10017070/config.json",
-      "data/district-rules/keelung-115/row-ids.json",
-      "data/district-rules/keelung-115/rules.json",
-      "data/district-rules/keelung-115/source-fragments.json"
+      "data/district-rules/keelung-116/row-ids.json",
+      "data/district-rules/keelung-116/rules.json",
+      "data/district-rules/keelung-116/source-fragments.json"
     ],
     "10018": [
       "data/regions/10018010/input.json.gz",
@@ -2232,9 +2232,9 @@
     "data/district-rules/miaoli-current/row-ids.json": "9855ffb7cd1b3b5a2777dd4c0086b2d47e8fffc0a5843cf6a6e3e1cf824da796",
     "data/district-rules/miaoli-current/rules.json": "9e61c0f1620a2244c0e45226925885a9028a0c8fcc7ac206f07484321001dd39",
     "data/district-rules/miaoli-current/source-fragments.json": "f1a0cf3a891b6d9c69bddef172f276c8606c77a9d36058a2c8632a73eb54c5d8",
-    "data/district-rules/keelung-115/row-ids.json": "2dc2d2a15c810f1daa6f03929f53ae4cffb49f7c28a9f33a9f2f12021286e33c",
-    "data/district-rules/keelung-115/rules.json": "628b7d814b57696ec4298216d3789383c34f51cba484f5b78a3bc1b9097af75c",
-    "data/district-rules/keelung-115/source-fragments.json": "0ca62e06ce758294e692c7018bad5acd4b3bf7f0b386ee87794ed49dab30f610",
+    "data/district-rules/keelung-116/row-ids.json": "2dc2d2a15c810f1daa6f03929f53ae4cffb49f7c28a9f33a9f2f12021286e33c",
+    "data/district-rules/keelung-116/rules.json": "4e742bad91830cac6357a59bb1fe96db24cadc96cfee5aadcaa91c52dd3a42b4",
+    "data/district-rules/keelung-116/source-fragments.json": "51325c5e4c3ca1014601ef36dc31fb37f6dff0a1062077ee4ade275b6696b208",
     "data/district-rules/yunlin-115/rules.json": "2e6c8b802f2099f8e965ca794394b09072186985c89b07d44bb7daebe3d27698",
     "data/district-rules/yunlin-115/row-ids.json": "438e90bc9774e939ab516e056c37d931f7f064ffd6905bba634db6bcff232892",
     "data/district-rules/yunlin-115/source-fragments.json": "433725c597129851cdebc1e86950f53ddcec6d9a9ab7d2966fbd9f4de52d6a9d",
@@ -2253,9 +2253,9 @@
     "data/district-rules/hsinchu-county-115/rules.json": "9f2e94c55073276c3ca7629d9885d4271b520af2b73879dfa6af347c4ab551c2",
     "data/district-rules/hsinchu-county-115/row-ids.json": "f13da88fb471d1243e11247c2c2d8dc09d51d4bce1d6105926b5fd725b44d27d",
     "data/district-rules/hsinchu-county-115/source-fragments.json": "e492dab08a2a6641da5c8eace1f00aa9c957bf77963937f61571c496db758028",
-    "data/district-rules/changhua-current/rules.json": "4139abd3fd67a462720e6f4136ef744c58e2a731ba80920cb4a2fa15d58cb566",
+    "data/district-rules/changhua-current/rules.json": "7ae6fb63b523fe248e330fdba1285c450cf1dfe9570f5d7e83768698275e1899",
     "data/district-rules/changhua-current/row-ids.json": "f73116289166ff2e179cab1bb6e4a46215f8d11f3268b39d93f078e0a91c9e8f",
-    "data/district-rules/changhua-current/source-fragments.json": "12f1e2e8fb7db15885523b5eb44f9ea5af7625296745be95f0034106e7d5769c",
+    "data/district-rules/changhua-current/source-fragments.json": "8dc0500357eb2128780e6d43020a1e765f6e590d8a75be1e83e628df29ea011b",
     "data/district-rules/nantou-115/rules.json": "c30b3ba31453977a81f571a06f25a80c4f6e10798b99411e2c738317fe754803",
     "data/district-rules/nantou-115/row-ids.json": "3f624dac0567a17967aee37b62c4a8957a6e46db1ba5f86bc84bb555adb5720e",
     "data/district-rules/nantou-115/source-fragments.json": "75fb9ec246724a85d0faa2a851821afe2d1e95bb9bdf8adac37beb3bbc98500c",

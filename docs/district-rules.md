@@ -23,7 +23,7 @@ npm run test:rules
 | 臺南市 | `tainan-city-116` | `extract-tainan-rules.py` | 116 學年度國小、國中一覽表 PDF，中西區公所、府東與安南戶政事務所副本作核對 |
 | 高雄市 | `kaohsiung-city-115` | `extract-kaohsiung-rules.py`、`extract-kaohsiung-crosswalk.py` | 國小、國中公告 PDF，另有 7 月里鄰改編對照 |
 | 新竹縣 | `hsinchu-county-115` | `extract-hsinchu-county-rules.py` | 115 學年度劃分表 PDF |
-| 彰化縣 | `changhua-current` | `extract-changhua-rules.py` | 教育處現行國小、國中學區表 PDF，未標示學年度 |
+| 彰化縣 | `changhua-current` | `extract-changhua-rules.py` | 教育處現行國小（2026-12-17）、國中（2025-01-17）學區表 PDF，未標示學年度 |
 | 南投縣 | `nantou-115` | `extract-nantou-rules.py` | 開放資料 38292 的國小、國中 PDF 與附件 |
 | 嘉義縣 | `chiayi-county-115` | `extract-chiayi-county-rules.py`（需 PyMuPDF） | 教育處國小、國中 PDF |
 | 屏東縣 | `pingtung-115` | `extract-pingtung-rules.py` | 教育處 115 學年度公告的國小、國中附件 |
@@ -51,7 +51,7 @@ uv pip install --python .build/pdf-env/bin/python pymupdf==1.28.2
 
 | 縣市 | 規則目錄 | 擷取器 | 公告來源 |
 | --- | --- | --- | --- |
-| 基隆市 | `keelung-115` | `extract-keelung-rules.py` | 教育處 115 學年度學區劃分表 PDF（2025-08-18 修正） |
+| 基隆市 | `keelung-116` | `extract-keelung-rules.py` | 教育處 116 學年度學區劃分表 PDF（2026-08-19 修正） |
 | 苗栗縣 | `miaoli-current` | `extract-miaoli-rules.py` | 教育處學區查詢系統 2026-12-15 的回應快照，未標示學年度 |
 | 澎湖縣 | `penghu-current` | `extract-penghu-rules.py` | 教育處全縣學區劃分表 PDF（表內日期 2025-02-06），未標示學年度；馬公市 115 學年度表作核對 |
 | 金門縣 | `kinmen-current` | `extract-kinmen-rules.py` | 學區劃分一覽表 PDF（2023-02-06 修正），未標示學年度 |

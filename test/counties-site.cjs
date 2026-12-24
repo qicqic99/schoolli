@@ -98,7 +98,7 @@ test('Tainan keeps the ordinary school beside the separately listed Science Park
 
 test('Changhua shows that its tables carry no academic year instead of inventing one', async t => {
   const page = await open(t, '#/r/10007010');
-  await page.getByText(/現行公告（未標示學年度） · 學區公告 2026-05-08/).first().waitFor();
+  await page.getByText(/現行公告（未標示學年度） · 學區公告 2026-12-17/).first().waitFor();
 });
 
 test('the county table shows unlabelled notices as unlabelled, not as academic year 115', async t => {

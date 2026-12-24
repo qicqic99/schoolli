@@ -16,7 +16,7 @@ test('兩份現行表核銷，保留不同更新日與未標示學年度', () =>
   // year is 115 for sorting and the flag keeps the missing label visible.
   assert.equal(a.academicYear, 115);
   assert.equal(a.academicYearUnlabelled, true);
-  assert.equal(a.date, '2026-05-08');
+  assert.equal(a.date, '2026-12-17');
   assert.equal(a.attachments.find(f => f.level === 'junior').date, '2025-01-17');
   assert.match(a.policyNotes[0].sourceText, /兄姊/);
   assert.equal(rules.complete, true);

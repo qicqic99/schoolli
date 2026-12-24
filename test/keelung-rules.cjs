@@ -7,17 +7,17 @@ const { loadInput } = require('../scripts/region-builder/input.cjs');
 const { applySourceExceptions } = require('../scripts/region-builder/source-exceptions.cjs');
 
 const root = process.env.KEELUNG_DATA_ROOT || path.resolve(__dirname, '../data');
-const rules = loadRules(path.join(root, 'district-rules/keelung-115/rules.json'));
+const rules = loadRules(path.join(root, 'district-rules/keelung-116/rules.json'));
 const names = new Map(rules.directory.map(s => [s.code, s.shortName]));
 const units = new Map();
 
 test('兩學制逐列逐片段核銷，七區登記鄰全數有公告', () => {
   assert.equal(rules.complete, true);
-  assert.equal(rules.announcement.academicYear, 115);
-  assert.equal(rules.announcement.date, '2025-08-21');
+  assert.equal(rules.announcement.academicYear, 116);
+  assert.equal(rules.announcement.date, '2026-08-21');
   assert.equal(rules.entries.filter(e => e.level === 'primary').length, 39);
   assert.equal(rules.entries.filter(e => e.level === 'junior').length, 15);
-  assert.equal(rules.fragmentInventory.length, 389);
+  assert.equal(rules.fragmentInventory.length, 382);
   assert.equal(rules.entries.flatMap(e => e.statements).length, 373);
   for (const [i, code] of rules.announcement.regions.entries()) {
     const input = applySourceExceptions(loadInput(path.join(root, 'regions', code, 'input.json.gz')));
@@ -59,5 +59,5 @@ test('實驗教育全市開放另列，東信過渡規定只作附註', () => {
   assert.ok(optional.every(s => s.scope.kind === 'county' && s.scope.countyCode === '10017'));
   assert.deepEqual(optional.map(s => names.get(s.schools[0])).sort(), ['八堵國小', '南榮國中', '瑪陵國小'].sort());
   const school = rules.entries.find(e => names.get(e.schoolCode) === '東信國小');
-  assert.match(school.notes[0].sourceText, /東信里第32鄰.*弟妹/);
+  assert.match(school.notes[0].sourceText, /^四、自116學年度起.*東信里第32鄰.*三年級以上學生及其弟妹/);
 });

@@ -10,10 +10,10 @@
 | 臺中市 | 臺中市政府教育局，[115學年度臺中市國民小學及國民中學學區表](<https://whjh.tc.edu.tw/p/406-1114-569520%2Cr70.php>) | 115（2026-02-23） | 已納入公開包。國小表與中區區公所副本雜湊相同，國中表內容與東區戶政事務所副本一致，兩站均有開放宣告。詳見下方逐件依據 | `data/district-rules/taichung-city-115/rules.json`・`data/district-rules/taichung-city-115/sources.json` |
 | 臺南市 | 臺南市政府教育局，[臺南市116學年度國民小學、國民中學學區一覽表](<https://www.tn.edu.tw/%e8%87%ba%e5%8d%97%e5%b8%82116%e5%ad%b8%e5%b9%b4%e5%ba%a6%e6%96%b0%e7%94%9f%e5%85%a5%e5%ad%b8%e6%9c%9f%e7%a8%8b-%e5%9c%8b%e4%b8%ad%e5%b0%8f%e5%ad%b8%e5%8d%80%e4%b8%80%e8%a6%bd%e8%a1%a8/>) | 116（2026-12-16） | 已納入公開包。兩學級表與中西區公所副本雜湊相同，該站採第 1 版，詳見下方逐件依據 | `data/district-rules/tainan-city-116/rules.json`・`data/district-rules/tainan-city-116/sources.json` |
 | 高雄市 | 高雄市政府教育局，[高雄市115學年度國民小學、國民中學學區劃分一覽表](<https://www.kyps.kh.edu.tw/upload/164/101_50707/45218814_11530213100.pdf>) | 115（2026-01-08） | 已納入公開包。國小補正日 2026-01-08、國中發文日 2026-01-09。兩表與鼓山戶政事務所副本雜湊相同，該站及[教育局網站](https://www.kh.edu.tw/infoAnnouncement)均有開放宣告 | `data/district-rules/kaohsiung-city-115/rules.json`・`data/district-rules/kaohsiung-city-115/sources.json` |
-| 基隆市 | 基隆市政府教育處，[基隆市115學年度國民中小學學區劃分表（114年8月18日修正）](<https://www.klcg.gov.tw/tw/education/3489-305686.html>) | 115（2025-08-21） | 政府資料開放授權條款-第1版。[市府網站開放宣告](https://www.klcg.gov.tw/tw/klcg1/3259-110276.html) | `data/district-rules/keelung-115/rules.json` |
+| 基隆市 | 基隆市政府教育處，[基隆市116學年度國民中小學學區劃分表（115年8月19日修正）](<https://www.klcg.gov.tw/tw/education/3489-321280.html>) | 116（2026-08-21） | 政府資料開放授權條款-第1版。[市府網站開放宣告](https://www.klcg.gov.tw/tw/klcg1/3259-110276.html) | `data/district-rules/keelung-116/rules.json` |
 | 新竹縣 | 新竹縣政府，[新竹縣115學年度各鄉鎮（市）國民中小學學區劃分表（府授教國字第1150651170C號）](<https://serc.hcc.edu.tw/var/file/145/1145/img/796686478.pdf>) | 115（2026-02-02） | 第 9 條公文，已納入公開包。國中、國小表頭均載縣府日期及府授教國字第 1150651170C 號 | `data/district-rules/hsinchu-county-115/rules.json` |
 | 苗栗縣 | 苗栗縣政府教育處，[苗栗縣政府教育處學區查詢](<https://www.mlc.edu.tw/System/main/School/AreaSearch.php>) | 未標示（2026-12-15） | 苗栗縣政府教育處網站資料開放宣告（應註明出處），本表日期為查詢系統擷取日。[教育處網站開放宣告](https://www.mlc.edu.tw/System/main/Home/Infor.php?ID=1) | `data/district-rules/miaoli-current/rules.json` |
-| 彰化縣 | 彰化縣政府教育處，[彰化縣各國民小學、國民中學學區劃分表（國小115年5月8日、國中114年1月17日更新）](<https://www.chcg.gov.tw/DTO/education/07other/other01_con.aspx?topsn=4889&cate_id=4890&data_id=20009>) | 未標示（2026-05-08） | 已納入公開包。[教育處網站宣告](https://www.chcg.gov.tw/DTO/education/00home/sa01.aspx)允許重製、改作及再授權，須註明出處。國小表 2026-05-08，國中表 2025-01-17 | `data/district-rules/changhua-current/rules.json` |
+| 彰化縣 | 彰化縣政府教育處，[彰化縣各國民小學、國民中學學區劃分表（國小115年12月17日、國中114年1月17日更新）](<https://www.chcg.gov.tw/DTO/education/07other/other01_con.aspx?topsn=4889&cate_id=4890&data_id=20009>) | 未標示（2026-12-17） | 已納入公開包。[教育處網站宣告](https://www.chcg.gov.tw/DTO/education/00home/sa01.aspx)允許重製、改作及再授權，須註明出處。國小表 2026-12-17，國中表 2025-01-17 | `data/district-rules/changhua-current/rules.json` |
 | 南投縣 | 南投縣政府，[115學年度南投縣各國民小學及國民中學學區劃分表](<https://data.gov.tw/dataset/38292>) | 115（2026-03-04） | 已納入公開包。兩份主表採政府資料開放授權條款第 1 版。7 個片段引自縣府通知及「國小學區附表」，列為第 9 條公文 | `data/district-rules/nantou-115/rules.json` |
 | 雲林縣 | 雲林縣政府教育處，[雲林縣115學年度國中小學區劃分表1150119修正核定版](<https://education.ylc.edu.tw/News_Content.aspx?n=1334&s=355382>) | 115（2026-01-19） | 教育處網站資料開放宣告採第 1 版，兩份公告附件已核對。[教育處網站宣告](https://education.ylc.edu.tw/cp.aspx?n=86863) | `data/district-rules/yunlin-115/rules.json` |
 | 嘉義縣 | 嘉義縣政府教育處，[115學年度嘉義縣國小、國中學區劃分表（內頁分署106年、105年）](<https://edu.cyhg.gov.tw/News_Content.aspx?n=418&s=258337>) | 115（2026-11-04） | 已納入公開包。依[縣府網站宣告](https://www.cyhg.gov.tw/cp.aspx?n=8800FBB577A795C7)註明出處。公告標題為 115 學年度，內頁署國小民國 106 年 8 月 1 日、國中民國 105 年 8 月 1 日，兩份 PDF 首頁無發文字號 | `data/district-rules/chiayi-county-115/rules.json` |
@@ -36,7 +36,7 @@
 規則檔內的 `license` 欄是擷取當時的紀錄，發行依據以本頁為準。
 
 - 雲林縣政府教育處（2026）《雲林縣115學年度國中小學區劃分表1150119修正核定版》。公告列原核定府教國二字第 1142466895 號及修正府教國二字第 1152407381 號，縣府公告同頁刊載學區表與北港鎮新街里鄰別學區說明，兩件 PDF 已核對。依教育處網站宣告採第 1 版並註明出處。[教育處公告](https://education.ylc.edu.tw/News_Content.aspx?n=1334&s=355382)・[教育處網站開放宣告](https://education.ylc.edu.tw/cp.aspx?n=86863)。
-- 基隆市 115 學年度公告及 PDF 由市府網站發布，使用基隆市政府教育處（2025）《基隆市115學年度國民中小學學區劃分表（114年8月18日修正）》為顯名，附公告與開放宣告連結。原始 PDF 雜湊吻合，轉寫檢查重現 389 個來源片段及 373 條學區陳述。 [市府公告](https://www.klcg.gov.tw/tw/education/3489-305686.html)・[市府開放宣告](https://www.klcg.gov.tw/tw/klcg1/3259-110276.html)。
+- 基隆市 116 學年度公告及 PDF 由市府網站發布，使用基隆市政府教育處（2026）《基隆市116學年度國民中小學學區劃分表（115年8月19日修正）》為顯名，附公告與開放宣告連結。原始 PDF 雜湊吻合，轉寫檢查重現 382 個來源片段及 373 條學區陳述，學區陳述與 115 學年度版相同。 [市府公告](https://www.klcg.gov.tw/tw/education/3489-321280.html)・[市府開放宣告](https://www.klcg.gov.tw/tw/klcg1/3259-110276.html)。
 - 苗栗縣政府教育處（2026）《學區查詢》，2026-12-15 擷取版，沿用教育處網站開放宣告並註明出處。查詢、自由學區、總量管制與開放學區頁均以同一教育處網站發布，快取宣告允許重製、改作及轉授權。轉寫檢查重現 740 個來源片段及 714 條學區陳述。 [學區查詢](https://www.mlc.edu.tw/System/main/School/AreaSearch.php)・[教育處開放宣告](https://www.mlc.edu.tw/System/main/Home/Infor.php?ID=1)。
 - 桃園市政府教育局（2026）《桃園市各區115學年度國民中小學學區一覽表》，含 13 區版本。重抓 13 件 PDF 雜湊均吻合，逐份檢查文字與圖片清單均未見另載權利限制或第三方影像。公告片段及跨縣市學校名稱來自同批 PDF，人工解讀另使用教育部名錄及已開放的門牌與村里界。依桃園市政府及所屬機關網站宣告並註明出處。[教育局公告](https://www.tyc.edu.tw/cp.aspx?n=6141)・[市府網站開放宣告](https://webopenapi.tycg.gov.tw/cp.aspx?n=3423)。
 - 澎湖縣政府教育處（2025）《澎湖縣各國中小學學區劃分表》2025-02-06 版及澎湖縣政府（2024）《澎湖縣政府公報》第 113 年第 12 期第 34 頁。兩份 PDF 重抓雜湊均吻合，分別對應 179 個區劃片段及 1 個歷史說明。馬公市 115 學年度網頁用於核對版本與 PDF 中的文字。依各發布網站宣告註明出處。[全縣表發布頁](https://www.penghu.gov.tw/edu/home.jsp?id=130)・[教育處宣告](https://www.penghu.gov.tw/edu/home.jsp?id=90)・[縣府宣告](https://www.penghu.gov.tw/ch/home.jsp?id=10299)・[馬公市公所宣告](https://ris.penghu.gov.tw/makun/home.jsp?id=11)。
@@ -45,7 +45,7 @@
 
 ### 2026-12-22 增列的 9 縣市
 
-逐件比對規則片段所引的檔案、發布網站及其宣告。雜湊與文字比對使用 2026-12-14 擷取的原始檔。
+逐件比對規則片段所引的檔案、發布網站及其宣告。雜湊與文字比對使用 2026-12-14 擷取的原始檔，另註日期者除外。
 
 | 縣市 | 規則引用的檔案 | 依據 |
 | --- | --- | --- |
@@ -53,7 +53,7 @@
 | 臺中市 | 國小 `P3.pdf`、國中 `J.pdf` | 國小表與[中區區公所副本](https://www.central.taichung.gov.tw/831735/831749/831750/3889718)雜湊相同，[該站宣告](https://www.central.taichung.gov.tw/871818/post)允許重製、改作及再授權。國中表文字全部見於[東區戶政事務所副本](https://www.heast.taichung.gov.tw/1597675/1597706/1597708/1648773)，該副本另多兩行表頭，[該站宣告](https://www.heast.taichung.gov.tw/1649425/post)採第 1 版。兩表由中市教小字第 1150012273 號、中市教中字第 1150009745 號檢送 |
 | 臺南市 | 國小 `5.pdf`、國中 `6.pdf` | 116 學年度版，2026-12-23 擷取。兩表與[中西區公所副本](https://web.tainan.gov.tw/tnwcdo/News_Content.aspx?n=19944&s=8851749)雜湊相同，[該站宣告](https://web.tainan.gov.tw/tnwcdo/cp.aspx?n=37258)採第 1 版。[府東](https://web.tainan.gov.tw/tnecg/cp.aspx?n=10164)與[安南](https://tnancg.tainan.gov.tw/cp.aspx?n=15484)戶政事務所的副本雜湊也相同 |
 | 高雄市 | 國小 `p.pdf`、國中 `j.pdf` | 兩表與[鼓山戶政事務所學區頁](https://gushan-house.kcg.gov.tw/News.aspx?n=8CD45EAEBC3F2E17&sms=6D0EDBA63CC9D906)的副本雜湊相同，[該站宣告](https://gushan-house.kcg.gov.tw/Content_List.aspx?n=C19FB470EFA66111)允許重製、改作及再授權 |
-| 彰化縣 | 國小 `566690.pdf`、國中 `493153.pdf` | 兩表及宣告同在縣府教育處網站 |
+| 彰化縣 | 國小 `592239.pdf`、國中 `493153.pdf` | 國小表 2026-12-24 擷取。兩表及宣告同在縣府教育處網站 |
 | 南投縣 | 國小 `P.pdf`、國中 `J.pdf`、縣府通知及三份竹山鎮里鄰附表 | 主表 193 個片段來自[資料集 38292](https://data.gov.tw/dataset/38292)。3 個片段引自府教國字第 1150056441 號函的學校轉知內容，4 個片段引自標示「國小學區附表」的里鄰調整對照表及其門牌對照表 |
 | 嘉義縣 | 國小 `258337.pdf`、國中 `258338.pdf` | 兩表由縣府教育處網站提供，適用縣府網站宣告。大湖、太和分校頁面只用來確認所屬本校，規則沒有引用其文字 |
 | 嘉義市 | 公告 PDF 及開放 CSV | 公告由市府教育處網站提供，適用市府網站宣告。CSV 由同一機關以第 1 版釋出 |

@@ -13,21 +13,21 @@ BASE = "https://www.chcg.gov.tw/DTO/education/"
 PAGE = BASE + "07other/other01_con.aspx?topsn=4889&cate_id=4890&data_id=20009"
 LICENSE = BASE + "00home/sa01.aspx"
 HASHES = {
-    "page": "510f9100b8cce3f1ebfb8d554acc1af7d8d86657120350e75586838b3191635c",
-    "license": "9a75e8e63f4cd8cb258b0829872e7f7c2bd36073bce669febf3d5263a0cf0ae1",
+    "page": "1dac80ff5cd465d4ea090b8cb92cb152eff6f6596e90d429ebf4204d24e3a318",
+    "license": "a165011d70c3ce0e7d146d707b303d1de0da6c0987a2ddf28f8e8712c01945ee",
     "482252.pdf": "cd134bfbf24c7634f1866bcf02418c6eb67093092cb034db0724446af927eba9",
-    "566690.pdf": "b9d09a07cac13853dc750f65d286a7a806e22a48a3087759738ad289d8744e07",
+    "592239.pdf": "b2ebb68dbe8142badd321013ee3fd938c909949b55aa9a0a7dce2a662f299f6e",
     "493153.pdf": "e514b4d522eb889e3db5360d4c40c2592dcc055bfc9901785e08bccf3a8b5e2e",
 }
 # First line of each school cell in pdftotext -layout, counted across pages.
 STARTS = {
     "primary": [
-        [4,7,10,13,14,19,22,23,26,27,30,31,34,37,40,43,46,47,50,51,52,53,54,55,58,61,62,65],
-        [73,76,79,82,85,88,91,92,93,96,99,102,103,106,107,108,113,116,119,120,123,127,130,131,132,135],
-        [141,144,147,148,149,152,154,155,156,158,159,160,163,166,167,170,173,174,175,176,177,182,185,190,193,196,197,198,201],
-        [206,209,210,214,215,218,221,222,225,228,231,234,237,240,*range(243,247),250,251,*range(254,266)],
-        [270,271,272,273,277,278,279,284,287,290,291,292,293,*range(295,303),305,306,307,308,309,*range(312,318),*range(320,324)],
-        [332,*range(335,344),346,347,350,351,354,355,358,359,360,361,362,365,369,370],
+        [4,7,10,13,14,19,22,23,26,27,30,31,34,37,40,43,46,47,*range(50,56),58,61,62,65,68],
+        [77,80,83,86,89,92,93,94,97,100,103,104,107,108,109,114,117,120,121,124,128,131,132,133,136,137,140,143],
+        [148,149,152,154,155,156,158,159,160,163,166,167,170,*range(173,178),182,185,190,193,196,197,198,201,202,205,206,210],
+        [216,219,222,223,226,229,232,235,238,241,*range(244,248),251,252,*range(255,271),274,275],
+        [283,288,291,*range(294,298),*range(299,307),*range(309,314),*range(316,322),*range(324,329),*range(331,340),342],
+        [347,350,351,354,355,*range(358,363),365,369,370],
     ],
     "junior": [
         [4,11,16,23,27,34,42,47], [57,64,68,76,80,84,89,96,105],
@@ -35,6 +35,9 @@ STARTS = {
         [169,172,175,178,181,185,190,192,197,200,205,211,214,218],
     ],
 }
+# The published PDF cuts this cell off at the table border. The 育德 row states the
+# same shared pair in full, so only the parse is completed; sourceText stays as printed.
+CUT_OFF = {("592239.pdf", "香田"): "小)"}
 BRANCHES = {"建和分校":"平和", "民靖分校":"竹塘", "西畔分校":"成功"}
 
 
@@ -257,7 +260,7 @@ def build(args):
     snapshot = json.loads(moe.read_bytes())
     schools = directory(snapshot, regions)
     entries, fragments, mappings = [], [], []
-    for level, file in [("primary","566690.pdf"),("junior","493153.pdf")]:
+    for level, file in [("primary","592239.pdf"),("junior","493153.pdf")]:
         for page, line, title, body in pdf_rows(args.raw / file, level):
             start = len(fragments)
             owner = school_key(BRANCHES.get(title,title))
@@ -270,8 +273,10 @@ def build(args):
             if title in BRANCHES:
                 entry["branchName"] = title
             entries.append(entry)
+            cut = CUT_OFF.get((file, title), "")
 
             def fragment(text):
+                text = text.removesuffix(cut)
                 fid = f"{row}:f{len(entry['statements'])+1}"
                 fragments.append(dict(id=fid,rowId=row,column="district",page=page,sourceText=text,filename=file,line=line))
                 return dict(fragmentIds=[fid], sourceText=text,page=page,filename=file)
@@ -296,7 +301,7 @@ def build(args):
                         mappings.append(mapping)
                 entry["statements"].append(statement)
 
-            transcribe(body, owner, regions["鹿港鎮"] if title == "鹿港國中" else school["regionCode"], regions, villages, addresses, fragment, add)
+            transcribe(body + cut, owner, regions["鹿港鎮"] if title == "鹿港國中" else school["regionCode"], regions, villages, addresses, fragment, add)
             # Only separators between clauses and PDF layout whitespace are discarded.
             recovered = "".join(f["sourceText"] for f in fragments[start:])
             if body.replace("、", "") != recovered.replace("、", ""):
@@ -334,7 +339,7 @@ def publish(args, data, entries, fragments, mappings, schools, regions, villages
 
     def source(file, date, **extra):
         url = {"page":PAGE, "license":LICENSE}.get(file, BASE + f"getFile.aspx?file_id={file[:-4]}&file=2&type=2&did=20009")
-        return dict(filename=file, url=url, date=date, downloadDate="2026-12-14", sha256=HASHES[file],
+        return dict(filename=file, url=url, date=date, downloadDate="2026-12-24", sha256=HASHES[file],
                     license="彰化縣政府著作權聲明（註明出處）", licenseUrl=LICENSE, **extra)
 
     # General exceptions have no address scope. Keep their wording without inferring
@@ -345,14 +350,14 @@ def publish(args, data, entries, fragments, mappings, schools, regions, villages
     restrictions = "十學區內" + page_two.split("十學區內",1)[1].split("資料來源",1)[0]
     policy_notes = [dict(page=2, filename="482252.pdf", sourceText=t, status="pending")
                     for t in [exceptions, restrictions]]
-    announcement = source("566690.pdf","2026-05-08",level="primary",pages=6)
+    announcement = source("592239.pdf","2026-12-17",level="primary",pages=6)
     announcement["fileUrl"] = announcement["url"]
-    announcement.update(id="changhua-current-20260508",authority="彰化縣政府教育處",countyCode="10007",
-                        academicYear=115,academicYearUnlabelled=True,policyNotes=policy_notes,name="彰化縣各國民小學、國民中學學區劃分表（國小115年5月8日、國中114年1月17日更新）",
+    announcement.update(id="changhua-current-20261217",authority="彰化縣政府教育處",countyCode="10007",
+                        academicYear=115,academicYearUnlabelled=True,policyNotes=policy_notes,name="彰化縣各國民小學、國民中學學區劃分表（國小115年12月17日、國中114年1月17日更新）",
                         url=PAGE,regions=list(regions.values()),
                         attachments=[source("493153.pdf","2025-01-17",level="junior",pages=4,academicYear="未標示"),
                                      source("482252.pdf","2024-04-16",pages=2,name="彰化縣國民中小學學區劃分要點"),
-                                     source("page","2026-12-12"),source("license","2026-12-14",dateBasis="查閱日")])
+                                     source("page","2026-12-22"),source("license","2026-12-24",dateBasis="查閱日")])
     ids = [e["rowId"] for e in entries]
     result = dict(formatVersion=1, announcement=announcement, complete=True, transcribedRows=ids,
                   rowInventory=output("row-ids.json",ids),fragmentInventory=output("source-fragments.json",fragments),
@@ -365,6 +370,6 @@ def publish(args, data, entries, fragments, mappings, schools, regions, villages
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-root",type=Path,default=ROOT/"data")
-    parser.add_argument("--raw",type=Path,default=Path.home()/".cache/taiwan-school-district-map/raw/changhua-education")
+    parser.add_argument("--raw",type=Path,default=Path.home()/".cache/taiwan-school-district-map/raw/changhua-education-1151217")
     parser.add_argument("--check",action="store_true")
     build(parser.parse_args())
