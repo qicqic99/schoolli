@@ -1,6 +1,6 @@
 {
-  "version": "2026-12-24",
-  "downloadUrl": "https://github.com/qicqic99/schoolli/releases/download/data-2026-12-24/manifest.json",
+  "version": "2026-12-25",
+  "downloadUrl": "https://github.com/qicqic99/schoolli/releases/download/data-2026-12-25/manifest.json",
   "notices": [
     "DATA-LICENSE.md",
     "DATA-SOURCES.md",
@@ -53,7 +53,10 @@
       "data/regions/63000110/config.json",
       "data/regions/63000120/input.json.gz",
       "data/regions/63000120/input-manifest.json",
-      "data/regions/63000120/config.json"
+      "data/regions/63000120/config.json",
+      "data/district-rules/taipei-city-115/row-ids.json",
+      "data/district-rules/taipei-city-115/rules.json",
+      "data/district-rules/taipei-city-115/source-fragments.json"
     ],
     "09020": [
       "data/regions/09020010/input.json.gz",
@@ -533,7 +536,10 @@
       "data/regions/10013320/config.json",
       "data/regions/10013330/input.json.gz",
       "data/regions/10013330/input-manifest.json",
-      "data/regions/10013330/config.json"
+      "data/regions/10013330/config.json",
+      "data/district-rules/pingtung-115/row-ids.json",
+      "data/district-rules/pingtung-115/rules.json",
+      "data/district-rules/pingtung-115/source-fragments.json"
     ],
     "10014": [
       "data/regions/10014010/input.json.gz",
@@ -583,7 +589,10 @@
       "data/regions/10014150/config.json",
       "data/regions/10014160/input.json.gz",
       "data/regions/10014160/input-manifest.json",
-      "data/regions/10014160/config.json"
+      "data/regions/10014160/config.json",
+      "data/district-rules/taitung-116/row-ids.json",
+      "data/district-rules/taitung-116/rules.json",
+      "data/district-rules/taitung-116/source-fragments.json"
     ],
     "10015": [
       "data/regions/10015010/input.json.gz",
@@ -687,7 +696,10 @@
       "data/regions/10018020/config.json",
       "data/regions/10018030/input.json.gz",
       "data/regions/10018030/input-manifest.json",
-      "data/regions/10018030/config.json"
+      "data/regions/10018030/config.json",
+      "data/district-rules/hsinchu-city-115/row-ids.json",
+      "data/district-rules/hsinchu-city-115/rules.json",
+      "data/district-rules/hsinchu-city-115/source-fragments.json"
     ],
     "10020": [
       "data/regions/10020010/input.json.gz",
@@ -2277,7 +2289,19 @@
     "data/district-rules/taichung-city-115/source-fragments.json": "ebca30216a38aa0d26125687655b0ebb6c1ad4dcc1f654b26c760693bda23fdc",
     "data/district-rules/tainan-city-116/rules.json": "d378e06a74fc55282c95f550a8f21fd8d86b745907f8c12eb7f460835a0ccf38",
     "data/district-rules/tainan-city-116/row-ids.json": "cb0d5799ef9746ed659375efc6085219fb2e5a8efc43e3fe692ae70ca9f533d4",
-    "data/district-rules/tainan-city-116/source-fragments.json": "548028fa9be12117446ff05c29b3edd46716432516236e0447664264dda0a60e"
+    "data/district-rules/tainan-city-116/source-fragments.json": "548028fa9be12117446ff05c29b3edd46716432516236e0447664264dda0a60e",
+    "data/district-rules/taipei-city-115/row-ids.json": "1a5a81a8981fc53d66305d84f21b8f9407a2302491a086683de878a6e8f900fc",
+    "data/district-rules/taipei-city-115/rules.json": "cf62061547e67105ab51c5f27af507ffd54ec13ca78001cf7434c11a7f0c5650",
+    "data/district-rules/taipei-city-115/source-fragments.json": "bf7544003c3ca71c5c7dc3ffffe17c5e7acd86de53503ff733ac3a847912ac10",
+    "data/district-rules/pingtung-115/row-ids.json": "21ce6c66855ec1334ec33144f22dba99191fe2b21cbffa74da371bcbabdaba74",
+    "data/district-rules/pingtung-115/rules.json": "5d5e13948e8a20e2dd2267c7b0e1f488fc60a747df28b48a452e549e1430729c",
+    "data/district-rules/pingtung-115/source-fragments.json": "8b6d2025bfc0dfdc92096907fca61800034ff6642cb7388befd717a8fef83fe8",
+    "data/district-rules/taitung-116/row-ids.json": "d79d3519f4ff031365f515f28b379bd9f335da1f32a78bfc1cc9e9556a2621cd",
+    "data/district-rules/taitung-116/rules.json": "00ead1d61ac74cb713229fbecaba5700dfd9fbe00ae1679b1a131b2463576ebb",
+    "data/district-rules/taitung-116/source-fragments.json": "99ec76d03e0246c1d19b2c171e22077c6870508846a7721f5d909ff6c7f9aee8",
+    "data/district-rules/hsinchu-city-115/row-ids.json": "333cca10553149329e5121a1bde63411fa6f43fa0bb49d994eb3525dcb3d7605",
+    "data/district-rules/hsinchu-city-115/rules.json": "43f2316ea71b37f96601934386b6943947962139eb5a00471e452a68e64c7d8f",
+    "data/district-rules/hsinchu-city-115/source-fragments.json": "176c1bc4a8c7eff2150fbc7d09c94153494497dd32ee4cdd68b005bdaa615e67"
   },
   "stripSchoolAddressMappings": [
     "09020010",
@@ -2422,7 +2446,7 @@
     "68000120"
   ],
   "excludedComponents": {
-    "districtRules": "公開範圍含 16 縣市 288 區的規則與驗證清冊。臺北、新竹市、屏東、臺東共 64 區的規則及各縣市原始公告附件留待權利確認。",
+    "districtRules": "公開範圍含 20 縣市 352 區的規則與驗證清冊。各縣市原始公告附件留待權利確認。",
     "derivedRegionPackages": "含公告判讀、人工校址資料或其他未核定成果。",
     "schoolSiteReviews": "校網、校務與主管機關資料中的查證引文及人工成果須分別核對。",
     "tileAssets": "圖磚與影像須依個別服務與圖層條款核對。",

@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { launchSiteBrowser } = require('./site-browser.cjs');
 
-test('downloaded Keelung rules resolve a doorplate and identify areas without published rules', async t => {
+test('downloaded Keelung rules resolve a doorplate and explain uncollected counties', async t => {
   const { server, browser, origin } = await launchSiteBrowser({ dir: '.build/public-site' });
   t.after(async () => { await browser.close(); server.kill(); });
   const page = await browser.newPage();
@@ -13,14 +13,14 @@ test('downloaded Keelung rules resolve a doorplate and identify areas without pu
   await page.getByRole('note').filter({ hasText: '查詢結果供參考，入學資格以主管機關與學校公告為準。' }).waitFor();
   await page.getByRole('row').filter({ has: page.getByRole('button', { name: '基隆市', exact: true }) })
     .getByText('已收錄', { exact: true }).waitFor();
-  const taipei = page.getByRole('row').filter({
-    has: page.getByRole('button', { name: '臺北市', exact: true }),
-  });
-  await taipei.getByText('學區規則尚未開放查詢', { exact: true }).waitFor();
   const yilan = page.getByRole('row').filter({
     has: page.getByRole('button', { name: '宜蘭縣', exact: true }),
   });
-  await yilan.getByText('尚無可公開的門牌資料', { exact: true }).waitFor();
+  await yilan.getByText(/門牌位置須付費申請，未經許可不得公開/).waitFor();
+  const lienchiang = page.getByRole('row').filter({
+    has: page.getByRole('button', { name: '連江縣', exact: true }),
+  });
+  await lienchiang.getByText(/沒有公開的門牌位置資料/).waitFor();
   const search = page.getByRole('searchbox');
   await search.fill('基隆市中正區中正路391號');
   await search.press('Enter');

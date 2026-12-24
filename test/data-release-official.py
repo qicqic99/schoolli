@@ -1,4 +1,4 @@
-"""Validate the checked-in 2026-12-24 public release without rebuilding ZIPs."""
+"""Validate the checked-in 2026-12-25 public release without rebuilding ZIPs."""
 
 import json
 import re
@@ -17,7 +17,7 @@ from release import (
 )
 
 version, groups, pins, stripped = inventory("public")
-assert version == "2026-12-24"
+assert version == "2026-12-25"
 manifest = json.loads((ROOT / "releases" / version / "manifest.json").read_bytes())
 assert (manifest["version"], manifest["scope"], manifest["schema"]) == (
     version,
@@ -26,8 +26,7 @@ assert (manifest["version"], manifest["scope"], manifest["schema"]) == (
 )
 packages = manifest["packages"]
 assert packages.keys() == groups.keys() and "shared" in groups and len(groups) == 21
-withheld_rules = {"10013", "10014", "10018", "63000"}
-expected_rules = set(groups) - withheld_rules - {"shared"}
+expected_rules = set(groups) - {"shared"}
 notices = {
     "DATA-LICENSE.md",
     "DATA-SOURCES.md",
@@ -60,7 +59,7 @@ for county, names in groups.items():
             if (ROOT / "data").is_dir():
                 rule = json.loads(read_source(name, pins))
                 assert set(rule["announcement"]["regions"]) == codes, name
-assert len(regions) == 352 and len(rule_regions) == 288 and rules == expected_rules
+assert len(regions) == 352 and len(rule_regions) == 352 and rules == expected_rules
 print(
-    "Verified 21 public packages, 352 regions, 288 regions with rules and four notices."
+    "Verified 21 public packages, 352 regions with rules and four notices."
 )

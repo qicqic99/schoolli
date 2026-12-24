@@ -7,7 +7,7 @@ const { loadInput } = require('../scripts/region-builder/input.cjs');
 const { applySourceExceptions } = require('../scripts/region-builder/source-exceptions.cjs');
 
 const root = process.env.TAITUNG_DATA_ROOT || path.resolve(__dirname, '../data');
-const rules = loadRules(path.join(root, 'district-rules/taitung-115/rules.json'));
+const rules = loadRules(path.join(root, 'district-rules/taitung-116/rules.json'));
 const results = new Map(), reports = [];
 for (const code of rules.announcement.regions) {
   const input = applySourceExceptions(loadInput(path.join(root, 'regions', code, 'input.json.gz')));
@@ -20,9 +20,9 @@ for (const code of rules.announcement.regions) {
   }
 }
 
-test('臺東115學年度兩表含分校完整核銷', () => {
+test('臺東116學年度兩表含分校完整核銷', () => {
   assert.equal(rules.complete, true);
-  assert.equal(rules.announcement.academicYear, 115);
+  assert.equal(rules.announcement.academicYear, 116);
   assert.equal(rules.announcement.regions.length, 16);
   assert.equal(rules.entries.filter(e => e.level === 'primary').length, 96);
   assert.equal(rules.entries.filter(e => e.level === 'junior').length, 22);
@@ -89,7 +89,7 @@ test('跨表證據指向同一村的國小陳述', () => {
   for (const s of related) {
     const other = statements.find(x => x.id === s.relatedSource.statementId);
     assert.equal(other.scope.villageCode, s.scope.villageCode);
-    assert.equal(other.filename, '115e-1141029.pdf');
+    assert.equal(other.filename, '116e.pdf');
     assert.equal(other.page, s.relatedSource.page);
   }
 });

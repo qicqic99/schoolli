@@ -28,7 +28,7 @@ npm run test:rules
 | 嘉義縣 | `chiayi-county-115` | `extract-chiayi-county-rules.py`（需 PyMuPDF） | 教育處國小、國中 PDF |
 | 屏東縣 | `pingtung-115` | `extract-pingtung-rules.py` | 教育處 115 學年度公告的國小、國中附件 |
 | 花蓮縣 | `hualien-115` | `extract-hualien-rules.py` | 縣府公報府函附件 |
-| 臺東縣 | `taitung-115` | `extract-taitung-rules.py` | 教育處國小、國中 PDF |
+| 臺東縣 | `taitung-116` | `extract-taitung-rules.py` | 教育處 116 學年度國小、國中 PDF（2026-09-16 更新） |
 
 桃園市與嘉義縣的擷取器用 PyMuPDF 讀表格，系統 Python 沒有這個套件。在隔離環境執行：
 

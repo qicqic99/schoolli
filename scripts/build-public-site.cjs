@@ -11,6 +11,10 @@ const { writeSiteNotices } = require('./site-notices.cjs');
 
 const root = path.resolve(__dirname, '..');
 const buildDirectory = path.join(root, '.build');
+const uncollectedReasons = {
+  '10002': ['縣府已公告學區，但門牌位置須付費申請，未經許可不得公開'],
+  '09007': ['沒有公開的門牌位置資料', '查無現行各校學區範圍'],
+};
 
 function copyPinnedFile(input, staging, name) {
   const target = path.join(staging, name);
@@ -96,9 +100,8 @@ async function main() {
     for (const county of administration.counties) {
       if (knownCounties.has(county.code)) continue;
       const files = policy.publicFiles[county.code];
-      notes[county.code] = [files?.some(file => file.endsWith('/rules.json'))
-        ? '本次未下載此縣市的公開公告'
-        : files ? '學區規則尚未開放查詢' : '尚無可公開的門牌資料'];
+      notes[county.code] = uncollectedReasons[county.code] ||
+        [files?.some(file => file.endsWith('/rules.json')) ? '本次未下載此縣市的公開公告' : '本站尚未收錄學區規則'];
     }
     const regions = [];
     for (const { code, inputPath, rulesPath } of selected) {

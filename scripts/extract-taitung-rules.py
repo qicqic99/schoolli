@@ -1,4 +1,4 @@
-"""Verify the 115 Taitung PDF row boundaries and compile reviewed scopes."""
+"""Verify the 116 Taitung PDF row boundaries and compile reviewed scopes."""
 
 import argparse
 import gzip
@@ -11,16 +11,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "https://www.boe.ttct.edu.tw/home2/"
 FILES = {
-    "115e-1141029.pdf": (
-        "file/115e-1141029.pdf",
-        "e59d3db7dc4cda08767120b1823019bbcc096ad2b55f9a1b318a1e9df3d81405",
+    "116e.pdf": (
+        "file/116e.pdf",
+        "bd89f2fd2a0f1583a7cda3ccffc22fe06aaa6325bdd40d03b67ba560a0097cac",
     ),
-    "115j-1141029.pdf": (
-        "file/115j-1141029.pdf",
-        "bea231debc551836e21dcb30750cafdbc40088dd821f2fd3578d642e53c19de7",
+    "116j.pdf": (
+        "file/116j.pdf",
+        "def7b27e854cacae5702d4f3bf4934e9f23fd5eef6d2b1ff94af9086c6c76977",
     ),
-    "index.html": ("page04.php", "4824e475e5f4f6f9bec867908c20d930ef439316db0d66938ebef8625d331876"),
-    "schools.html": ("page06.php", "e242f950270ed5527958ac766f1dc1c1e2b1d47ba2d43944563b4005180d68e9"),
+    "index.html": ("page04.php", "2d9e536ce8c58a844881383d922a69527e13226ce4d305e671cf1f9a7c0bed8a"),
+    "schools.html": ("page06.php", "23864e2379b4d0ebb7d74449b02162e5f3ae6cdc4d383b5d1f393872c6311d92"),
 }
 BRANCHES = {
     "利吉分校": "富山",
@@ -135,7 +135,7 @@ def read_sources(raw):
             "filename": name,
             "url": BASE + url,
             "sha256": sha,
-            "downloadDate": "2026-12-14",
+            "downloadDate": "2026-12-24",
             "license": "臺東縣政府教育處版權所有，頁面未列另行開放授權",
             "licenseUrl": BASE + "page04.php",
         }
@@ -148,8 +148,8 @@ def read_sources(raw):
 
 def read_rows(raw, transcription):
     for prefix, filename, starts, last in [
-        ("P", "115e-1141029.pdf", [1, 40, 72, 117, 159, 209], 248),
-        ("J", "115j-1141029.pdf", [1], 53),
+        ("P", "116e.pdf", [1, 40, 72, 117, 159, 209], 248),
+        ("J", "116j.pdf", [1], 53),
     ]:
         pages = (
             subprocess.check_output(["pdftotext", "-layout", str(raw / filename), "-"])
@@ -162,7 +162,7 @@ def read_rows(raw, transcription):
         if len(starts) != len(pages):
             raise ValueError(filename)
         for page, (start, text) in enumerate(zip(starts, pages), 1):
-            if len(lines) != start or "115" not in text.splitlines()[0]:
+            if len(lines) != start or "116" not in text.splitlines()[0]:
                 raise ValueError((filename, page))
             lines.extend("".join(line.split()) for line in text.splitlines() if line.strip())
             group = [
@@ -187,7 +187,7 @@ def read_rows(raw, transcription):
 
 
 def build(args):
-    folder = args.data_root / "district-rules/taitung-115"
+    folder = args.data_root / "district-rules/taitung-116"
     sources = read_sources(args.raw)
     moe = args.data_root / "school-directory/moe-115/snapshot.json"
     snapshot = json.loads(moe.read_bytes())
@@ -377,17 +377,17 @@ def build(args):
     ]
     output("announcement-gaps.json", gaps)
     ids = [e["rowId"] for e in entries]
-    main = sources.pop("115e-1141029.pdf")
-    sources["115j-1141029.pdf"].update(pages=1, level="junior", date="2025-10-29")
+    main = sources.pop("116e.pdf")
+    sources["116j.pdf"].update(pages=1, level="junior", date="2026-09-16")
     announcement = dict(
         **main,
-        id="taitung-115-20251029",
+        id="taitung-116-20260916",
         authority="臺東縣政府教育處",
         countyCode="10014",
-        academicYear=115,
-        date="2025-10-29",
-        dateSource="兩檔檔名1141029，頁面未另列發文日",
-        name="臺東縣115學年度國民中小學學區劃分表",
+        academicYear=116,
+        date="2026-09-16",
+        dateSource="兩檔在教育處網站的更新日，頁面未另列發文日",
+        name="臺東縣116學年度國民中小學學區劃分表",
         fileUrl=main["url"],
         pages=6,
         regions=list(regions.values()),
@@ -436,7 +436,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-root", type=Path, default=ROOT / "data")
     parser.add_argument(
-        "--raw", type=Path, default=Path.home() / ".cache/taiwan-school-district-map/raw/taitung-boe"
+        "--raw", type=Path, default=Path.home() / ".cache/taiwan-school-district-map/raw/taitung-boe-116"
     )
     parser.add_argument("--check", action="store_true")
     build(parser.parse_args())
