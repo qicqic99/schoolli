@@ -1,8 +1,8 @@
 {
-  "tag": "site-2026-12-25",
-  "file": "SchoolLi-site-2026-12-25.tar",
-  "bytes": 399278080,
-  "sha256": "ba16d02a7593d5672abdfa16af85679b1e032b629f36e404416bb4f92fc0438d",
-  "data": "2026-12-25",
-  "sourceCommit": "3ae621e8a23556e4d7913ee465153d63fdeaae1c"
+  "tag": "site-2026-12-26",
+  "file": "SchoolLi-site-2026-12-26.tar",
+  "bytes": 399421440,
+  "sha256": "acad377985b73b784093424ceea47358f38a573a401fac3d31b19c611314f8d9",
+  "data": "2026-12-26",
+  "sourceCommit": "275ca33e2be41b96d4586dfa3c6f52d86b0b06b2"
 }
