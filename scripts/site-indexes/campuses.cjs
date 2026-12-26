@@ -7,6 +7,7 @@ const {
   pointSegmentDistance,
 } = require('../estimated-neighborhoods/coordinates.cjs');
 const { buildAddressIndex } = require('../district-rules/address-index.cjs');
+const { createExtentMatcher, locateByExtent } = require('./extents.cjs');
 
 const branchIds = {
   五榔分校: 'wulang',
@@ -21,7 +22,8 @@ function campusId(name) {
   return branchIds[name] || 'branch-' + sha256(name).slice(0, 16);
 }
 function siteKeys(site) {
-  return site ? [...(site.addressKeys || [site.addressKey])].sort() : [];
+  // A point taken from a campus polygon has no registered doorplate.
+  return site?.addressKey ? [...(site.addressKeys || [site.addressKey])].sort() : [];
 }
 function addressSite(keys, data) {
   if (!keys.length) return null;
@@ -127,7 +129,7 @@ function containingVillages(site, boundaries) {
     }));
 }
 function registrationDistances(site, containing, boundaries) {
-  if (!site) return [];
+  if (!site?.addressKey) return [];
   const codes = new Set(
     (site.registrations || [site]).map((r) => r.villageCode),
   );
@@ -240,9 +242,18 @@ function expectedFor(school, sources, keys, matchedKeys) {
     matchedAddressKeys: matchedKeys,
   };
 }
-function applyCampusReviews(registry, packages, reviews, baseline) {
+/**
+ * `extents` optionally supplies the official campus polygons as
+ * `{ snapshot, administration, reviews }`. Without it only doorplates locate a campus.
+ */
+function applyCampusReviews(registry, packages, reviews, baseline, extents) {
   const regions = new Map(packages.map((p) => [p.data.region.code, p]));
   const boundaries = villageBoundaries(packages);
+  const matchExtents = extents && createExtentMatcher({
+    ...extents,
+    schools: registry.schools,
+    regionOf: ([x, y]) => containingVillages({ x, y }, boundaries)[0]?.regionCode || null,
+  });
   const used = new Set(),
     changes = [],
     rows = [],
@@ -396,7 +407,7 @@ function applyCampusReviews(registry, packages, reviews, baseline) {
         reviewStatus = review.reviewStatus;
         used.add(review);
       }
-      const containing = containingVillages(site, boundaries);
+      let containing = containingVillages(site, boundaries);
       if (
         site &&
         !containing.some((v) => v.code === site.villageCode) &&
@@ -404,6 +415,20 @@ function applyCampusReviews(registry, packages, reviews, baseline) {
       ) {
         reviewStatus = 'pending';
         reason = '點位在登記村里界外，位置待確認';
+      }
+      const doorplate = site;
+      const located = matchExtents &&
+        locateByExtent(doorplate, matchExtents(school, main ? '' : name), extents.snapshot.sources.files);
+      if (located?.site) {
+        site = located.site;
+        containing = containingVillages(site, boundaries);
+        siteStatus = { status: 'resolved', label: '校址已對應' };
+        reviewStatus = 'extent';
+        reason = doorplate ? '門牌點位離校園太遠，改用校園範圍位置' : '';
+      } else if (located && reviewStatus === 'pending') {
+        // The registered village boundary differs, but the point is at this school's own campus.
+        reviewStatus = 'address';
+        reason = '';
       }
       if (main) {
         school.site = site;
@@ -415,10 +440,11 @@ function applyCampusReviews(registry, packages, reviews, baseline) {
         address,
         site,
         siteStatus,
-        pointType: site ? 'address' : null,
+        pointType: located?.site ? 'extent' : site ? 'address' : null,
         reviewStatus,
         reason,
-        sources,
+        ...(located ? { extent: located.extent } : {}),
+        sources: located ? { ...sources, extents: located.source } : sources,
         evidence,
         containingVillages: containing,
       };
@@ -436,24 +462,26 @@ function applyCampusReviews(registry, packages, reviews, baseline) {
         expected: expectedFor(
           school,
           sources,
-          siteKeys(site),
+          siteKeys(doorplate),
           main ? matchedKeys : [],
         ),
       });
       if (main) {
         const before = original?.addressKeys,
-          after = siteKeys(site);
+          after = siteKeys(doorplate);
         if (
           original &&
           !review &&
           !isDeepStrictEqual(after, original.approvedAddressKeys || before)
         )
           throw Error(key + ' unapproved school location change');
-        if (!original || !isDeepStrictEqual(before, after))
+        if (!original || located?.site || !isDeepStrictEqual(before, after))
           changes.push({
             school: key,
             type: !original
               ? 'added'
+              : located?.site
+                ? before.length ? 'moved' : 'located'
               : !after.length
                 ? 'lost'
                 : !before.length
@@ -463,7 +491,7 @@ function applyCampusReviews(registry, packages, reviews, baseline) {
                     : 'moved',
             before: before ?? null,
             after,
-            reason: review?.reason || original?.reason || '新增校級',
+            reason: (located?.site && (reason || '以校園範圍定位')) || review?.reason || original?.reason || '新增校級',
           });
       }
       return campus;

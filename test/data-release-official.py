@@ -1,4 +1,4 @@
-"""Validate the checked-in 2026-12-25 public release without rebuilding ZIPs."""
+"""Validate the checked-in 2026-12-26 public release without rebuilding ZIPs."""
 
 import json
 import re
@@ -17,7 +17,7 @@ from release import (
 )
 
 version, groups, pins, stripped = inventory("public")
-assert version == "2026-12-25"
+assert version == "2026-12-26"
 manifest = json.loads((ROOT / "releases" / version / "manifest.json").read_bytes())
 assert (manifest["version"], manifest["scope"], manifest["schema"]) == (
     version,

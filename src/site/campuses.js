@@ -3,6 +3,7 @@ import { element } from './controls.js';
 const statusLabels = {
   verified: '校址已核對',
   address: '門牌定位',
+  extent: '校園範圍定位',
   pending: '位置待確認',
   unmatched: '校址未對應',
   uncollected: '區域尚未收錄',
@@ -50,7 +51,7 @@ function sourceLink(url, label) {
 
 export function campusDetails(campus, fallbackSources = {}) {
   const section = element('div', '', { class: 'campus-evidence' });
-  const { site, containingVillages } = campus;
+  const { site, containingVillages, extent } = campus;
   if (site?.address) section.append(element('p', `定位門牌 · ${site.address}`));
   for (const registration of site?.registrations || (site ? [site] : [])) {
     if (registration.villageName)
@@ -58,8 +59,15 @@ export function campusDetails(campus, fallbackSources = {}) {
   }
   if (site && containingVillages)
     section.append(element('p', `點位所在村里 · ${containingVillages.map(({ regionName, name }) => (regionName || '') + name).join('、') || '未落入已檢查的官方村里界'}`));
+  if (extent) {
+    section.append(element('p', ['校園範圍', extent.name, `圖資 ${extent.surveyed.slice(0, 4)}-${extent.surveyed.slice(4)}`].join(' · ')));
+    if (extent.doorplateMeters !== undefined)
+      section.append(element('p', extent.doorplateMeters
+        ? `門牌點位距校園範圍約 ${extent.doorplateMeters.toLocaleString('zh-TW')} 公尺` : '門牌點位在校園範圍內'));
+    if (extent.note) section.append(element('p', extent.note));
+  }
   const sources = { ...fallbackSources, ...campus.sources };
-  for (const [key, label] of Object.entries({ directory: '教育部名錄', addresses: '門牌資料', villages: '官方村里界' })) {
+  for (const [key, label] of Object.entries({ directory: '教育部名錄', addresses: '門牌資料', villages: '官方村里界', extents: '國土測繪中心校園範圍圖' })) {
     const source = sources[key];
     if (!source) continue;
     const line = element('p');

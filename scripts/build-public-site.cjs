@@ -95,6 +95,8 @@ async function main() {
     const schoolDirectory = 'data/school-directory/moe-115/snapshot.json';
     const schoolDirectorySha256 = sha256(copyPinnedFile(input, stagedRules, schoolDirectory));
     const schoolDirectoryPath = path.join(stagedRules, schoolDirectory);
+    const schoolExtents = 'data/school-directory/nlsc-1151110/snapshot.json.gz';
+    const schoolExtentsSha256 = sha256(copyPinnedFile(input, stagedRules, schoolExtents));
     const knownCounties = new Set(selected.map(region => region.code.slice(0, 5)));
     const notes = {};
     for (const county of administration.counties) {
@@ -116,6 +118,7 @@ async function main() {
       regions, rulesPaths: [...new Set(selected.map(region => region.rulesPath))], outputDir: stage,
       administrationPath, countyNotesPath, schoolDirectoryPath,
       schoolDirectorySha256,
+      schoolExtents: { path: path.join(stagedRules, schoolExtents), sha256: schoolExtentsSha256 },
       campusReviews: [], campusBaseline: [], reviewedAddresses: [], measureNationalBudget: false,
     });
     fs.unlinkSync(countyNotesPath);

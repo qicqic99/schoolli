@@ -4,7 +4,7 @@ const { execFileSync } = require('node:child_process');
 const zlib = require('node:zlib');
 const { parseArgs } = require('node:util');
 const { runBuild: buildRegion } = require('./build-region.cjs');
-const { runBuild: buildIndexes } = require('./build-site-indexes.cjs');
+const { runBuild: buildIndexes, defaultSchoolExtents } = require('./build-site-indexes.cjs');
 const { regionCatalog } = require('./region-builder/catalog.cjs');
 const { writeSiteShell } = require('./site-shell.cjs');
 const { writeSiteNotices } = require('./site-notices.cjs');
@@ -26,7 +26,7 @@ async function main() {
       await buildRegion({ inputPath, outputPath: packagePath, rulesPath });
       regions.push({ packagePath, inputPath });
     }
-    await buildIndexes({ regions, rulesPaths: catalog.rulesPaths, outputDir: stage });
+    await buildIndexes({ regions, rulesPaths: catalog.rulesPaths, outputDir: stage, schoolExtents: defaultSchoolExtents() });
     const fonts = writeSiteShell(root, stage);
     for (const script of ['build-data.cjs', 'render.cjs'])
       execFileSync(process.execPath, [path.join(__dirname, script)], { cwd: root, stdio: 'pipe' });

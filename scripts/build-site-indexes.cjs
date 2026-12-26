@@ -6,6 +6,11 @@ const { serialize } = require('./region-builder/package.cjs');
 const { loadRules } = require('./district-rules/build.cjs');
 const ROOT = path.resolve(__dirname, '..');
 const defaultSchoolDirectory = () => require('../data/site-indexes.json').schoolDirectory;
+/** The pinned campus polygons used by the full build; pass it as `schoolExtents`. */
+const defaultSchoolExtents = () => {
+  const { file, sha256 } = require('../data/site-indexes.json').schoolExtents;
+  return { path: path.join(ROOT, 'data', file), sha256 };
+};
 /** Build deterministic global indexes from existing packages; never writes region packages.
  * Inputs are file descriptors, not ambient directory state. Validation failures throw before publication.
  * Returns asset paths and gzip sizes; outputDir contains only derived website assets.
@@ -28,6 +33,8 @@ async function runBuild({
     defaultSchoolDirectory().file,
   ),
   schoolDirectorySha256 = defaultSchoolDirectory().sha256,
+  schoolExtents,
+  schoolExtentReviews = require('./site-indexes/extent-reviews.json'),
 }) {
   const administration = loadInput(administrationPath);
   if (administrationExtraPath) {
@@ -227,6 +234,10 @@ async function runBuild({
   );
   assets['school-site-audit.json'] = require('./site-indexes/campuses.cjs').applyCampusReviews(
     assets['schools.json'], packages, campusReviews, campusBaseline,
+    schoolExtents && {
+      snapshot: require('./site-indexes/extents.cjs').loadExtents(schoolExtents.path, schoolExtents.sha256),
+      administration, reviews: schoolExtentReviews,
+    },
   );
   for (const [code, index] of Object.entries(
     require('./site-indexes/districts.cjs').buildSchoolDistricts(
@@ -249,6 +260,7 @@ async function runBuild({
   fs.mkdirSync(outputDir, { recursive: true });
   const report = { formatVersion: 1, budgets, assets: [], schoolSites: {
     resolved: assets['schools.json'].schools.filter((s) => s.siteStatus.status === 'resolved').length,
+    locatedByExtent: assets['school-site-audit.json'].rows.filter((row) => row.pointType === 'extent').length,
     uncollected: assets['schools.json'].schools.filter((s) => s.siteStatus.status === 'uncollected').length,
     addressMappings: assets['schools.json'].schools.filter((s) => s.siteStatus.addressMapping)
       .map((s) => ({ regionCode: s.regionCode, ...s.siteStatus.addressMapping })),
@@ -270,7 +282,7 @@ async function runBuild({
   }
   return report;
 }
-module.exports = { runBuild };
+module.exports = { runBuild, defaultSchoolExtents };
 async function main() {
   const { values } = require('node:util').parseArgs({
     options: {
@@ -311,6 +323,7 @@ async function main() {
     regions,
     rulesPaths,
     outputDir: values['output-dir'],
+    schoolExtents: defaultSchoolExtents(),
   });
   process.stdout.write(serialize(report));
 }

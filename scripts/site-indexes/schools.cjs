@@ -137,7 +137,15 @@ function verifyReviewedAddress(school, mapping, source, hits) {
       JSON.stringify(keys) !== JSON.stringify([...mapping.expectedAddressKeys].sort()))
     throw new Error(`schoolAddressMappings ${schoolKey(school)}: stale source or address keys`);
 }
-function resolveSite(school, region, address, packages, mapping) {
+function listDoorplates(data) {
+  const rows = [];
+  for (const { positionKey, site: registrationKey, registration, villageCode, neighborhood } of registrations(data))
+    for (const addressKey of Object.keys(registration.addresses))
+      rows.push({ addressKey, registrationKey, positionKey, villageCode, neighborhood,
+        text: normalizedSiteAddress(addressKey.slice(registrationKey.length + 1)) });
+  return rows;
+}
+function resolveSite(school, region, address, packages, mapping, doorplatesOf) {
   const source = packages.find((p) => p.data.region.code === region.code);
   if (!source) return { site: null, siteStatus: { status: 'uncollected', label: '校址尚未收錄' } };
   const directoryAddress = address;
@@ -147,33 +155,31 @@ function resolveSite(school, region, address, packages, mapping) {
   const hits = [];
   let villageConflict = false;
   const conflicts = [];
-  for (const { positionKey, site: registrationKey, registration, villageCode, neighborhood } of registrations(source.data))
-      for (const addressKey of Object.keys(registration.addresses)) {
-        const text = normalizedSiteAddress(addressKey.slice(registrationKey.length + 1));
-        if (!address.endsWith(text)) continue;
-        const prefix = administrativePrefix(address.slice(0, address.length - text.length));
-        if (!prefix) continue;
-        const [x, y] = positionKey.split('_').map(Number);
-        const hit = {
-          addressKey,
-          registrationKey,
-          positionKey,
-          x,
-          y,
-          villageCode,
-          villageName: source.data.villages[villageCode].name,
-          neighborhood: Number(neighborhood),
-          address: text,
-        };
-        const directoryPrefix = originalPrefix || prefix;
-        if (agreesWithRegistration(prefix, hit) && (reviewed || agreesWithRegistration(directoryPrefix, hit)))
-          hits.push(hit);
-        else {
-          conflicts.push(hit);
-          if (directoryPrefix.village && directoryPrefix.village !== normalizedSiteAddress(hit.villageName))
-            villageConflict = true;
-        }
-      }
+  for (const { addressKey, registrationKey, positionKey, villageCode, neighborhood, text } of doorplatesOf(source)) {
+    if (!address.endsWith(text)) continue;
+    const prefix = administrativePrefix(address.slice(0, address.length - text.length));
+    if (!prefix) continue;
+    const [x, y] = positionKey.split('_').map(Number);
+    const hit = {
+      addressKey,
+      registrationKey,
+      positionKey,
+      x,
+      y,
+      villageCode,
+      villageName: source.data.villages[villageCode].name,
+      neighborhood: Number(neighborhood),
+      address: text,
+    };
+    const directoryPrefix = originalPrefix || prefix;
+    if (agreesWithRegistration(prefix, hit) && (reviewed || agreesWithRegistration(directoryPrefix, hit)))
+      hits.push(hit);
+    else {
+      conflicts.push(hit);
+      if (directoryPrefix.village && directoryPrefix.village !== normalizedSiteAddress(hit.villageName))
+        villageConflict = true;
+    }
+  }
   const count = hits.length + conflicts.length;
   if (mapping && count !== mapping.expectedCount)
     throw new Error(`schoolAddressMappings ${schoolKey(school)}: expected ${mapping.expectedCount}, actual ${count}`);
@@ -217,8 +223,16 @@ function buildSchools(directory, administration, rules, packages,
       addressMappings.set(key, mapping);
     }
   }
-  const schools = directory.schools.map((school) => {
-    const { region, address } = addressWithoutRegion(school, administration);
+  // Visit schools region by region so only one region's doorplates are listed at a time.
+  let listed = null;
+  const doorplatesOf = (source) => {
+    if (listed?.source !== source) listed = { source, rows: listDoorplates(source.data) };
+    return listed.rows;
+  };
+  const located = directory.schools
+    .map((school) => ({ school, ...addressWithoutRegion(school, administration) }))
+    .sort((a, b) => a.region.code.localeCompare(b.region.code));
+  const schools = located.map(({ school, region, address }) => {
     const reviewed = rules
       .flatMap((r) => r.directory)
       .find((s) => schoolKey(s) === schoolKey(school));
@@ -242,7 +256,7 @@ function buildSchools(directory, administration, rules, packages,
       shortName:
         reviewed?.shortName ||
         school.name.replace(/^(?:國立|市立|縣立|私立)/, ''),
-      ...resolveSite(school, region, address, packages, addressMappings.get(schoolKey(school))),
+      ...resolveSite(school, region, address, packages, addressMappings.get(schoolKey(school)), doorplatesOf),
       completeness: completeness(school, rules, packages, countyName),
     };
   });

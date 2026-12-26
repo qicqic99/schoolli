@@ -36,6 +36,21 @@ test('downloaded Keelung rules resolve a doorplate and explain uncollected count
   assert.deepEqual(errors, []);
 });
 
+test('a school whose directory address matches no doorplate is placed inside its official campus', async t => {
+  const { server, browser, origin } = await launchSiteBrowser({ dir: '.build/public-site' });
+  t.after(async () => { await browser.close(); server.kill(); });
+  const page = await browser.newPage();
+  page.setDefaultTimeout(10000);
+  await page.goto(origin + '/#/r/10017060?lens=school&school=173512');
+  const card = page.getByRole('region', { name: '學校卡' });
+  await card.getByRole('heading', { name: '建德國中', exact: true }).waitFor();
+  assert.match(await card.innerText(), /校園範圍定位/);
+  assert.doesNotMatch(await card.innerText(), /校址未對應/);
+  await page.getByText('圖層與圖例', { exact: true }).click();
+  await page.getByRole('group', { name: '地圖符號', exact: true })
+    .getByText('選定學校校址 · 本校 · 校園範圍定位', { exact: true }).waitFor();
+});
+
 test('public build rejects restore paths inside its output, including symlink aliases', t => {
   const fs = require('node:fs');
   const os = require('node:os');

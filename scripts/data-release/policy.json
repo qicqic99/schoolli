@@ -1,6 +1,6 @@
 {
-  "version": "2026-12-25",
-  "downloadUrl": "https://github.com/qicqic99/schoolli/releases/download/data-2026-12-25/manifest.json",
+  "version": "2026-12-26",
+  "downloadUrl": "https://github.com/qicqic99/schoolli/releases/download/data-2026-12-26/manifest.json",
   "notices": [
     "DATA-LICENSE.md",
     "DATA-SOURCES.md",
@@ -13,7 +13,9 @@
       "data/administration/input.json.gz",
       "data/administration/sources.json",
       "data/school-directory/moe-115/snapshot.json",
-      "data/school-directory/moe-115/sources.json"
+      "data/school-directory/moe-115/sources.json",
+      "data/school-directory/nlsc-1151110/snapshot.json.gz",
+      "data/school-directory/nlsc-1151110/sources.json"
     ],
     "63000": [
       "data/official-neighborhoods/63000/input-manifest.json",
@@ -2301,7 +2303,9 @@
     "data/district-rules/taitung-116/source-fragments.json": "99ec76d03e0246c1d19b2c171e22077c6870508846a7721f5d909ff6c7f9aee8",
     "data/district-rules/hsinchu-city-115/row-ids.json": "333cca10553149329e5121a1bde63411fa6f43fa0bb49d994eb3525dcb3d7605",
     "data/district-rules/hsinchu-city-115/rules.json": "43f2316ea71b37f96601934386b6943947962139eb5a00471e452a68e64c7d8f",
-    "data/district-rules/hsinchu-city-115/source-fragments.json": "176c1bc4a8c7eff2150fbc7d09c94153494497dd32ee4cdd68b005bdaa615e67"
+    "data/district-rules/hsinchu-city-115/source-fragments.json": "176c1bc4a8c7eff2150fbc7d09c94153494497dd32ee4cdd68b005bdaa615e67",
+    "data/school-directory/nlsc-1151110/snapshot.json.gz": "cbd99debd4b026d183201d6c00c309920d772415983b3d448234fb5befd4c2a2",
+    "data/school-directory/nlsc-1151110/sources.json": "c647821e3707d27d13d77b3d3545987a05df999ade5ca0ab9676dc343027800f"
   },
   "stripSchoolAddressMappings": [
     "09020010",

@@ -94,10 +94,11 @@ TGOS 線上圖磚與真實套疊仍待既定實機查驗，本票的離線建置
 
 | 校區欄位 | 讀法 |
 | --- | --- |
-| site、siteStatus | 原有門牌點結構與 resolved／unmatched／uncollected；無點用 null，分校不得沿用本校點。 |
-| pointType、address | 本版 address 表示門牌點，無點用 null。地址保留名錄或查證原文，分校資料未載時為 null。 |
-| reviewStatus | verified 校址已核對、address 門牌定位、pending 位置待確認、unmatched 校址未對應、uncollected 區域尚未收錄。舊版 resolved 預設 address，unmatched 有相衝候選時為 pending。 |
-| reason、sources、evidence | 理由字串、名錄 directory／門牌 addresses／官方村里界 villages 的日期、網址及 SHA、逐項覆核證據陣列（url、date、quote）。缺省證據為空陣列。 |
+| site、siteStatus | 原有門牌點結構與 resolved／unmatched／uncollected；以校園範圍定位時 site 只有 x、y，沒有門牌鍵與登記里鄰。無點用 null，分校不得沿用本校點。 |
+| pointType、address | pointType 為 address 表示門牌點，extent 表示校園範圍內的一點，無點用 null。地址保留名錄或查證原文，分校資料未載時為 null。 |
+| extent | 配對到的官方校園範圍：name 校名、surveyed 圖資年月（YYYYMM）、doorplateMeters 門牌點到範圍的公尺數（在範圍內為 0，沒有門牌點時省略）、note 人工對照說明。沒有配對時省略整欄。 |
+| reviewStatus | verified 校址已核對、address 門牌定位、extent 校園範圍定位、pending 位置待確認、unmatched 校址未對應、uncollected 區域尚未收錄。舊版 resolved 預設 address，unmatched 有相衝候選時為 pending。 |
+| reason、sources、evidence | 理由字串、名錄 directory／門牌 addresses／官方村里界 villages／校園範圍圖 extents 的日期、網址及 SHA、逐項覆核證據陣列（url、date、quote）。缺省證據為空陣列。 |
 | containingVillages | 點位落入已載入完整官方村里幾何的所有 code、name、regionCode、regionName。空陣列表示在本次涵蓋範圍未找到或沒有點位。登記村里另讀 site.villageCode、registrations。 |
 
 報告 rows 逐校區列出校級、校區與來源，counts 分列公告校級、僅名錄校級及分校。boundaryScope 列出實際檢查的區域。使用正規化輸入內的完整 Polygon／MultiPolygon 及洞；全國概覽的簡化界線不用於判定。changes 比對 01 前的 229 筆穩定校級，分列新增、移動、失去及取得定位，pending 列出當次待確認或未對應項目。只建部分區域時依該次收錄範圍比對。線上核對另見[官方 SCHOOL 圖層抽查](school-tiles.md)。
@@ -109,3 +110,22 @@ TGOS 線上圖磚與真實套疊仍待既定實機查驗，本票的離線建置
 報告 addressRows 提供命中或相衝候選的原始門牌欄位、來源列號與完整鍵。registrationDistances 逐一登記村里列出界外距離（公尺）；在界內記 0，未定位用空陣列。以 EPSG:3826 計算到完整官方界線線段的最短距離並四捨五入至公分，實際定位精度仍依來源。
 
 若名錄／校方地址的字形與已核准登記原文不同，另填 matchedAddress（實際門牌街路地名及號碼），理由與證據須解釋其對應。匯入器比對 regionCode、有效日曆日期、門牌文字與同位置的全部同文登記鍵；座標相同而登記鍵變動時，差異類別為 registration-change。
+
+### 以官方校園範圍核對與定位
+
+`scripts/extract-school-extents.py` 讀取國土測繪中心「各級學校範圍圖」兩個分帶的原始 ZIP，核對 SHA-256、欄位與投影後，輸出 `data/school-directory/nlsc-1151110/snapshot.json.gz`。119 分帶的範圍換算為 EPSG:3826。原始檔放在 `~/.cache/taiwan-school-district-map/raw/nlsc-school-extent-1151110/`。
+
+```sh
+python3 -I scripts/extract-school-extents.py --check
+node --test test/school-extents.cjs
+```
+
+`scripts/site-indexes/extents.cjs` 依下列順序處理每個校區：
+
+1. 從校名取出核心名稱、學級、設立別與分校名稱，在同一縣市內比對。範圍圖校名帶有鄉鎮市區時，必須與名錄地址的行政區相同。
+2. 附設國中部優先採同名高中的範圍。同名高中與高職分開比對。分校只採自己的範圍，本校不採分校的範圍。
+3. 校名規則無法對應的學校，逐校列在 `scripts/site-indexes/extent-reviews.json`，附名錄校名、範圍圖校名與理由。`extent: null` 表示範圍圖不是名錄所載的校區。名錄校名改變、範圍圖沒有該校名或資料重複時，建置停止。
+4. 門牌點在範圍內或距範圍 50 公尺以內時，保留門牌點。門牌登記里與點位所在里不同，但點位在自己的校園時，不再列為待確認。
+5. 沒有門牌點，或門牌點距範圍超過 50 公尺時，改用範圍內離邊界最遠的一點。同校有多塊範圍時採面積最大的一塊。
+
+校園範圍只決定圖釘位置，不影響公告學區與門牌判讀。`schoolExtents` 由呼叫端指定快照路徑與 SHA-256，省略時只用門牌定位。

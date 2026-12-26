@@ -49,7 +49,8 @@ test('Hsinchu coverage opens three districts and lists 31 primary and 15 junior 
   await schoolList.getByRole('button', { name: '南華國中', exact: true }).click();
   const card = page.getByRole('region', { name: '學校卡' });
   await card.getByRole('heading', { name: '南華國中', exact: true }).waitFor();
-  assert.match(await card.innerText(), /校址未對應/);
+  assert.match(await card.innerText(), /校園範圍定位/);
+  assert.doesNotMatch(await card.innerText(), /校址未對應/);
 });
 
 test('Xingnan 7 keeps both schools pending on the NTHU affiliated school admission result', async t => {
